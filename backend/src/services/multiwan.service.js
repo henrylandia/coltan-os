@@ -39,12 +39,19 @@ function getIfaceRoles() {
   try { return JSON.parse(fs.readFileSync(IFACES_FILE, 'utf8')) } catch(e) { return {} }
 }
 
-// Obtener gateway de una interfaz desde el sistema
+// Obtener gateway de una interfaz (lease DHCP propio o ruta default que sale por ella)
 async function getIfaceGateway(iface) {
+  if (!/^[a-z]+[0-9]+$/.test(String(iface))) return ''
+  const fsx = require('fs')
   try {
-    const { stdout } = await execAsync(`netstat -rn | grep "^default" | awk '{print $2}' | head -1`)
+    const txt = fsx.readFileSync(`/var/db/dhclient.leases.${iface}`, 'utf8')
+    const m = [...txt.matchAll(/option routers ([0-9.]+)[,;]/g)]
+    if (m.length) return m[m.length - 1][1]
+  } catch (e) {}
+  try {
+    const { stdout } = await execAsync(`netstat -rn -f inet | awk '$1=="default" && $4=="${iface}" {print $2}' | head -1`)
     return stdout.trim()
-  } catch(e) { return '' }
+  } catch (e) { return '' }
 }
 
 // Ping check para una WAN específica
@@ -66,7 +73,7 @@ async function getIfaceIP(iface) {
 // Aplicar tabla de rutas para failover
 async function applyFailoverRoutes(config) {
   const upWans = config.wans
-    .filter(w => w.enabled && wanStates[w.iface]?.status === 'up')
+    .filter(w => w.enabled && w.gateway && wanStates[w.iface]?.status === 'up')
     .sort((a, b) => a.priority - b.priority)
 
   if (upWans.length === 0) {
@@ -91,7 +98,7 @@ async function applyFailoverRoutes(config) {
 // Aplicar balanceo de carga con PF
 async function applyLoadBalanceRoutes(config) {
   const upWans = config.wans
-    .filter(w => w.enabled && wanStates[w.iface]?.status === 'up')
+    .filter(w => w.enabled && w.gateway && wanStates[w.iface]?.status === 'up')
 
   if (upWans.length === 0) {
     console.log('[MultiWAN] Sin WANs activas para balanceo')
@@ -125,6 +132,10 @@ async function monitorLoop() {
   for (const wan of config.wans) {
     if (!wan.enabled) continue
 
+    if (wan.autoGw) {
+      const g = await getIfaceGateway(wan.iface)
+      if (g && g !== wan.gateway) { wan.gateway = g; console.log(`[MultiWAN] Gateway de ${wan.iface}: ${g}`) }
+    }
     if (!wanStates[wan.iface]) {
       wanStates[wan.iface] = { failures: 0, successes: 0, status: 'unknown' }
     }
@@ -180,7 +191,7 @@ async function getStatus() {
     wan.ip = await getIfaceIP(wan.iface)
     wan.currentStatus = wanStates[wan.iface]?.status || 'unknown'
   }
-  return { config, wanStates, availableIfaces: Object.keys(ifaces) }
+  return { config, wanStates, availableIfaces: Object.keys(ifaces).filter(k => !(ifaces[k] && ifaces[k].vlan)) }
 }
 
 async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
@@ -213,7 +224,7 @@ async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
       await execAsync(`sysrc ifconfig_${name}="DHCP vlan ${tag} vlandev ${iface}" 2>/dev/null`)
     }
     await execAsync(`ifconfig ${name} up 2>/dev/null || true`)
-    if (!ip) await execAsync(`timeout 20 dhclient ${name} 2>/dev/null || true`)
+    if (!ip) execAsync(`(dhclient -b ${name} >/dev/null 2>&1 &)`).catch(() => {})
     roles[name] = { ...(roles[name] || {}), role: 'WAN', description: `WAN VLAN ${tag}`, vlan: true, tag, parent: iface }
     fsx.writeFileSync(IFACES_FILE, JSON.stringify(roles, null, 2))
     target = name
@@ -230,7 +241,7 @@ async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
   if (!ifaces[target]) return { success: false, error: 'Interfaz no encontrada' }
   const gw = gateway || await getIfaceGateway(target)
   config.wans.push({
-    iface: target, gateway: gw, priority, weight,
+    iface: target, gateway: gw, autoGw: !gateway, priority, weight,
     enabled: true, status: 'unknown',
     failures: 0, successes: 0, lastCheck: null
   })
@@ -240,10 +251,24 @@ async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
 }
 
 async function removeWan(iface) {
+  if (!/^[a-z]+[0-9]+$/.test(String(iface))) return { success: false, error: 'Interfaz inválida' }
+  const fsx = require('fs')
   const config = getConfig()
   config.wans = config.wans.filter(w => w.iface !== iface)
   delete wanStates[iface]
   saveConfig(config)
+  try {
+    const roles = JSON.parse(fsx.readFileSync(IFACES_FILE, 'utf8'))
+    if (roles[iface] && roles[iface].vlan && roles[iface].role === 'WAN') {
+      await execAsync(`pkill -f "dhclient: ${iface}$" 2>/dev/null || true`)
+      await execAsync(`ifconfig ${iface} destroy 2>/dev/null || true`)
+      await execAsync(`sysrc -x ifconfig_${iface} 2>/dev/null || true`)
+      await execAsync(`sysrc -x ifconfig_${iface}_ip 2>/dev/null || true`)
+      await execAsync(`rm -f /var/db/dhclient.leases.${iface}`)
+      delete roles[iface]
+      fsx.writeFileSync(IFACES_FILE, JSON.stringify(roles, null, 2))
+    }
+  } catch (e) { console.error('[MultiWAN] limpieza VLAN:', e.message) }
   return { success: true }
 }
 
