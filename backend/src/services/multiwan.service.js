@@ -183,24 +183,60 @@ async function getStatus() {
   return { config, wanStates, availableIfaces: Object.keys(ifaces) }
 }
 
-async function addWan(iface, gateway, priority = 1, weight = 1) {
+async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
+  const fsx = require('fs')
+  const { vlanTag, ip, netmask } = opts || {}
+  const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/
+  if (!/^[a-z]+[0-9]+$/.test(String(iface))) return { success: false, error: 'Interfaz inválida' }
+  if (gateway && !IPV4.test(gateway)) return { success: false, error: 'Gateway inválido' }
+  if (ip && !IPV4.test(ip)) return { success: false, error: 'IP inválida' }
+  const mask = netmask || '255.255.255.0'
+  if (!IPV4.test(mask)) return { success: false, error: 'Máscara inválida' }
+  const readRoles = () => { try { return JSON.parse(fsx.readFileSync(IFACES_FILE, 'utf8')) } catch (e) { return {} } }
+
+  let target = iface
+  if (vlanTag !== undefined && vlanTag !== null && vlanTag !== '') {
+    const tag = parseInt(vlanTag, 10)
+    if (!(tag >= 1 && tag <= 4094)) return { success: false, error: 'Tag VLAN inválido (1-4094)' }
+    const name = `vlan${tag}`
+    const roles = readRoles()
+    if (roles[name] && roles[name].parent && roles[name].parent !== iface) {
+      return { success: false, error: `La VLAN ${tag} ya existe sobre ${roles[name].parent}` }
+    }
+    await execAsync(`ifconfig ${iface} up 2>/dev/null || true`)
+    await execAsync(`ifconfig ${name} create vlan ${tag} vlandev ${iface} 2>/dev/null || true`)
+    await execAsync(`sysrc -x ifconfig_${name}_ip 2>/dev/null || true`)
+    if (ip) {
+      await execAsync(`ifconfig ${name} inet ${ip} netmask ${mask} 2>/dev/null || true`)
+      await execAsync(`sysrc ifconfig_${name}="vlan ${tag} vlandev ${iface} inet ${ip} netmask ${mask}" 2>/dev/null`)
+    } else {
+      await execAsync(`sysrc ifconfig_${name}="DHCP vlan ${tag} vlandev ${iface}" 2>/dev/null`)
+    }
+    await execAsync(`ifconfig ${name} up 2>/dev/null || true`)
+    if (!ip) await execAsync(`timeout 20 dhclient ${name} 2>/dev/null || true`)
+    roles[name] = { ...(roles[name] || {}), role: 'WAN', description: `WAN VLAN ${tag}`, vlan: true, tag, parent: iface }
+    fsx.writeFileSync(IFACES_FILE, JSON.stringify(roles, null, 2))
+    target = name
+  } else if (ip) {
+    await execAsync(`ifconfig ${iface} inet ${ip} netmask ${mask} 2>/dev/null || true`)
+    await execAsync(`sysrc ifconfig_${iface}="inet ${ip} netmask ${mask}" 2>/dev/null`)
+  }
+
   const config = getConfig()
-  if (config.wans.find(w => w.iface === iface)) {
+  if (config.wans.find(w => w.iface === target)) {
     return { success: false, error: 'Esta interfaz ya está configurada como WAN' }
   }
-  // Actualizar interfaces.json para marcarla como WAN
   const ifaces = getIfaceRoles()
-  if (!ifaces[iface]) return { success: false, error: 'Interfaz no encontrada' }
-  // Si no tiene gateway lo obtenemos del sistema
-  const gw = gateway || await getIfaceGateway(iface)
+  if (!ifaces[target]) return { success: false, error: 'Interfaz no encontrada' }
+  const gw = gateway || await getIfaceGateway(target)
   config.wans.push({
-    iface, gateway: gw, priority, weight,
+    iface: target, gateway: gw, priority, weight,
     enabled: true, status: 'unknown',
     failures: 0, successes: 0, lastCheck: null
   })
   saveConfig(config)
-  wanStates[iface] = { failures: 0, successes: 0, status: 'unknown' }
-  return { success: true }
+  wanStates[target] = { failures: 0, successes: 0, status: 'unknown' }
+  return { success: true, iface: target }
 }
 
 async function removeWan(iface) {

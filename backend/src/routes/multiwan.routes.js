@@ -20,9 +20,9 @@ async function multiwanRoutes(fastify, options) {
   })
 
   fastify.post('/api/multiwan/wan', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    const { iface, gateway, priority, weight } = req.body
+    const { iface, gateway, priority, weight, vlanTag, ip, netmask } = req.body
     if (!iface) return reply.code(400).send({ error: 'iface requerida' })
-    return await addWan(iface, gateway, priority || 1, weight || 1)
+    return await addWan(iface, gateway, priority || 1, weight || 1, { vlanTag, ip, netmask })
   })
 
   fastify.delete('/api/multiwan/wan/:iface', { onRequest: [fastify.authenticate] }, async (req, reply) => {

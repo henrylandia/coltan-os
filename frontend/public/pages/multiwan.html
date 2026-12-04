@@ -155,6 +155,25 @@
           <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">Gateway (vacío = autodetectar)</label>
           <input class="form-control" id="new-wan-gw" placeholder="ej: 192.168.0.1">
         </div>
+        <div class="mb-3">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="new-wan-usevlan" onchange="toggleWanVlan()">
+            <label class="form-check-label" for="new-wan-usevlan" style="font-size:0.85rem;color:var(--text-primary)">Usar VLAN (tag 802.1Q) sobre esta interfaz</label>
+          </div>
+          <div id="wan-vlan-box" style="display:none" class="mt-2">
+            <input class="form-control" id="new-wan-vlan" type="number" min="1" max="4094" placeholder="Tag VLAN (1-4094), ej: 100">
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-7">
+            <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">IP (vacío = automática / como está)</label>
+            <input class="form-control" id="new-wan-ip" placeholder="ej: 192.168.100.2">
+          </div>
+          <div class="col-5">
+            <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">Máscara</label>
+            <input class="form-control" id="new-wan-mask" value="255.255.255.0">
+          </div>
+        </div>
         <div class="row g-3">
           <div class="col-6">
             <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">Prioridad (1 = mayor)</label>
@@ -312,6 +331,10 @@ function renderWanList(wans) {
     </div>`).join('')
 }
 
+function toggleWanVlan() {
+  document.getElementById('wan-vlan-box').style.display = document.getElementById('new-wan-usevlan').checked ? 'block' : 'none'
+}
+
 function openAddWan() {
   if (!addModal) addModal = new bootstrap.Modal(document.getElementById('modal-add-wan'))
   addModal.show()
@@ -323,11 +346,16 @@ async function addWan() {
   const priority = parseInt(document.getElementById('new-wan-priority').value)
   const weight = parseInt(document.getElementById('new-wan-weight').value)
   if (!iface) { showAlert('Seleccioná una interfaz', true); return }
+  const useVlan = document.getElementById('new-wan-usevlan').checked
+  const vlanTag = useVlan ? document.getElementById('new-wan-vlan').value : ''
+  if (useVlan && !vlanTag) { showAlert('Indicá el tag de la VLAN', true); return }
+  const ip = document.getElementById('new-wan-ip').value.trim()
+  const netmask = document.getElementById('new-wan-mask').value.trim()
   try {
     const res = await fetch('/api/multiwan/wan', {
       method: 'POST',
       headers: { ...h.headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ iface, gateway, priority, weight })
+      body: JSON.stringify({ iface, gateway, priority, weight, vlanTag, ip, netmask })
     })
     const data = await res.json()
     if (data.success) { showAlert('WAN agregada correctamente'); addModal?.hide(); loadStatus() }
