@@ -54,12 +54,58 @@ async function getIfaceGateway(iface) {
   } catch (e) { return '' }
 }
 
-// Ping check para una WAN específica
+// Ping por una WAN concreta (ruta host temporal por el gateway de esa WAN)
+let _routeChain = Promise.resolve()
+function withHostRoute(ip, gw, fn) {
+  const run = async () => {
+    if (!gw) return fn()
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(String(gw))) throw new Error('Gateway inválido')
+    await execAsync(`route -n delete -host ${ip} 2>/dev/null || true`)
+    await execAsync(`route -n add -host ${ip} ${gw} 2>&1`)
+    try { return await fn() } finally { await execAsync(`route -n delete -host ${ip} 2>/dev/null || true`).catch(() => {}) }
+  }
+  const p = _routeChain.then(run, run)
+  _routeChain = p.catch(() => {})
+  return p
+}
+
+async function pingVia(iface, gateway, target, count = 1) {
+  if (!/^[a-z]+[0-9]+$/.test(String(iface))) throw new Error('Interfaz inválida')
+  if (!/^[A-Za-z0-9._-]{1,253}$/.test(String(target))) throw new Error('Destino inválido')
+  count = Math.min(Math.max(parseInt(count, 10) || 1, 1), 10)
+  const src = await getIfaceIP(iface)
+  if (!src) throw new Error(`La interfaz ${iface} no tiene IP`)
+  let ip = String(target)
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
+    try { ip = (await require('dns').promises.lookup(ip, { family: 4 })).address } catch (e) { throw new Error(`No se pudo resolver ${target}`) }
+  }
+  return withHostRoute(ip, gateway, async () => {
+    let out = '', ok = false
+    try {
+      const r = await execAsync(`ping -S ${src} -c ${count} -t ${count * 3 + 2} ${ip} 2>&1`, { timeout: (count * 3 + 6) * 1000 })
+      out = r.stdout; ok = true
+    } catch (e) { out = ((e.stdout || '') + (e.stderr || '')) || e.message; ok = false }
+    return { ok, output: String(out).trim(), ip, src, via: gateway || null }
+  })
+}
+
+async function pingTest(iface, target, count = 4) {
+  try {
+    const wan = (getConfig().wans || []).find(w => w.iface === iface)
+    let gw = wan && wan.gateway
+    if (!gw) gw = await getIfaceGateway(iface)
+    const r = await pingVia(iface, gw || null, target, count)
+    return { success: true, ...r }
+  } catch (e) { return { success: false, error: e.message } }
+}
+
+// Ping check para una WAN específica (por su propio gateway)
 async function pingCheck(iface, target) {
   try {
-    await execAsync(`ping -c 1 -W 3 -S $(ifconfig ${iface} | grep "inet " | awk '{print $2}' | head -1) ${target} 2>/dev/null`)
-    return true
-  } catch(e) { return false }
+    const wan = (getConfig().wans || []).find(w => w.iface === iface)
+    const r = await pingVia(iface, wan && wan.gateway, target, 1)
+    return r.ok
+  } catch (e) { return false }
 }
 
 // Obtener IP de una interfaz
@@ -190,6 +236,7 @@ async function getStatus() {
   for (const wan of config.wans) {
     wan.ip = await getIfaceIP(wan.iface)
     wan.currentStatus = wanStates[wan.iface]?.status || 'unknown'
+    if (ifaces[wan.iface] && ifaces[wan.iface].vlan) { wan.vlanTag = ifaces[wan.iface].tag; wan.parent = ifaces[wan.iface].parent }
   }
   return { config, wanStates, availableIfaces: Object.keys(ifaces).filter(k => !(ifaces[k] && ifaces[k].vlan)) }
 }
@@ -306,6 +353,7 @@ function stopMonitor() {
 }
 
 module.exports = {
+  pingTest,
   getStatus, addWan, removeWan, updateConfig,
   startMonitor, stopMonitor, setAlertCallback, getConfig
 }

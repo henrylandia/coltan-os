@@ -410,19 +410,27 @@
     }
 
     // ── INTERFACES ────────────────────────────────────────────────────────────
+        function isVlanWan(i) { return !!(i.vlan && i.role === 'WAN') }
+    function ifaceLabel(i) { return isVlanWan(i) ? `${i.parent} · VLAN ${i.tag}` : i.name }
+    function visibleIface(i) {
+      if (i.vlan) return true
+      const hasChild = allInterfaces.some(x => isVlanWan(x) && x.parent === i.name)
+      return !(hasChild && !i.ip)
+    }
+
     async function loadInterfaces() {
       const res = await fetch('/api/interfaces', { headers: h.headers })
       const data = await res.json()
       allInterfaces = data.interfaces || []
-      document.getElementById('interfaces-container').innerHTML = allInterfaces.map(iface => `
+      document.getElementById('interfaces-container').innerHTML = allInterfaces.filter(visibleIface).map(iface => `
         <div class="iface-card">
           <div class="d-flex justify-content-between align-items-center">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <div class="iface-name"><i class="bi bi-ethernet me-2"></i>${iface.name}</div>
-              ${roleBadge(iface.role, iface.vlan)}
-              ${iface.description ? `<span style="font-size:0.82rem;color:var(--text-muted)">${iface.description}</span>` : ''}
+              <div class="iface-name"><i class="bi bi-ethernet me-2"></i>${ifaceLabel(iface)}</div>
+              ${roleBadge(iface.role, iface.vlan && !isVlanWan(iface))}
+              ${iface.description && !isVlanWan(iface) ? `<span style="font-size:0.82rem;color:var(--text-muted)">${iface.description}</span>` : ''}
               <span class="${iface.status === 'active' ? 'badge-active' : 'badge-inactive'}">${iface.status}</span>
-              ${iface.vlan ? `<span style="font-size:0.75rem;color:#a855f7">tag ${iface.tag} → ${iface.parent}</span>` : ''}
+              ${iface.vlan && !isVlanWan(iface) ? `<span style="font-size:0.75rem;color:#a855f7">tag ${iface.tag} → ${iface.parent}</span>` : ''}
             </div>
             ${!iface.vlan ? `<button class="btn btn-accent btn-sm" onclick="openEditInterface('${iface.name}')">
               <i class="bi bi-pencil me-1"></i>Edit

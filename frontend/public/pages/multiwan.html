@@ -276,6 +276,7 @@ async function loadStatus() {
     setMode(config.mode || 'failover')
 
     renderWanList(wans)
+    renderPingTool(wans)
 
     // Populate modal
     const configured = wans.map(w => w.iface)
@@ -303,7 +304,7 @@ function renderWanList(wans) {
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div class="d-flex align-items-center gap-3">
           <div>
-            <div style="font-size:0.95rem;font-weight:700;color:var(--text-primary)">${w.iface}</div>
+            <div style="font-size:0.95rem;font-weight:700;color:var(--text-primary)">${w.vlanTag ? w.parent + ' · VLAN ' + w.vlanTag : w.iface}</div>
             <div style="font-size:0.78rem;color:var(--text-muted)">
               Gateway: ${w.gateway || 'autodetectar'} ${w.ip ? '&nbsp;|&nbsp; IP: ' + w.ip : ''}
             </div>
@@ -333,6 +334,56 @@ function renderWanList(wans) {
 
 function toggleWanVlan() {
   document.getElementById('wan-vlan-box').style.display = document.getElementById('new-wan-usevlan').checked ? 'block' : 'none'
+}
+
+function renderPingTool(wans) {
+  if (!document.getElementById('ping-tool')) {
+    document.getElementById('wan-list').insertAdjacentHTML('afterend', `
+    <div id="ping-tool" class="mt-4 p-3" style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px">
+      <div style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:10px"><i class="bi bi-broadcast me-2"></i>Probar conectividad (ping)</div>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">Salir por</label>
+          <select class="form-select" id="ping-iface"></select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" style="font-size:0.82rem;color:var(--text-muted)">IP o dominio</label>
+          <input class="form-control" id="ping-target" value="8.8.8.8">
+        </div>
+        <div class="col-md-3">
+          <button class="btn btn-primary w-100" id="ping-btn" onclick="runPing()">Ping</button>
+        </div>
+      </div>
+      <pre id="ping-out" style="display:none;margin-top:12px;max-height:260px;overflow:auto;background:#0b0d12;color:#d1d5db;padding:12px;border-radius:8px;font-size:0.78rem"></pre>
+    </div>`)
+  }
+  const sel = document.getElementById('ping-iface')
+  const cur = sel.value
+  sel.innerHTML = (wans || []).map(w => `<option value="${w.iface}">${w.vlanTag ? w.parent + ' · VLAN ' + w.vlanTag : w.iface}${w.ip ? ' (' + w.ip + ')' : ''}</option>`).join('')
+  if (cur) sel.value = cur
+}
+
+async function runPing() {
+  const iface = document.getElementById('ping-iface').value
+  const target = document.getElementById('ping-target').value.trim()
+  const out = document.getElementById('ping-out')
+  const btn = document.getElementById('ping-btn')
+  if (!iface || !target) { showAlert('Elegí una WAN e ingresá un destino', true); return }
+  btn.disabled = true
+  out.style.display = 'block'
+  out.textContent = 'Ejecutando...'
+  try {
+    const res = await fetch('/api/multiwan/ping', {
+      method: 'POST',
+      headers: { ...h.headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ iface, target, count: 4 })
+    })
+    const d = await res.json()
+    out.textContent = d.success
+      ? ((d.ok ? '✔ Responde' : '✖ Sin respuesta') + ' — origen ' + d.src + (d.via ? ' vía ' + d.via : '') + ' → ' + d.ip + '\n\n' + d.output)
+      : 'Error: ' + (d.error || 'desconocido')
+  } catch (e) { out.textContent = 'Error de conexión' }
+  btn.disabled = false
 }
 
 function openAddWan() {

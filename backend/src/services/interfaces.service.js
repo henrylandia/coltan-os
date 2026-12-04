@@ -64,7 +64,10 @@ async function getInterfacesWithRoles() {
   return physical.map(iface => ({
     ...iface,
     role: assignments[iface.name]?.role || 'unassigned',
-    description: assignments[iface.name]?.description || ''
+    description: assignments[iface.name]?.description || '',
+    vlan: !!(assignments[iface.name]?.vlan && assignments[iface.name]?.role === 'WAN'),
+    tag: assignments[iface.name]?.tag || null,
+    parent: assignments[iface.name]?.parent || null
   }))
 }
 

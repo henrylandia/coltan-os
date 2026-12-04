@@ -25,6 +25,12 @@ async function multiwanRoutes(fastify, options) {
     return await addWan(iface, gateway, priority || 1, weight || 1, { vlanTag, ip, netmask })
   })
 
+  fastify.post('/api/multiwan/ping', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const { iface, target, count } = req.body || {}
+    if (!iface || !target) return reply.code(400).send({ success: false, error: 'iface y target requeridos' })
+    return await require('../services/multiwan.service').pingTest(iface, target, count)
+  })
+
   fastify.delete('/api/multiwan/wan/:iface', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     return await removeWan(req.params.iface)
   })
