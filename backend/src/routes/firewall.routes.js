@@ -99,15 +99,15 @@ async function firewallRoutes(fastify, options) {
   })
 
   fastify.post('/api/firewall/port-forwards', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    const { protocol, extPort, intIP, intPort, description } = req.body
+    const { protocol, extPort, intIP, intPort, description, wan } = req.body
     if (!extPort || !intIP || !intPort) return reply.code(400).send({ error: 'extPort, intIP and intPort required' })
-    return await addPortForward({ protocol, extPort, intIP, intPort, description })
+    return await addPortForward({ protocol, extPort, intIP, intPort, description, wan })
   })
 
   fastify.put('/api/firewall/port-forwards/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    const { protocol, extPort, intIP, intPort, description } = req.body
+    const { protocol, extPort, intIP, intPort, description, wan } = req.body
     await deletePortForward(req.params.id)
-    return await addPortForward({ protocol, extPort, intIP, intPort, description })
+    return await addPortForward({ protocol, extPort, intIP, intPort, description, wan })
   })
 
   fastify.delete('/api/firewall/port-forwards/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {

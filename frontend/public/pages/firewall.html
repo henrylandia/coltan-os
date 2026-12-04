@@ -311,6 +311,10 @@
               <label class="form-label">Internal Port</label>
               <input type="text" class="form-control" id="pf-int-port" placeholder="80">
             </div>
+                        <div class="col-12">
+              <label class="form-label">WAN de entrada</label>
+              <select class="form-select" id="pf-wan"><option value="all">Todas las WAN</option></select>
+            </div>
             <div class="col-12">
               <label class="form-label">Description</label>
               <input type="text" class="form-control" id="pf-desc" placeholder="Web server, Camera, NAS...">
@@ -524,6 +528,7 @@
     }
 
     async function loadPortForwards() {
+      await loadWanOptions()
       const res = await fetch('/api/firewall/port-forwards', { headers: h.headers })
       const data = await res.json()
       window._portForwards = data.forwards
@@ -536,7 +541,7 @@
         <tr>
           <td><span class="${p.enabled ? 'badge-enabled' : 'badge-disabled'}">${p.enabled ? 'ON' : 'OFF'}</span></td>
           <td class="mono">${p.protocol.toUpperCase()}</td>
-          <td class="mono" style="color:var(--accent)">:${p.extPort}</td>
+          <td class="mono" style="color:var(--accent)">:${p.extPort}<div style="font-size:0.68rem;color:var(--text-muted);font-family:inherit">${pfWanLabel(p.wan)}</div></td>
           <td class="mono">${p.intIP}</td>
           <td class="mono">:${p.intPort}</td>
           <td style="color:var(--text-muted);font-size:0.78rem">${p.description || '—'}</td>
@@ -662,13 +667,42 @@
       }
     }
 
+        async function loadWanOptions() {
+      try {
+        const res = await fetch('/api/interfaces', { headers: h.headers })
+        const d = await res.json()
+        const list = (d.interfaces || []).filter(i => i.role === 'WAN')
+        window._wanLabels = {}
+        list.forEach(i => { window._wanLabels[i.name] = i.vlan ? i.parent + ' · VLAN ' + i.tag : i.name })
+        const sel = document.getElementById('pf-wan')
+        const cur = sel ? sel.value : ''
+        if (sel) {
+          sel.innerHTML = '<option value="all">Todas las WAN</option>' + list.map(i => `<option value="${i.name}">${window._wanLabels[i.name]}${i.ip ? ' (' + i.ip + ')' : ''}</option>`).join('')
+          if (cur) sel.value = cur
+        }
+      } catch (e) {}
+    }
+    function pfWanLabel(w) {
+      if (!w) return 'WAN principal'
+      if (w === 'all') return 'todas las WAN'
+      return (window._wanLabels && window._wanLabels[w]) || w
+    }
+    const _openEditPF = openEditPortForward
+    openEditPortForward = function (id) {
+      _openEditPF(id)
+      const p = (window._portForwards || []).find(x => String(x.id) === String(id))
+      const sel = document.getElementById('pf-wan')
+      if (sel && p) sel.value = p.wan || 'all'
+    }
+
     async function addPortForward() {
       const body = {
         protocol: document.getElementById('pf-protocol').value,
         extPort: document.getElementById('pf-ext-port').value.trim(),
         intIP: document.getElementById('pf-int-ip').value.trim(),
         intPort: document.getElementById('pf-int-port').value.trim(),
-        description: document.getElementById('pf-desc').value.trim()
+        description: document.getElementById('pf-desc').value.trim(),
+        wan: document.getElementById('pf-wan') ? document.getElementById('pf-wan').value : 'all'
       }
       if (!body.extPort || !body.intIP || !body.intPort) return showAlert('All fields required', true)
 

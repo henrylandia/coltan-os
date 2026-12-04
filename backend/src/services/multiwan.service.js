@@ -69,7 +69,7 @@ function withHostRoute(ip, gw, fn) {
   return p
 }
 
-async function pingVia(iface, gateway, target, count = 1) {
+async function pingVia(iface, gateway, target, count = 1, tSec) {
   if (!/^[a-z]+[0-9]+$/.test(String(iface))) throw new Error('Interfaz inválida')
   if (!/^[A-Za-z0-9._-]{1,253}$/.test(String(target))) throw new Error('Destino inválido')
   count = Math.min(Math.max(parseInt(count, 10) || 1, 1), 10)
@@ -82,7 +82,8 @@ async function pingVia(iface, gateway, target, count = 1) {
   return withHostRoute(ip, gateway, async () => {
     let out = '', ok = false
     try {
-      const r = await execAsync(`ping -S ${src} -c ${count} -t ${count * 3 + 2} ${ip} 2>&1`, { timeout: (count * 3 + 6) * 1000 })
+      const tt = tSec || (count * 3 + 2)
+      const r = await execAsync(`ping -S ${src} -c ${count} -t ${tt} ${ip} 2>&1`, { timeout: (tt + 4) * 1000 })
       out = r.stdout; ok = true
     } catch (e) { out = ((e.stdout || '') + (e.stderr || '')) || e.message; ok = false }
     return { ok, output: String(out).trim(), ip, src, via: gateway || null }
@@ -102,9 +103,18 @@ async function pingTest(iface, target, count = 4) {
 // Ping check para una WAN específica (por su propio gateway)
 async function pingCheck(iface, target) {
   try {
-    const wan = (getConfig().wans || []).find(w => w.iface === iface)
-    const r = await pingVia(iface, wan && wan.gateway, target, 1)
-    return r.ok
+    const cfg = getConfig()
+    const wan = (cfg.wans || []).find(w => w.iface === iface)
+    const targets = (Array.isArray(cfg.checkTargets) && cfg.checkTargets.length)
+      ? cfg.checkTargets
+      : [...new Set([target, '8.8.8.8', '8.8.4.4', '1.1.1.1'].filter(Boolean))]
+    for (const t of targets) {
+      try {
+        const r = await pingVia(iface, wan && wan.gateway, t, 1, 3)
+        if (r.ok) return true
+      } catch (e) {}
+    }
+    return false
   } catch (e) { return false }
 }
 
@@ -171,7 +181,14 @@ async function applyLoadBalanceRoutes(config) {
 }
 
 // Monitor loop principal
+let _monRunning = false
 async function monitorLoop() {
+  if (_monRunning) return
+  _monRunning = true
+  try { await _monitorLoopInner() } finally { _monRunning = false }
+}
+
+async function _monitorLoopInner() {
   const config = getConfig()
   if (!config.enabled || config.wans.length === 0) return
 

@@ -223,6 +223,7 @@ async function addPortForward(pf) {
     id: Date.now().toString(), enabled: true,
     protocol: pf.protocol || 'tcp',
     extPort: pf.extPort, intIP: pf.intIP, intPort: pf.intPort,
+    wan: (pf.wan === 'all' || /^[a-z]+[0-9]+$/.test(String(pf.wan || ''))) ? pf.wan : '',
     description: pf.description || ''
   }
   list.push(entry)
@@ -241,6 +242,26 @@ async function deletePortForward(id) {
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
+function wanTargets(p, mainWan) {
+  let list
+  if (!p.wan) list = [mainWan]
+  else if (p.wan !== 'all') list = [p.wan]
+  else {
+    list = [mainWan]
+    try { (JSON.parse(fsSync.readFileSync('/usr/local/etc/coltan/multiwan.json', 'utf8')).wans || []).forEach(w => list.push(w.iface)) } catch (e) {}
+  }
+  let existing = null
+  try { existing = new Set(require('child_process').execSync('ifconfig -l').toString().trim().split(/\s+/)) } catch (e) {}
+  return [...new Set(list)].filter(w => /^[a-z]+[0-9]+$/.test(String(w)) && (!existing || existing.has(w)))
+}
+
+function wanGateway(iface) {
+  try {
+    const w = (JSON.parse(fsSync.readFileSync('/usr/local/etc/coltan/multiwan.json', 'utf8')).wans || []).find(x => x.iface === iface)
+    return (w && /^(\d{1,3}\.){3}\d{1,3}$/.test(String(w.gateway || ''))) ? w.gateway : ''
+  } catch (e) { return '' }
+}
+
 async function loadRdrAnchor(wan, forwards) {
   const fwds = forwards.filter(p => p.enabled)
   if (fwds.length === 0) {
@@ -253,7 +274,7 @@ async function loadRdrAnchor(wan, forwards) {
   fwds.forEach(p => {
     const protos = p.protocol === 'tcp/udp' ? ['tcp', 'udp'] : [p.protocol]
     protos.forEach(proto => {
-      lines.push(`rdr on ${wan} proto ${proto} from any to any port ${p.extPort} -> ${p.intIP} port ${p.intPort}`)
+      wanTargets(p, wan).forEach(w => lines.push(`rdr on ${w} proto ${proto} from any to any port ${p.extPort} -> ${p.intIP} port ${p.intPort}`))
     })
   })
   fsSync.writeFileSync(RDR_TMP, lines.join('\n') + '\n')
@@ -363,7 +384,7 @@ rdr-anchor "coltan/rdr"
       const pool = poolEntries.join(', ')
       lans.forEach((lan, i) => {
         const lanVar = `$lan_if${i === 0 ? '' : i}`
-        conf += `pass out route-to { ${pool} } round-robin from ${lanVar}:network to !(${lan}:network) keep state\n`
+        conf += `pass out route-to { ${pool} } round-robin sticky-address from ${lanVar}:network to !(${lan}:network) keep state\n`
       })
       conf += `# Multi-WAN load balance activo: ${upWans.map(w => w.iface).join(', ')}\n`
     }
@@ -383,7 +404,12 @@ rdr-anchor "coltan/rdr"
     enabledForwards.forEach(p => {
       const protos = p.protocol === 'tcp/udp' ? ['tcp', 'udp'] : [p.protocol]
       protos.forEach(proto => {
-        conf += `pass in on $ext_if proto ${proto} from any to any port ${p.extPort} keep state\n`
+        wanTargets(p, wan).forEach(w => {
+          const gw = wanGateway(w)
+          const rt = gw ? ` reply-to (${w} ${gw})` : ''
+          conf += `pass in on ${w}${rt} proto ${proto} from any to any port ${p.extPort} keep state\n`
+          conf += `pass in on ${w}${rt} proto ${proto} from any to ${p.intIP} port ${p.intPort} keep state\n`
+        })
         conf += `pass out on $ext_if proto ${proto} from ${p.intIP} to any keep state\n`
       })
     })
