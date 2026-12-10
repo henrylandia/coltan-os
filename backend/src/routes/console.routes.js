@@ -7,7 +7,7 @@ module.exports = async function (fastify) {
     if (typeof cmd !== 'string' || !cmd.trim() || cmd.length > 4000) return reply.code(400).send({ error: 'Comando inválido' })
     const dir = (typeof cwd === 'string' && /^\/[A-Za-z0-9_.\/ -]{0,200}$/.test(cwd)) ? cwd : '/root'
     const user = (req.user && (req.user.username || req.user.name)) || 'admin'
-    try { fs.appendFileSync('/var/log/coltan-console.log', `${new Date().toISOString()} ${user} ${cmd.replace(/\n/g, ' ⏎ ')}\n`) } catch (e) {}
+    try { fs.appendFileSync('/var/log/coltan-shell.log', `${new Date().toISOString()} ${user} ${cmd.replace(/\n/g, ' ⏎ ')}\n`) } catch (e) {}
     const script = 'exec 2>&1\ncd "$CWD" 2>/dev/null || cd /root\n' + cmd + '\necho\necho "__COLTAN_CWD__$PWD"\n'
     return await new Promise((resolve) => {
       let out = '', timedOut = false

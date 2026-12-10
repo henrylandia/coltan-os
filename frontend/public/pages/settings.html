@@ -136,37 +136,9 @@
         </div>
        <div class="settings-card" id="console-card">
          <h6><i class="bi bi-terminal me-2"></i>Consola</h6>
-         <p style="color:var(--text-muted);font-size:0.85rem">Ejecuta comandos como root en este equipo (máx. 30 s, no interactivo: sin vi, top, etc.). Cada comando queda registrado.</p>
-         <pre id="con-out" class="log-container" style="min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap;margin-bottom:8px">Coltan OS - consola</pre>
-         <div class="d-flex gap-2">
-           <input id="con-input" class="form-control" style="font-family:monospace" placeholder="comando..." autocomplete="off" spellcheck="false" onkeydown="consoleKey(event)">
-           <button class="btn btn-primary-soft" onclick="consoleRun()"><i class="bi bi-play-fill me-1"></i>Ejecutar</button>
-           <button class="btn btn-danger-soft" onclick="document.getElementById('con-out').textContent=''">Limpiar</button>
-         </div>
+         <p style="color:var(--text-muted);font-size:0.85rem">Terminal de comandos como root en este equipo. Cada comando queda registrado.</p>
+         <button class="btn btn-primary-soft" onclick="openRetroConsole()"><i class="bi bi-terminal-fill me-2"></i>Abrir consola</button>
        </div>
-       <script>
-         var _conCwd = '/root', _conHist = [], _conIdx = 0
-         function consoleKey(e) {
-           if (e.key === 'Enter') { consoleRun() }
-           else if (e.key === 'ArrowUp' && _conHist.length) { _conIdx = Math.max(0, _conIdx - 1); e.target.value = _conHist[_conIdx] || ''; e.preventDefault() }
-           else if (e.key === 'ArrowDown' && _conHist.length) { _conIdx = Math.min(_conHist.length, _conIdx + 1); e.target.value = _conHist[_conIdx] || ''; e.preventDefault() }
-         }
-         async function consoleRun() {
-           var inp = document.getElementById('con-input'), out = document.getElementById('con-out')
-           var cmd = inp.value
-           if (!cmd.trim()) return
-           _conHist.push(cmd); _conIdx = _conHist.length; inp.value = ''
-           out.textContent += '\n' + _conCwd + ' # ' + cmd + '\n'
-           inp.disabled = true
-           try {
-             var res = await fetch('/api/system/console', { method: 'POST', headers: Object.assign({}, h.headers, { 'Content-Type': 'application/json' }), body: JSON.stringify({ cmd: cmd, cwd: _conCwd }) })
-             var d = await res.json()
-             if (d.error) out.textContent += 'Error: ' + d.error + '\n'
-             else { out.textContent += d.output || ''; if (d.cwd) _conCwd = d.cwd; if (d.timedOut) out.textContent += '[tiempo máximo excedido: 30 s]\n' }
-           } catch (err) { out.textContent += 'Error de conexión\n' }
-           inp.disabled = false; inp.focus(); out.scrollTop = out.scrollHeight
-         }
-       </script>
       </div>
 
       <!-- Security Tab -->
@@ -377,6 +349,7 @@
 
   <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/retro-console.js"></script>
   <script>
     const token = localStorage.getItem('coltan_token')
     if (!token) window.location.href = '/login.html'
