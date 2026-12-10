@@ -134,6 +134,39 @@
             </button>
           </div>
         </div>
+       <div class="settings-card" id="console-card">
+         <h6><i class="bi bi-terminal me-2"></i>Consola</h6>
+         <p style="color:var(--text-muted);font-size:0.85rem">Ejecuta comandos como root en este equipo (máx. 30 s, no interactivo: sin vi, top, etc.). Cada comando queda registrado.</p>
+         <pre id="con-out" class="log-container" style="min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap;margin-bottom:8px">Coltan OS - consola</pre>
+         <div class="d-flex gap-2">
+           <input id="con-input" class="form-control" style="font-family:monospace" placeholder="comando..." autocomplete="off" spellcheck="false" onkeydown="consoleKey(event)">
+           <button class="btn btn-primary-soft" onclick="consoleRun()"><i class="bi bi-play-fill me-1"></i>Ejecutar</button>
+           <button class="btn btn-danger-soft" onclick="document.getElementById('con-out').textContent=''">Limpiar</button>
+         </div>
+       </div>
+       <script>
+         var _conCwd = '/root', _conHist = [], _conIdx = 0
+         function consoleKey(e) {
+           if (e.key === 'Enter') { consoleRun() }
+           else if (e.key === 'ArrowUp' && _conHist.length) { _conIdx = Math.max(0, _conIdx - 1); e.target.value = _conHist[_conIdx] || ''; e.preventDefault() }
+           else if (e.key === 'ArrowDown' && _conHist.length) { _conIdx = Math.min(_conHist.length, _conIdx + 1); e.target.value = _conHist[_conIdx] || ''; e.preventDefault() }
+         }
+         async function consoleRun() {
+           var inp = document.getElementById('con-input'), out = document.getElementById('con-out')
+           var cmd = inp.value
+           if (!cmd.trim()) return
+           _conHist.push(cmd); _conIdx = _conHist.length; inp.value = ''
+           out.textContent += '\n' + _conCwd + ' # ' + cmd + '\n'
+           inp.disabled = true
+           try {
+             var res = await fetch('/api/system/console', { method: 'POST', headers: Object.assign({}, h.headers, { 'Content-Type': 'application/json' }), body: JSON.stringify({ cmd: cmd, cwd: _conCwd }) })
+             var d = await res.json()
+             if (d.error) out.textContent += 'Error: ' + d.error + '\n'
+             else { out.textContent += d.output || ''; if (d.cwd) _conCwd = d.cwd; if (d.timedOut) out.textContent += '[tiempo máximo excedido: 30 s]\n' }
+           } catch (err) { out.textContent += 'Error de conexión\n' }
+           inp.disabled = false; inp.focus(); out.scrollTop = out.scrollHeight
+         }
+       </script>
       </div>
 
       <!-- Security Tab -->
@@ -643,7 +676,7 @@
         } else if (data.upToDate) {
           container.innerHTML = `
             <div style="display:flex;gap:16px;flex-wrap:wrap">
-              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión actual</div><div style="font-family:monospace;color:#22c55e">${data.localHash}</div></div>
+              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión actual</div><div style="font-family:monospace;color:#22c55e">${data.version || data.localHash} <span style="font-size:0.72rem;color:var(--text-muted)">${data.versionDate ? data.versionDate.split('-').reverse().join('-') + ' · ' : ''}${data.localHash}</span></div></div>
               <div><div style="font-size:0.75rem;color:var(--text-muted)">Branch</div><div style="font-family:monospace;color:var(--accent)">${data.branch}</div></div>
               <div><div style="font-size:0.75rem;color:var(--text-muted)">Último commit</div><div style="font-size:0.82rem;color:var(--text-primary)">${data.lastCommit} <span style="color:var(--text-muted)">(${data.lastCommitDate})</span></div></div>
             </div>
@@ -654,8 +687,8 @@
         } else {
           container.innerHTML = `
             <div style="display:flex;gap:16px;flex-wrap:wrap">
-              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión actual</div><div style="font-family:monospace;color:#f59e0b">${data.localHash}</div></div>
-              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión disponible</div><div style="font-family:monospace;color:#22c55e">${data.remoteHash}</div></div>
+              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión actual</div><div style="font-family:monospace;color:#f59e0b">${data.version || data.localHash} <span style="font-size:0.72rem;color:var(--text-muted)">${data.versionDate ? data.versionDate.split('-').reverse().join('-') + ' · ' : ''}${data.localHash}</span></div></div>
+              <div><div style="font-size:0.75rem;color:var(--text-muted)">Versión disponible</div><div style="font-family:monospace;color:#22c55e">${data.remoteVersion || data.remoteHash} <span style="font-size:0.72rem;color:var(--text-muted)">${data.remoteHash}</span></div></div>
               <div><div style="font-size:0.75rem;color:var(--text-muted)">Branch</div><div style="font-family:monospace;color:var(--accent)">${data.branch}</div></div>
             </div>
             <div style="margin-top:10px;padding:8px 12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:8px;font-size:0.82rem;color:#f59e0b">

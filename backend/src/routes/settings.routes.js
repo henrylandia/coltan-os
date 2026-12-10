@@ -84,10 +84,14 @@ async function settingsRoutes(fastify, options) {
       const localHash = local.trim()
       const remoteHash = remote.trim()
       const [message, date] = lastCommit.trim().split('|')
+      let _v = {}, _rv = {}
+      try { _v = JSON.parse(require('fs').readFileSync('/opt/coltanos/version.json', 'utf8')) } catch (e) {}
+      try { _rv = JSON.parse((await execAsync('cd /opt/coltanos && git show FETCH_HEAD:version.json 2>/dev/null')).stdout) } catch (e) {}
+      const _fmt = (v) => (v && v.build) ? 'v1.' + String(v.build).padStart(4, '0') : ''
       return {
         localHash, remoteHash, branch: branch.trim(),
         upToDate: localHash === remoteHash || !remoteHash,
-        lastCommit: message || '', lastCommitDate: date || '', version: 'v0.1.0'
+        lastCommit: message || '', lastCommitDate: date || '', version: _fmt(_v) || 'v1.0000', versionDate: _v.date || '', remoteVersion: _fmt(_rv)
       }
     } catch(e) { return { error: e.message } }
   })
