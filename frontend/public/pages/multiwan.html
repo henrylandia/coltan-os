@@ -266,7 +266,7 @@ async function loadStatus() {
     document.getElementById('st-mode').textContent = config.mode === 'loadbalance' ? 'Balance' : 'Failover'
     document.getElementById('st-status').innerHTML = config.enabled
       ? '<span style="color:#22c55e">✓ Activo</span>'
-      : '<span style="color:#64748b">— Inactivo</span>'
+      : '<span style="color:#64748b">— Inactivo (solo monitoreo)</span>'
 
     document.getElementById('mwan-enabled').checked = !!config.enabled
     document.getElementById('check-target').value = config.checkTarget || '8.8.8.8'
@@ -336,6 +336,12 @@ function renderWanList(wans) {
       </div>
     </div>`).join('')
 }
+
+setInterval(() => {
+  const ae = document.activeElement || {}
+  if (document.hidden || document.querySelector('#modal-add-wan.show') || /INPUT|SELECT|TEXTAREA/.test(ae.tagName || '')) return
+  loadStatus()
+}, 15000)
 
 function toggleWanVlan() {
   document.getElementById('wan-vlan-box').style.display = document.getElementById('new-wan-usevlan').checked ? 'block' : 'none'

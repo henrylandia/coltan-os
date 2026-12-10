@@ -190,7 +190,7 @@ async function monitorLoop() {
 
 async function _monitorLoopInner() {
   const config = getConfig()
-  if (!config.enabled || config.wans.length === 0) return
+  if (config.wans.length === 0) return
 
   for (const wan of config.wans) {
     if (!wan.enabled) continue
@@ -209,11 +209,11 @@ async function _monitorLoopInner() {
     if (ok) {
       wanStates[wan.iface].failures = 0
       wanStates[wan.iface].successes++
-      if (prevStatus !== 'up' && wanStates[wan.iface].successes >= config.recoverThreshold) {
+      if (prevStatus !== 'up' && (prevStatus === 'unknown' || wanStates[wan.iface].successes >= config.recoverThreshold)) {
         wanStates[wan.iface].status = 'up'
         console.log(`[MultiWAN] ${wan.iface} RECUPERADA`)
         if (alertCallback) alertCallback({ type: 'wan_up', iface: wan.iface })
-        await applyRoutes(config)
+        if (config.enabled) await applyRoutes(config)
       }
     } else {
       wanStates[wan.iface].successes = 0
@@ -222,7 +222,7 @@ async function _monitorLoopInner() {
         wanStates[wan.iface].status = 'down'
         console.log(`[MultiWAN] ${wan.iface} CAIDA`)
         if (alertCallback) alertCallback({ type: 'wan_down', iface: wan.iface })
-        await applyRoutes(config)
+        if (config.enabled) await applyRoutes(config)
       }
     }
 
@@ -267,6 +267,7 @@ async function ensureMainWan() {
 
 async function getStatus() {
   const config = await ensureMainWan()
+  if ((config.wans || []).some(w => w.enabled && (!wanStates[w.iface] || wanStates[w.iface].status === 'unknown'))) monitorLoop().catch(() => {})
   const ifaces = getIfaceRoles()
   // Enriquecer con IPs actuales
   for (const wan of config.wans) {
@@ -369,10 +370,7 @@ function setAlertCallback(cb) { alertCallback = cb }
 function startMonitor() {
   if (monitorInterval) return
   const config = getConfig()
-  if (!config.enabled) {
-    console.log('[MultiWAN] Módulo deshabilitado')
-    return
-  }
+  if (!config.enabled) console.log('[MultiWAN] Módulo inactivo: solo monitoreo, sin tocar rutas')
   console.log(`[MultiWAN] Monitor iniciado — modo: ${config.mode}, intervalo: ${config.checkInterval}s`)
   // Inicializar estados
   config.wans.forEach(w => {
