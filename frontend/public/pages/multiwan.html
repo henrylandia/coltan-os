@@ -284,7 +284,12 @@ async function loadStatus() {
     sel.innerHTML = '<option value="">Seleccionar interfaz...</option>' +
       (data.availableIfaces || [])
         .filter(i => !configured.includes(i))
-        .map(i => `<option value="${i}">${i}</option>`).join('')
+        .map(i => {
+          const inf = (data.ifaceInfo || {})[i] || {}
+          const role = inf.role && inf.role !== 'unassigned' ? inf.role : 'sin asignar'
+          const d = inf.description && inf.description.toLowerCase() !== role.toLowerCase() ? ' · ' + inf.description : ''
+          return `<option value="${i}">${i} — ${role}${d}</option>`
+        }).join('')
 
   } catch(e) { console.error(e) }
 }

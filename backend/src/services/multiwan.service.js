@@ -274,7 +274,7 @@ async function getStatus() {
     wan.currentStatus = wanStates[wan.iface]?.status || 'unknown'
     if (ifaces[wan.iface] && ifaces[wan.iface].vlan) { wan.vlanTag = ifaces[wan.iface].tag; wan.parent = ifaces[wan.iface].parent }
   }
-  return { config, wanStates, availableIfaces: Object.keys(ifaces).filter(k => !(ifaces[k] && ifaces[k].vlan)) }
+  return { config, wanStates, availableIfaces: Object.keys(ifaces).filter(k => !(ifaces[k] && ifaces[k].vlan)), ifaceInfo: ifaces }
 }
 
 async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
