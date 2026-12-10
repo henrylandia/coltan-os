@@ -246,8 +246,27 @@ async function applyRoutes(config) {
 }
 
 // API pública
-async function getStatus() {
+// Primera vez: agregar la WAN principal por defecto
+async function ensureMainWan() {
   const config = getConfig()
+  if (config.seeded) return config
+  if ((config.wans || []).length > 0) { config.seeded = true; saveConfig(config); return config }
+  const roles = getIfaceRoles()
+  const main = Object.keys(roles).find(k => roles[k] && roles[k].role === 'WAN' && !roles[k].vlan)
+  if (!main) return config
+  const gw = await getIfaceGateway(main)
+  config.wans = [{
+    iface: main, gateway: gw, autoGw: true, priority: 1, weight: 1,
+    enabled: true, status: 'unknown', failures: 0, successes: 0, lastCheck: null
+  }]
+  config.seeded = true
+  saveConfig(config)
+  wanStates[main] = { failures: 0, successes: 0, status: 'unknown' }
+  return config
+}
+
+async function getStatus() {
+  const config = await ensureMainWan()
   const ifaces = getIfaceRoles()
   // Enriquecer con IPs actuales
   for (const wan of config.wans) {

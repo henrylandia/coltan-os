@@ -36,8 +36,8 @@ async function getPhysicalInterfaces() {
       if (!nameMatch) continue
       const name = nameMatch[1]
       if (name === 'lo0') continue
-      const statusMatch = block.match(/status: (\S+)/)
-      const status = statusMatch ? statusMatch[1] : 'unknown'
+      const statusMatch = block.match(/status: (.+)/)
+      const status = statusMatch ? statusMatch[1].trim() : 'unknown'
       const ipv4Match = block.match(/inet (\d+\.\d+\.\d+\.\d+)/)
       const ip = ipv4Match ? ipv4Match[1] : null
       const netmaskMatch = block.match(/netmask (0x[0-9a-f]+)/)
