@@ -21,7 +21,7 @@ async function getSettings() {
     const content = await fs.readFile(SETTINGS_FILE, 'utf8')
     return JSON.parse(content)
   } catch(e) {
-    return { interface: 're0', mode: 'ids', enabled: false }
+    return { interface: await defaultIface(), mode: 'ids', enabled: false }
   }
 }
 
@@ -83,7 +83,7 @@ async function generateConfig(settings) {
   await ensureThresholdConfig()
   await ensureLogRotation()
 
-  const iface = settings.interface || 're0'
+  const iface = settings.interface || await defaultIface()
   const mode = settings.mode || 'ids'
 
   let ruleFiles = [
@@ -230,9 +230,23 @@ async function getStatus() {
     running,
     pid,
     mode: settings.mode || 'ids',
-    interface: settings.interface || 're0',
+    interface: settings.interface || await defaultIface(),
     alerts: alertCount
   }
+}
+
+async function defaultIface() {
+  try {
+    const roles = JSON.parse(await fs.readFile('/usr/local/etc/coltan/interfaces.json', 'utf8'))
+    const wan = Object.keys(roles).find(k => roles[k] && roles[k].role === 'WAN' && !roles[k].vlan)
+    if (wan) return wan
+  } catch (e) {}
+  try {
+    const { stdout } = await execAsync('ifconfig -l')
+    const n = stdout.trim().split(/\s+/).find(i => !/^(lo|pflog|pfsync|enc|wg|tun|tap|bridge|vlan|epair)/.test(i))
+    if (n) return n
+  } catch (e) {}
+  return 're0'
 }
 
 async function start() {
