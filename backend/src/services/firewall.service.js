@@ -40,8 +40,9 @@ async function getLanIfaces() {
   const roles = await getIfaceRoles()
   const mwan = getMultiwanConfig()
   const multiwanIfaces = (mwan.wans || []).map(w => w.iface)
+  const vlanParents = Object.values(roles).filter(v => v && v.vlan && v.role === 'WAN' && v.parent).map(v => v.parent)
   return Object.entries(roles)
-    .filter(([name, v]) => (v.role === 'LAN' || v.role?.startsWith('OPT')) && !multiwanIfaces.includes(name))
+    .filter(([name, v]) => (v.role === 'LAN' || v.role?.startsWith('OPT')) && !multiwanIfaces.includes(name) && !vlanParents.includes(name))
     .map(([name]) => name)
 }
 
