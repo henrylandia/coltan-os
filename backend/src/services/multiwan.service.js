@@ -128,27 +128,13 @@ async function getIfaceIP(iface) {
 
 // Aplicar tabla de rutas para failover
 async function applyFailoverRoutes(config) {
-  const upWans = config.wans
-    .filter(w => w.enabled && w.gateway && wanStates[w.iface]?.status === 'up')
-    .sort((a, b) => a.priority - b.priority)
-
-  if (upWans.length === 0) {
-    console.log('[MultiWAN] Sin WANs activas disponibles')
-    return
-  }
-
-  const primary = upWans[0]
-  console.log(`[MultiWAN] Failover — usando ${primary.iface} (${primary.gateway}) como ruta principal`)
-
-  try {
-    // Eliminar ruta default actual
-    await execAsync('route delete default 2>/dev/null || true')
-    // Agregar nueva ruta default por la WAN primaria activa
-    await execAsync(`route add default ${primary.gateway}`)
-    console.log(`[MultiWAN] Ruta default → ${primary.gateway} via ${primary.iface}`)
-  } catch(e) {
-    console.error('[MultiWAN] Error aplicando ruta:', e.message)
-  }
+ const upWans = config.wans
+   .filter(w => w.enabled && w.gateway && wanStates[w.iface]?.status === 'up')
+   .sort((a, b) => a.priority - b.priority)
+ if (upWans.length === 0) { console.log('[MultiWAN] Sin WANs activas disponibles'); return }
+ const primary = upWans[0]
+ const ok = await setDefaultGw(primary.gateway)
+ console.log(ok ? `[MultiWAN] Ruta default → ${primary.gateway} via ${primary.iface}` : `[MultiWAN] No se pudo cambiar la ruta a ${primary.gateway}; se mantiene la anterior`)
 }
 
 // Aplicar balanceo de carga con PF
@@ -235,7 +221,46 @@ async function _monitorLoopInner() {
 
   // Guardar estado actualizado
   saveConfig(config)
+ if (config.enabled) { try { await healDefaultRoute(config) } catch (e) { console.error('[MultiWAN] heal:', e.message) } }
 }
+
+// ─── RUTA POR DEFECTO SEGURA Y AUTORREPARABLE ───────────────────────────────
+async function currentDefaultGw() {
+  try {
+    const o = await execAsync('route -n get default 2>/dev/null')
+    const m = String((o && o.stdout) || o || '').match(/gateway:\s*(\d+\.\d+\.\d+\.\d+)/)
+    return m ? m[1] : null
+  } catch (e) { return null }
+}
+
+async function setDefaultGw(gw) {
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(String(gw))) return false
+  const prev = await currentDefaultGw()
+  if (prev === gw) return true
+  try { await execAsync(`route -n change default ${gw}`) } catch (e) {
+    try { await execAsync(`route -n add default ${gw}`) } catch (e2) {}
+  }
+  const now = await currentDefaultGw()
+  if (now === gw) return true
+  // No se pudo: restaurar la anterior para no dejar al equipo sin salida
+  if (prev && now !== prev) { try { await execAsync(`route -n add default ${prev}`) } catch (e) {} }
+  return false
+}
+
+async function healDefaultRoute(config) {
+  const up = (config.wans || [])
+    .filter(w => w.enabled && w.gateway && wanStates[w.iface]?.status === 'up')
+    .sort((a, b) => a.priority - b.priority)
+  if (!up.length) return
+  const cur = await currentDefaultGw()
+  const desired = up[0].gateway
+  if (config.mode === 'failover') {
+    if (cur !== desired && await setDefaultGw(desired)) console.log(`[MultiWAN] Ruta default reparada → ${desired}`)
+  } else if (!cur || !up.some(w => w.gateway === cur)) {
+    if (await setDefaultGw(desired)) console.log(`[MultiWAN] Ruta default reparada → ${desired}`)
+  }
+}
+
 
 async function applyRoutes(config) {
   if (config.mode === 'failover') {
