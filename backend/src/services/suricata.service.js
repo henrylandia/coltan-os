@@ -235,6 +235,14 @@ async function getStatus() {
   }
 }
 
+async function applyRcIface() {
+  const st = await getSettings()
+  const iface = st.interface || await defaultIface()
+  if (/^[a-z]+[0-9]+$/.test(String(iface))) {
+    await execAsync(`sysrc suricata_interface="${iface}" 2>/dev/null || true`)
+  }
+}
+
 async function defaultIface() {
   try {
     const roles = JSON.parse(await fs.readFile('/usr/local/etc/coltan/interfaces.json', 'utf8'))
@@ -259,7 +267,7 @@ async function start() {
     await execAsync('service suricata onestop 2>/dev/null || true')
     await new Promise(r => setTimeout(r, 1500))
     await execAsync('sysrc suricata_enable="YES" 2>/dev/null || true')
-   await execAsync('service suricata onestart 2>&1')
+   await applyRcIface().catch(() => {}); await execAsync('service suricata onestart 2>&1')
     return { success: true }
   } catch(e) { return { success: false, error: e.message } }
 }
@@ -396,13 +404,13 @@ async function syncConfig() {
    if (_st.enabled && !running) {
      console.log('[Suricata] Habilitado pero detenido: iniciando')
      await execAsync('sysrc suricata_enable="YES" 2>/dev/null || true')
-     await execAsync('service suricata onestart 2>&1 || true')
+     await applyRcIface().catch(() => {}); await execAsync('service suricata onestart 2>&1 || true')
    }
     if (changed && running) {
       console.log('[Suricata] Configuracion actualizada por nueva version, reiniciando Suricata')
       await execAsync('service suricata onestop 2>/dev/null || true')
       await new Promise(r => setTimeout(r, 1500))
-      await execAsync('service suricata onestart 2>&1 || true')
+      await applyRcIface().catch(() => {}); await execAsync('service suricata onestart 2>&1 || true')
     }
     return { changed }
   } catch (e) {
