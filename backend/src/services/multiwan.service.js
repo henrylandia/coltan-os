@@ -222,6 +222,14 @@ async function _monitorLoopInner() {
   // Guardar estado actualizado
   saveConfig(config)
  if (config.enabled) { try { await healDefaultRoute(config) } catch (e) { console.error('[MultiWAN] heal:', e.message) } }
+ { // recargar el firewall (NAT por WAN) solo si cambio el conjunto de WANs o el modo
+   const natSig = JSON.stringify([config.mode, config.wans.filter(w => w.enabled).map(w => w.iface).sort()])
+   if (natSig !== _natSig) {
+     const first = _natSig === null
+     _natSig = natSig
+     if (!first || config.wans.length >= 2) { try { await require('./firewall.service').generateAndReload() } catch (e) { console.error('[MultiWAN] reload NAT:', e.message) } }
+   }
+ }
 }
 
 // ─── RUTA POR DEFECTO SEGURA Y AUTORREPARABLE ───────────────────────────────
@@ -254,6 +262,8 @@ async function healDefaultRoute(config) {
   if (!up.length) return
   const cur = await currentDefaultGw()
   const desired = up[0].gateway
+let _natSig = null
+
   if (config.mode === 'failover') {
     if (cur !== desired && await setDefaultGw(desired)) console.log(`[MultiWAN] Ruta default reparada → ${desired}`)
   } else if (!cur || !up.some(w => w.gateway === cur)) {

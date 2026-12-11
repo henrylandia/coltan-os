@@ -317,7 +317,7 @@ rdr-anchor "coltan/rdr"
 
   // ── 1. NAT ────────────────────────────────────────────────────────────────
   const mwan = getMultiwanConfig()
-  const extraWans = (mwan.enabled ? mwan.wans : [])
+  const extraWans = (mwan.wans || [])
     .filter(w => w.enabled && w.iface !== wan)
 
   for (const lan of lans) {
