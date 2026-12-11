@@ -31,6 +31,19 @@ async function multiwanRoutes(fastify, options) {
     return await require('../services/multiwan.service').pingTest(iface, target, count)
   })
 
+  // ── Sitios fijos ──
+  fastify.get('/api/multiwan/pinned', { onRequest: [fastify.authenticate] }, async () => require('../services/multiwan.service').listPinned())
+  fastify.post('/api/multiwan/pinned', { onRequest: [fastify.authenticate] }, async (req) => {
+    const b = req.body || {}
+    return await require('../services/multiwan.service').addPinned(b.target, b.wan)
+  })
+  fastify.post('/api/multiwan/pinned/:id', { onRequest: [fastify.authenticate] }, async (req) => {
+    return await require('../services/multiwan.service').updatePinned(req.params.id, req.body || {})
+  })
+  fastify.delete('/api/multiwan/pinned/:id', { onRequest: [fastify.authenticate] }, async (req) => {
+    return await require('../services/multiwan.service').removePinned(req.params.id)
+  })
+
   fastify.delete('/api/multiwan/wan/:iface', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     return await removeWan(req.params.iface)
   })

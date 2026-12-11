@@ -366,6 +366,17 @@ rdr-anchor "coltan/rdr"
   conf += `\n# Sites blocking anchor\nanchor "coltan/sites"\n`
 
   // ── Multi-WAN Load Balance ──────────────────────────────────────────────
+ // ── Sitios fijos: destino -> WAN elegida (con respaldo automatico) ──
+ try {
+   require('./multiwan.service').getPinnedRules().forEach((r, n) => {
+     conf += `table <pin_wan${n}> persist { ${r.addrs.join(', ')} }\n`
+     lans.forEach((lan, i) => {
+       const lanVar = `$lan_if${i === 0 ? '' : i}`
+       conf += `pass out quick route-to (${r.iface} ${r.gateway}) from ${lanVar}:network to <pin_wan${n}> keep state\n`
+     })
+   })
+ } catch (e) {}
+
   if (mwan.enabled && mwan.mode === 'loadbalance') {
     const upWans = [
       { iface: wan, gateway: mwan.wans.find(w => w.iface === wan)?.gateway || null, weight: (mwan.wans.find(w => w.iface === wan)?.weight) || 1, status: (mwan.wans.find(w => w.iface === wan)?.status) || 'up' },

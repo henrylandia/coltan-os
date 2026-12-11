@@ -394,7 +394,148 @@ function stopMonitor() {
   console.log('[MultiWAN] Monitor detenido')
 }
 
+// ─── SITIOS FIJOS (destino -> WAN preferida, con respaldo automatico) ─────────
+const PIN_CACHE_FILE = '/usr/local/etc/coltan/pinned-cache.json'
+const PIN_TTL = 24 * 3600 * 1000
+const PIN_IP_RE = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/
+const PIN_HOST_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+let _pinSig = null
+let _pinTick = 0
+
+function loadPinCache() { try { return JSON.parse(fs.readFileSync(PIN_CACHE_FILE, 'utf8')) } catch (e) { return {} } }
+function savePinCache(c) { try { fs.writeFileSync(PIN_CACHE_FILE, JSON.stringify(c)) } catch (e) {} }
+
+function normPin(t) {
+  t = String(t || '').trim().toLowerCase()
+  if (/^https?:\/\//.test(t)) t = t.replace(/^https?:\/\//, '').replace(/[\/?#].*$/, '')
+  t = t.replace(/^\*\./, '').replace(/:\d+$/, '')
+  return t
+}
+
+function pinKind(t) {
+  if (typeof t !== 'string') return null
+  if (PIN_IP_RE.test(t)) {
+    const parts = t.split('/'), oct = parts[0].split('.')
+    if (oct.some(o => parseInt(o, 10) > 255)) return null
+    if (parts[1] !== undefined && parseInt(parts[1], 10) > 32) return null
+    return 'ip'
+  }
+  return PIN_HOST_RE.test(t) ? 'host' : null
+}
+
+// WAN a usar: la elegida si esta arriba; si no, la mejor otra que este arriba
+function pickWan(p, config) {
+  const wans = (config.wans || [])
+    .filter(w => w.enabled !== false && w.gateway && w.status === 'up' &&
+      /^[a-z]+[0-9]+$/.test(String(w.iface)) && /^(\d{1,3}\.){3}\d{1,3}$/.test(String(w.gateway)))
+    .sort((a, b) => (a.priority || 1) - (b.priority || 1))
+  return wans.find(w => w.iface === p.wan) || wans[0] || null
+}
+
+function getPinnedRules() {
+  const config = getConfig()
+  if ((config.wans || []).length < 2) return []
+  const cache = loadPinCache(), now = Date.now(), groups = {}
+  for (const p of (config.pinned || [])) {
+    if (p.enabled === false) continue
+    const kind = pinKind(p.target); if (!kind) continue
+    const w = pickWan(p, config); if (!w) continue
+    const g = groups[w.iface] || (groups[w.iface] = { iface: w.iface, gateway: w.gateway, addrs: new Set() })
+    if (kind === 'ip') g.addrs.add(p.target)
+    else Object.entries(cache[p.target] || {}).forEach(([ip, t]) => { if (now - t < PIN_TTL) g.addrs.add(ip) })
+  }
+  return Object.values(groups)
+    .map(g => ({ iface: g.iface, gateway: g.gateway, addrs: [...g.addrs].sort() }))
+    .filter(g => g.addrs.length)
+    .sort((a, b) => a.iface.localeCompare(b.iface))
+}
+
+function listPinned() {
+  const config = getConfig(), cache = loadPinCache()
+  let roles = {}; try { roles = getIfaceRoles() || {} } catch (e) {}
+  const pinned = (config.pinned || []).map(p => {
+    const kind = pinKind(p.target), eff = pickWan(p, config)
+    return {
+      id: p.id, target: p.target, wan: p.wan, enabled: p.enabled !== false, kind,
+      using: eff ? eff.iface : null,
+      ips: kind === 'host' ? Object.keys(cache[p.target] || {}).length : 1
+    }
+  })
+  const wans = (config.wans || []).map(w => ({
+    iface: w.iface, status: w.status,
+    vlanTag: (roles[w.iface] && roles[w.iface].vlan) ? roles[w.iface].tag : null
+  }))
+  return { pinned, wans }
+}
+
+async function refreshPinned(force, resolve) {
+  try {
+    const config = getConfig()
+    if (resolve) {
+      const hosts = [...new Set((config.pinned || []).filter(p => p.enabled !== false).map(p => p.target).filter(t => pinKind(t) === 'host'))]
+      const cache = loadPinCache(), now = Date.now(), dns = require('dns').promises
+      for (const hn of hosts) {
+        try { const ips = await dns.resolve4(hn); cache[hn] = cache[hn] || {}; ips.forEach(ip => { cache[hn][ip] = now }) } catch (e) {}
+        Object.keys(cache[hn] || {}).forEach(ip => { if (now - cache[hn][ip] > PIN_TTL) delete cache[hn][ip] })
+      }
+      Object.keys(cache).forEach(k => { if (!hosts.includes(k)) delete cache[k] })
+      savePinCache(cache)
+    }
+    const sig = JSON.stringify(getPinnedRules())
+    const firstEmpty = (_pinSig === null && sig === '[]')
+    if (force || (sig !== _pinSig && !firstEmpty)) {
+      _pinSig = sig
+      await require('./firewall.service').generateAndReload()
+    } else if (_pinSig === null) {
+      _pinSig = sig
+    }
+  } catch (e) { console.error('[Pinned]', e.message) }
+}
+
+async function addPinned(target, wan) {
+  const t = normPin(target)
+  if (!pinKind(t)) return { success: false, error: 'Destino inválido (use dominio, IP o rango CIDR)' }
+  const config = getConfig()
+  if (!(config.wans || []).find(w => w.iface === wan)) return { success: false, error: 'WAN inválida' }
+  config.pinned = config.pinned || []
+  if (config.pinned.find(p => p.target === t)) return { success: false, error: 'Ese destino ya está en la lista' }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  config.pinned.push({ id, target: t, wan, enabled: true })
+  saveConfig(config)
+  await refreshPinned(true, true)
+  return { success: true, id }
+}
+
+async function updatePinned(id, patch) {
+  const config = getConfig()
+  const p = (config.pinned || []).find(x => x.id === id)
+  if (!p) return { success: false, error: 'No encontrado' }
+  if (patch.wan !== undefined) {
+    if (!(config.wans || []).find(w => w.iface === patch.wan)) return { success: false, error: 'WAN inválida' }
+    p.wan = patch.wan
+  }
+  if (patch.enabled !== undefined) p.enabled = !!patch.enabled
+  saveConfig(config)
+  await refreshPinned(true, true)
+  return { success: true }
+}
+
+async function removePinned(id) {
+  const config = getConfig()
+  const n = (config.pinned || []).length
+  config.pinned = (config.pinned || []).filter(x => x.id !== id)
+  if (config.pinned.length === n) return { success: false, error: 'No encontrado' }
+  saveConfig(config)
+  await refreshPinned(true, true)
+  return { success: true }
+}
+
+setTimeout(() => refreshPinned(false, true), 20000).unref()
+setInterval(() => { _pinTick++; refreshPinned(false, _pinTick % 5 === 0) }, 60000).unref()
+
+
 module.exports = {
+  listPinned, addPinned, updatePinned, removePinned, getPinnedRules, refreshPinned,
   pingTest,
   getStatus, addWan, removeWan, updateConfig,
   startMonitor, stopMonitor, setAlertCallback, getConfig
