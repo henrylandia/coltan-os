@@ -483,7 +483,13 @@ async function generateAndReload() {
 
   // 2. Cargar pf.conf
   await execAsync('sysctl net.inet.ip.forwarding=1 2>/dev/null').catch(() => {})
-  await execAsync('pfctl -f /etc/pf.conf 2>/dev/null').catch(() => {})
+ // validar antes de cargar: si el pf.conf es invalido se mantiene el firewall actual
+ try { await execAsync('pfctl -nf /etc/pf.conf 2>&1') } catch (e) {
+   const msg = String((e && (e.stderr || e.stdout)) || (e && e.message) || 'pf.conf invalido').trim().split('\n').slice(0, 3).join(' | ')
+   console.error('[Firewall] pf.conf invalido, no se recarga:', msg)
+   return { success: false, error: 'pf.conf invalido: ' + msg }
+ }
+ await execAsync('pfctl -f /etc/pf.conf 2>/dev/null').catch(() => {})
   await execAsync('pfctl -e 2>/dev/null').catch(() => {})
 
   // 3. Cargar rdr anchor DESPUES de pfctl -f
