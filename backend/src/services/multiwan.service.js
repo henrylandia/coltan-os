@@ -315,7 +315,15 @@ async function addWan(iface, gateway, priority = 1, weight = 1, opts = {}) {
   } else if (ip) {
     await execAsync(`ifconfig ${iface} inet ${ip} netmask ${mask} 2>/dev/null || true`)
     await execAsync(`sysrc ifconfig_${iface}="inet ${ip} netmask ${mask}" 2>/dev/null`)
-  }
+ } else {
+   let hasIp = false
+   try { const o = await execAsync(`ifconfig ${iface} 2>/dev/null`); hasIp = /inet \d+\.\d+\.\d+\.\d+/.test((o && o.stdout) || o || '') } catch (e) {}
+   if (!hasIp) {
+     await execAsync(`ifconfig ${iface} up 2>/dev/null || true`)
+     await execAsync(`sysrc ifconfig_${iface}="DHCP" 2>/dev/null`)
+     execAsync(`(dhclient -b ${iface} >/dev/null 2>&1 &)`).catch(() => {})
+   }
+ }
 
   const config = getConfig()
   if (config.wans.find(w => w.iface === target)) {
