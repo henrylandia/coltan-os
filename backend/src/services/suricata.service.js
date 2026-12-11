@@ -242,9 +242,10 @@ async function start() {
     await saveSettings(settings)
     // service suricata restart puede dejar residuos de config vieja en memoria en FreeBSD.
     // stop + start por separado garantiza una recarga 100% limpia del yaml y las reglas.
-    await execAsync('service suricata stop 2>/dev/null || true')
+    await execAsync('service suricata onestop 2>/dev/null || true')
     await new Promise(r => setTimeout(r, 1500))
-    await execAsync('service suricata start 2>&1')
+    await execAsync('sysrc suricata_enable="YES" 2>/dev/null || true')
+   await execAsync('service suricata onestart 2>&1')
     return { success: true }
   } catch(e) { return { success: false, error: e.message } }
 }
@@ -254,7 +255,8 @@ async function stop() {
     const settings = await getSettings()
     settings.enabled = false
     await saveSettings(settings)
-    await execAsync('service suricata stop 2>/dev/null')
+    await execAsync('service suricata onestop 2>/dev/null')
+   await execAsync('sysrc suricata_enable="NO" 2>/dev/null || true')
     return { success: true }
   } catch(e) { return { success: false, error: e.message } }
 }
@@ -376,11 +378,17 @@ async function syncConfig() {
     const { stdout } = await execAsync('pgrep -x suricata 2>/dev/null || true')
     const running = stdout.trim().length > 0
     const changed = await generateConfig(await getSettings())
+   const _st = await getSettings()
+   if (_st.enabled && !running) {
+     console.log('[Suricata] Habilitado pero detenido: iniciando')
+     await execAsync('sysrc suricata_enable="YES" 2>/dev/null || true')
+     await execAsync('service suricata onestart 2>&1 || true')
+   }
     if (changed && running) {
       console.log('[Suricata] Configuracion actualizada por nueva version, reiniciando Suricata')
-      await execAsync('service suricata stop 2>/dev/null || true')
+      await execAsync('service suricata onestop 2>/dev/null || true')
       await new Promise(r => setTimeout(r, 1500))
-      await execAsync('service suricata start 2>&1 || true')
+      await execAsync('service suricata onestart 2>&1 || true')
     }
     return { changed }
   } catch (e) {
