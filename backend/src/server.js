@@ -163,6 +163,7 @@ const start = async () => {
 
     // Sincroniza la config de Suricata con esta version (tras un update). Si falla, no afecta al backend.
     try { require('./services/suricata.service').syncConfig() } catch (e) {}
+    try { require('./services/console-menu.service').ensure() } catch (e) {}
 
 
     // MultiWAN monitor (FREE + PREMIUM)
