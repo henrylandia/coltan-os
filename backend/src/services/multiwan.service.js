@@ -4,6 +4,7 @@ const { exec } = require('child_process')
 const { promisify } = require('util')
 const execAsync = promisify(exec)
 const fs = require('fs')
+let _natSig = null
 
 const MULTIWAN_FILE = '/usr/local/etc/coltan/multiwan.json'
 const IFACES_FILE   = '/usr/local/etc/coltan/interfaces.json'
@@ -262,7 +263,6 @@ async function healDefaultRoute(config) {
   if (!up.length) return
   const cur = await currentDefaultGw()
   const desired = up[0].gateway
-let _natSig = null
 
   if (config.mode === 'failover') {
     if (cur !== desired && await setDefaultGw(desired)) console.log(`[MultiWAN] Ruta default reparada → ${desired}`)
