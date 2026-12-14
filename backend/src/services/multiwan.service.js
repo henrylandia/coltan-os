@@ -14,9 +14,9 @@ const DEFAULT_CONFIG = {
   enabled: false,
   mode: 'failover', // 'failover' | 'loadbalance'
   checkTarget: '8.8.8.8',
-  checkInterval: 60,   // segundos
+  checkInterval: 10,   // segundos
   failThreshold: 3,    // fallos consecutivos antes de failover
-  recoverThreshold: 2, // pings ok consecutivos para recuperar
+  recoverThreshold: 5, // pings ok consecutivos para recuperar
   wans: []
   // wans: [{ iface, gateway, weight, priority, enabled, status, failures, successes }]
 }
@@ -28,7 +28,10 @@ let alertCallback = null // función para emitir alertas al dashboard
 function getConfig() {
   try {
     const c = JSON.parse(fs.readFileSync(MULTIWAN_FILE, 'utf8'))
-    return { ...DEFAULT_CONFIG, ...c }
+    const m = { ...DEFAULT_CONFIG, ...c }
+    // migrar los valores por defecto viejos (60 s / 3 / 2) a los nuevos
+    if (m.checkInterval === 60 && m.failThreshold === 3 && m.recoverThreshold === 2) { m.checkInterval = 10; m.recoverThreshold = 5 }
+    return m
   } catch(e) { return { ...DEFAULT_CONFIG } }
 }
 
