@@ -31,8 +31,8 @@
   }
 
   var HTML = '' +
-    '<div class="card-body">' +
-    '<h6 class="mb-1">Sitios fijos por WAN</h6>' +
+    '<div>' +
+    '<div style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:6px"><i class="bi bi-pin-angle me-2"></i>Sitios fijos por WAN</div>' +
     '<div class="text-muted small mb-3">Los destinos de esta lista salen siempre por la WAN elegida. Si esa WAN cae, pasan solos a la otra y vuelven cuando se recupera. Acepta dominio, IP o rango (CIDR). En sitios con muchas IP (CDN) conviene agregar también sus rangos.</div>' +
     '<div class="row g-2 mb-2">' +
     '<div class="col-md-6"><input id="pin-target" class="form-control form-control-sm" placeholder="ej: netflix.com  ·  8.8.8.0/24  ·  1.2.3.4"></div>' +
@@ -88,13 +88,11 @@
 
   function mount() {
     if (document.getElementById('pinned-card')) { card = document.getElementById('pinned-card'); return }
-    var anchor = null, cards = document.querySelectorAll('.card')
-    for (var i = 0; i < cards.length; i++) {
-      if (cards[i].textContent.indexOf('Probar conectividad') >= 0 && !cards[i].querySelector('.card')) anchor = cards[i]
-    }
+    var anchor = document.getElementById('ping-tool')
     if (!anchor) { card = null; return }
     card = document.createElement('div')
-    card.className = 'card mb-3'
+    card.className = 'mt-4 p-3'
+    card.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:12px'
     card.id = 'pinned-card'
     card.innerHTML = HTML
     anchor.parentNode.insertBefore(card, anchor.nextSibling)
