@@ -646,6 +646,9 @@
 
         if (data.error) {
           container.innerHTML = `<div style="color:#f87171;font-size:0.85rem"><i class="bi bi-exclamation-triangle me-1"></i>${data.error}</div>`
+       } else if (data.checkError) {
+         container.innerHTML = `<div style="color:#fbbf24;font-size:0.85rem"><i class="bi bi-exclamation-triangle me-1"></i>No se pudo buscar actualizaciones: ${data.checkError}</div><div style="margin-top:6px;font-size:0.78rem;color:var(--text-muted)">Versión actual: ${data.version || ''}</div>`
+         updateBtn.style.display = 'none'
         } else if (data.upToDate) {
           container.innerHTML = `
             <div style="display:flex;gap:16px;flex-wrap:wrap">
