@@ -80,7 +80,9 @@ async function settingsRoutes(fastify, options) {
       const { stdout: local } = await execAsync('cd /opt/coltanos && git rev-parse --short HEAD 2>/dev/null')
       const { stdout: branch } = await execAsync('cd /opt/coltanos && git rev-parse --abbrev-ref HEAD 2>/dev/null')
       const { stdout: lastCommit } = await execAsync('cd /opt/coltanos && git log -1 --format="%s|%ar" 2>/dev/null')
-      const { stdout: remote } = await execAsync('cd /opt/coltanos && git fetch https://github.com/henrylandia/coltan-os.git main 2>/dev/null; git rev-parse --short FETCH_HEAD 2>/dev/null || echo ""')
+     const fetchRes = await require('../services/clock.service').gitFetch()
+     const remote = fetchRes.ok ? (await execAsync('cd /opt/coltanos && git rev-parse --short FETCH_HEAD 2>/dev/null || echo ""')).stdout : ''
+     const checkError = fetchRes.ok ? '' : fetchRes.message
       const localHash = local.trim()
       const remoteHash = remote.trim()
       const [message, date] = lastCommit.trim().split('|')
@@ -91,7 +93,7 @@ async function settingsRoutes(fastify, options) {
       return {
         localHash, remoteHash, branch: branch.trim(),
         upToDate: localHash === remoteHash || !remoteHash,
-        lastCommit: message || '', lastCommitDate: date || '', version: _fmt(_v) || 'v1.0000', versionDate: _v.date || '', remoteVersion: _fmt(_rv)
+        checkError, lastCommit: message || '', lastCommitDate: date || '', version: _fmt(_v) || 'v1.0000', versionDate: _v.date || '', remoteVersion: _fmt(_rv)
       }
     } catch(e) { return { error: e.message } }
   })
@@ -101,7 +103,9 @@ async function settingsRoutes(fastify, options) {
     const { promisify } = require('util')
     const execAsync = promisify(exec)
     try {
-      const { stdout: pull } = await execAsync('cd /opt/coltanos && git fetch https://github.com/henrylandia/coltan-os.git main 2>&1 && git reset --hard FETCH_HEAD 2>&1')
+     const fr = await require('../services/clock.service').gitFetch()
+     if (!fr.ok) return { success: false, error: fr.message }
+     const { stdout: pull } = await execAsync('cd /opt/coltanos && git reset --hard FETCH_HEAD 2>&1')
       const { stdout: hash } = await execAsync('cd /opt/coltanos && git rev-parse --short HEAD 2>/dev/null')
 
       // Regenerar configs criticas con el codigo nuevo ANTES de reiniciar el backend,
