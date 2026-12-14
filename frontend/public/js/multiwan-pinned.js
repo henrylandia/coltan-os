@@ -32,6 +32,7 @@
 
   var HTML = '' +
     '<div>' +
+    '<style>#pinned-card table,#pinned-card th,#pinned-card td{background:transparent !important;color:var(--text-primary) !important;border-color:var(--border) !important;--bs-table-bg:transparent;--bs-table-color:var(--text-primary);--bs-table-striped-bg:transparent;--bs-table-hover-bg:transparent}#pinned-card th{color:var(--text-muted) !important;font-size:0.76rem;font-weight:600;text-transform:uppercase}#pinned-card .text-muted{color:var(--text-muted) !important}#pinned-card code{color:var(--text-primary)}</style>' +
     '<div style="font-size:0.95rem;font-weight:700;color:var(--text-primary);margin-bottom:6px"><i class="bi bi-pin-angle me-2"></i>Sitios fijos por WAN</div>' +
     '<div class="text-muted small mb-3">Los destinos de esta lista salen siempre por la WAN elegida. Si esa WAN cae, pasan solos a la otra y vuelven cuando se recupera. Acepta dominio, IP o rango (CIDR). En sitios con muchas IP (CDN) conviene agregar también sus rangos.</div>' +
     '<div class="row g-2 mb-2">' +
