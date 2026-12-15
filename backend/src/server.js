@@ -6,7 +6,6 @@ const config = require('./config')
 const { initDefaultAdmin } = require('./services/auth.service')
 
 // Helper: solo registra una ruta si el archivo existe fisicamente en disco.
-// Los modulos premium solo existen tras un upgrade legitimo via clave SSH del repo privado.
 function registerIfExists(fastifyInstance, relPath) {
   const fullPath = path.join(__dirname, relPath.replace('./', '') + '.js')
   if (fs.existsSync(fullPath)) {
@@ -44,11 +43,7 @@ fastify.decorate('authenticate', async function(request, reply) {
     reply.code(401).send({ error: 'Unauthorized' })
   }
 })
-// License middleware - bloquea endpoints premium sin licencia (valida contra sistema.coltanos.com)
-const { licenseMiddleware } = require('./middleware/license')
-fastify.addHook('onRequest', licenseMiddleware)
-
-// Panel access log hook (analytics - solo si collectors.service existe, es decir, Premium)
+// Panel access log hook (analytics)
 fastify.addHook('onResponse', async (request, reply) => {
   try {
     const collectors = requireIfExists('./services/collectors.service')
@@ -67,7 +62,7 @@ fastify.register(require('@fastify/static'), {
   prefix: '/'
 })
 
-// ── Rutas siempre presentes (FREE + PREMIUM) ────────────────────────────────
+// ── Rutas del panel ──────────────────────────────────────────────────────────
 fastify.register(require('./routes/auth.routes'))
 fastify.register(require('./routes/metrics.routes'))
 fastify.register(require('./routes/network.routes'))
@@ -89,8 +84,7 @@ fastify.register(require('./routes/ssh-access.routes'))
 fastify.register(require('./routes/language.routes'))
   fastify.register(require('./routes/console.routes'))
 
-// ── Rutas exclusivas PREMIUM — se registran solo si el archivo existe ──────
-// (llegan al disco unicamente via upgrade.service.js con licencia activa)
+// ── Modulos adicionales (se registran si el archivo existe) ───────────────
 registerIfExists(fastify, './routes/sites.routes')
 registerIfExists(fastify, './routes/security.routes')
 registerIfExists(fastify, './routes/qos.routes')
@@ -130,11 +124,11 @@ const start = async () => {
     await fastify.listen({ port: config.PORT, host: config.HOST })
     console.log(`Coltan OS running on port ${config.PORT}`)
 
-    // Restore VLANs after reboot (FREE + PREMIUM)
+    // Restore VLANs after reboot
     const { restoreVLANs } = require('./services/vlans.service')
     try { const r = await restoreVLANs(); console.log('[VLANs] Restored:', r.restored) } catch(e) {}
 
-    // ── Funcionalidad PREMIUM — solo si el archivo existe ─────────────────
+    // ── Tareas en segundo plano ───────────────────────────────────────────
     const sitesService = requireIfExists('./services/sites.service')
     if (sitesService) {
       setInterval(async () => {
@@ -150,7 +144,7 @@ const start = async () => {
       try { await qosService.restoreQoS(); console.log('[QoS] Rules restored') } catch(e) {}
     }
 
-    // Captive portal session cleanup (FREE + PREMIUM, si existe)
+    // Captive portal session cleanup 
     const captiveService = requireIfExists('./services/captive.service')
     if (captiveService) {
       setInterval(async () => {
@@ -158,7 +152,7 @@ const start = async () => {
       }, 60 * 1000)
     }
 
-    // Suricata auto-block watcher (FREE + PREMIUM)
+    // Suricata auto-block watcher 
     const { startWatcher } = require('./services/suricata-autoblock')
     startWatcher()
 
@@ -169,7 +163,7 @@ const start = async () => {
     try { require('./services/logrotate.service').start() } catch (e) {}
 
 
-    // MultiWAN monitor (FREE + PREMIUM)
+    // MultiWAN monitor
     const { startMonitor } = require('./services/multiwan.service')
     startMonitor()
 
@@ -177,7 +171,7 @@ const start = async () => {
     const { startAutoUpdateScheduler } = require('./services/security.service')
     startAutoUpdateScheduler()
 
-    // Analytics collectors — exclusivo PREMIUM
+    // Analytics collectors
     const collectorsService = requireIfExists('./services/collectors.service')
     if (collectorsService) {
       collectorsService.startCollectors()

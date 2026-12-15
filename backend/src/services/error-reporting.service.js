@@ -44,17 +44,12 @@ function saveLocalErrors(errors) {
 function getSystemInfo() {
   let hostname = 'unknown'
   let version = 'unknown'
-  let licenseStatus = 'unknown'
   try { hostname = require('os').hostname() } catch(e) {}
   try {
     const pkg = JSON.parse(fs.readFileSync('/opt/coltanos/backend/package.json', 'utf8'))
     version = pkg.version
   } catch(e) {}
-  try {
-    const lic = JSON.parse(fs.readFileSync('/usr/local/etc/coltan/license-status.json', 'utf8'))
-    licenseStatus = lic.licenseStatus || 'unknown'
-  } catch(e) {}
-  return { hostname, version, licenseStatus }
+  return { hostname, version }
 }
 
 function sendToServer(errorEntry) {
@@ -70,7 +65,6 @@ function sendToServer(errorEntry) {
     ...errorEntry,
     hostname: sysInfo.hostname,
     coltanVersion: sysInfo.version,
-    licenseStatus: sysInfo.licenseStatus,
   })
 
   const options = {
