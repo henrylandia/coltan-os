@@ -68,6 +68,17 @@
       <!-- System Tab -->
       <div id="tab-system">
         <div class="settings-card">
+          <h6><i class="bi bi-translate me-2"></i>Language / Idioma</h6>
+          <select id="lang-select" class="form-select" style="max-width:280px" onchange="ColtanI18n.set(this.value)"></select>
+        </div>
+        <script>
+          (function () {
+            var sel = document.getElementById('lang-select'); if (!sel || !window.ColtanI18n) return
+            Object.keys(ColtanI18n.langs).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = ColtanI18n.langs[k]; if (k === ColtanI18n.lang) o.selected = true; sel.appendChild(o) })
+          })()
+        </script>
+
+        <div class="settings-card">
           <h6><i class="bi bi-pc-display me-2"></i>System Settings</h6>
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -165,17 +176,6 @@
             <i class="bi bi-key me-2"></i>Change Password
           </button>
         </div>
-
-        <div class="settings-card">
-          <h6><i class="bi bi-translate me-2"></i>Language / Idioma</h6>
-          <select id="lang-select" class="form-select" style="max-width:280px" onchange="ColtanI18n.set(this.value)"></select>
-        </div>
-        <script>
-          (function () {
-            var sel = document.getElementById('lang-select'); if (!sel || !window.ColtanI18n) return
-            Object.keys(ColtanI18n.langs).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = ColtanI18n.langs[k]; if (k === ColtanI18n.lang) o.selected = true; sel.appendChild(o) })
-          })()
-        </script>
 
         <div class="settings-card">
           <h6><i class="bi bi-terminal me-2"></i>Acceso SSH como root</h6>
