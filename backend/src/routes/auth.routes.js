@@ -12,10 +12,13 @@ async function authRoutes(fastify, options) {
     if (!username || !password) {
       return reply.code(400).send({ error: 'Username and password required' })
     }
+    const pwKey = 'pw:' + request.ip + ':' + username
+    if (totp.tooMany(pwKey, 10)) return reply.code(429).send({ error: 'Too many attempts, try again in 5 minutes' })
     const user = await findUser(username)
-    if (!user) return reply.code(401).send({ error: 'Invalid credentials' })
+    if (!user) { totp.fail(pwKey); return reply.code(401).send({ error: 'Invalid credentials' }) }
     const valid = await validatePassword(password, user.password)
-    if (!valid) return reply.code(401).send({ error: 'Invalid credentials' })
+    if (!valid) { totp.fail(pwKey); return reply.code(401).send({ error: 'Invalid credentials' }) }
+    totp.ok(pwKey)
     if (user.totp && user.totp.enabled) {
       if (!code) return reply.send({ needTotp: true })
       const key = 'login:' + user.username

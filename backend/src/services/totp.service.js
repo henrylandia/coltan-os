@@ -65,7 +65,7 @@ function saveUser(user) {
 }
 // limite de intentos: 5 fallos / 5 min por usuario
 const fails = new Map()
-function tooMany(key) { const a = (fails.get(key) || []).filter(t => Date.now() - t < 300000); fails.set(key, a); return a.length >= 5 }
+function tooMany(key, max) { const a = (fails.get(key) || []).filter(t => Date.now() - t < 300000); fails.set(key, a); return a.length >= (max || 5) }
 function fail(key) { const a = fails.get(key) || []; a.push(Date.now()); fails.set(key, a) }
 function ok(key) { fails.delete(key) }
 module.exports = { verify, newSecret, uri, newRecoveryCodes, hashCodes, useRecovery, saveUser, tooMany, fail, ok, hotp }
