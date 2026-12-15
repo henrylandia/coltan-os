@@ -217,7 +217,7 @@
             document.getElementById('tfa-disable').style.display = 'none'
           }
           async function tfaSetup() {
-            const r = await fetch('/api/auth/2fa/setup', { method: 'POST', ...h }); const d = await r.json()
+            const r = await fetch('/api/auth/2fa/setup', { method: 'POST', ...h, body: '{}' }); const d = await r.json()
             if (!r.ok) return showAlert(d.error || 'Error', true)
             const q = qrcode(0, 'M'); q.addData(d.uri); q.make()
             document.getElementById('tfa-qr').innerHTML = q.createSvgTag(5, 0)
