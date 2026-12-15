@@ -49,7 +49,7 @@ async function main() {
     const users = readJSON(f, [])
     const hash = await bcrypt.hash('Coltan', 10)
     const u = users.find(x => x.username === 'admin')
-    if (u) { u.password = hash; u.mustChange = true }
+    if (u) { u.password = hash; u.mustChange = true; delete u.totp }
     else users.push({ id: Math.max(0, ...users.map(x => x.id || 0)) + 1, username: 'admin', password: hash, role: 'admin', mustChange: true })
     fs.mkdirSync(CONF, { recursive: true })
     fs.writeFileSync(f, JSON.stringify(users, null, 2))

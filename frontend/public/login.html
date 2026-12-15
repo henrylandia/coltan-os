@@ -142,6 +142,11 @@
       <input type="password" class="form-control" id="password" placeholder="••••••••" autocomplete="current-password">
     </div>
 
+    <div class="mb-4" id="totpBox" style="display:none">
+      <label class="form-label">Verification code (authenticator app or recovery code)</label>
+      <input type="text" class="form-control" id="totp" placeholder="123456" autocomplete="one-time-code" inputmode="numeric">
+    </div>
+
     <button class="btn btn-login" id="loginBtn" onclick="doLogin()">
       <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
     </button>
@@ -224,11 +229,18 @@
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
+          body: JSON.stringify({ username, password, code: document.getElementById('totp').value.trim() })
         })
 
         const data = await res.json()
 
+        if (res.ok && data.needTotp) {
+          document.getElementById('totpBox').style.display = 'block'
+          document.getElementById('totp').focus()
+          btn.disabled = false
+          btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-2"></i>Sign In'
+          return
+        }
         if (res.ok) {
           if (data.mustChangePassword) {
             showForcedChange(data, password)

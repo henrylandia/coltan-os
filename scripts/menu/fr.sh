@@ -140,7 +140,7 @@ opt_ip() {
 
 opt_panel_pass() {
   header
-  printf "  ${Y}REINITIALISER LE MOT DE PASSE DU PANNEAU${N}\n\n  L'utilisateur admin recoit le mot de passe Coltan et devra\n  le changer a la connexion.\n\n"
+  printf "  ${Y}REINITIALISER LE MOT DE PASSE DU PANNEAU${N}\n\n  L'utilisateur admin recoit le mot de passe Coltan et devra\n  le changer a la connexion. Si le 2FA etait active, il est desactive.\n\n"
   if confirm "  Continuar?"; then
     if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] node menu-helper.js reset-pass"; else r=$(helper reset-pass); echo "  Resultat : $r"; fi
   fi

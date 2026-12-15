@@ -23,6 +23,14 @@ for (const f of fs.readdirSync(dir).filter(f => /^tr_\d+\.txt$/.test(f)).sort())
     })
   }
 }
+// extra.txt: lineas 'origen¦en¦es¦pt¦de¦fr' (agregar aca toda cadena nueva; prefijo ~ = fragmento)
+if (fs.existsSync(path.join(dir, 'extra.txt'))) for (const line of fs.readFileSync(path.join(dir, 'extra.txt'), 'utf8').split('\n')) {
+  if (!line.trim()) continue
+  const p = line.split('¦'); let src = p[0], frag = false
+  if (src[0] === '~') { frag = true; src = src.slice(1) }
+  if (p.length < 6) continue
+  LANGS.forEach((l, i) => { let t = p[i + 1]; if (!t) return; if (t === '=') t = src; if (t === src) return; out[l][frag ? 'f' : 'x'][src] = t })
+}
 fs.mkdirSync(path.join(dir, '../frontend/public/js/i18n'), { recursive: true })
 for (const l of LANGS) {
   const js = '/* generado por i18n/build.js */\nwindow.__I18N_DICT=' + JSON.stringify(out[l]) + ';\n'

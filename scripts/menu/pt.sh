@@ -140,7 +140,7 @@ opt_ip() {
 
 opt_panel_pass() {
   header
-  printf "  ${Y}REDEFINIR SENHA DO PAINEL${N}\n\n  O usuario admin fica com a senha Coltan e sera solicitado\n  a troca-la ao entrar.\n\n"
+  printf "  ${Y}REDEFINIR SENHA DO PAINEL${N}\n\n  O usuario admin fica com a senha Coltan e sera solicitado\n  a troca-la ao entrar. Se tinha 2FA, ele e desativado.\n\n"
   if confirm "  Continuar?"; then
     if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] node menu-helper.js reset-pass"; else r=$(helper reset-pass); echo "  Resultado: $r"; fi
   fi
