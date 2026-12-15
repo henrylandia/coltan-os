@@ -1,0 +1,230 @@
+200¦Coltan OS — Security & Network Report¦=¦Coltan OS — Relatório de Segurança e Rede¦Coltan OS — Sicherheits- und Netzwerkbericht¦Coltan OS — Rapport de sécurité et réseau
+201¦Coltan OS — Reports¦=¦Coltan OS — Relatórios¦Coltan OS — Berichte¦Coltan OS — Rapports
+202¦=¦Coltan OS — Seguridad¦Coltan OS — Segurança¦Coltan OS — Sicherheit¦Coltan OS — Sécurité
+203¦=¦Coltan OS — Configuración¦Coltan OS — Configurações¦Coltan OS — Einstellungen¦Coltan OS — Paramètres
+204¦=¦Coltan OS — Bloqueo de sitios¦Coltan OS — Bloqueio de sites¦Coltan OS — Website-Sperre¦Coltan OS — Blocage de sites
+205¦-
+206¦Invalid command¦=¦=¦Ungültiger Befehl¦Commande invalide
+207¦Get started¦=¦Começar¦Los geht's¦Commencer
+208¦=¦Nombre común¦Nome comum¦=¦Nom commun
+209¦=¦Nombre común (CN)¦Nome comum (CN)¦=¦Nom commun (CN)
+210¦Enter name and URL¦=¦Preencha o nome e a URL¦Name und URL eingeben¦Saisissez le nom et l'URL
+211¦=¦Configuración copiada¦Configuração copiada¦Konfiguration kopiert¦Configuration copiée
+212¦=¦Configuración copiada al portapapeles¦Configuração copiada para a área de transferência¦Konfiguration in die Zwischenablage kopiert¦Configuration copiée dans le presse-papiers
+213¦=¦Configuración guardada y WireGuard reiniciado¦Configuração salva e WireGuard reiniciado¦Konfiguration gespeichert und WireGuard neu gestartet¦Configuration enregistrée et WireGuard redémarré
+214¦=¦Configuración guardada y recargada¦Configuração salva e recarregada¦Konfiguration gespeichert und neu geladen¦Configuration enregistrée et rechargée
+215¦Configuration restored. Some services may need a manual restart (WireGuard, OpenVPN, Suricata, DHCP).¦=¦Configuração restaurada. Alguns serviços podem precisar de reinício manual (WireGuard, OpenVPN, Suricata, DHCP).¦Konfiguration wiederhergestellt. Einige Dienste benötigen eventuell einen manuellen Neustart (WireGuard, OpenVPN, Suricata, DHCP).¦Configuration restaurée. Certains services peuvent nécessiter un redémarrage manuel (WireGuard, OpenVPN, Suricata, DHCP).
+216¦Configuration¦=¦Configuração¦Konfiguration¦Configuration
+217¦General Settings¦=¦Configurações gerais¦Allgemeine Einstellungen¦Paramètres généraux
+218¦Multi-WAN Settings¦=¦Configurações Multi-WAN¦Multi-WAN-Einstellungen¦Paramètres Multi-WAN
+219¦Suricata configuration saved¦=¦Configuração do Suricata salva¦Suricata-Konfiguration gespeichert¦Configuration de Suricata enregistrée
+220¦Configuration saved¦=¦Configuração salva¦Konfiguration gespeichert¦Configuration enregistrée
+221¦Configuration restored successfully¦=¦Configuração restaurada com sucesso¦Konfiguration erfolgreich wiederhergestellt¦Configuration restaurée avec succès
+222¦=¦Confirmar clave¦Confirmar senha¦Kennwort bestätigen¦Confirmer le mot de passe
+223¦=¦Conectado¦Conectado¦Verbunden¦Connecté
+224¦=¦Peers conectados¦Peers conectados¦Verbundene Peers¦Pairs connectés
+225¦=¦Error de conexión¦Erro de conexão¦Verbindungsfehler¦Erreur de connexion
+226¦=¦Error de conexión — ¿el servidor está en ejecución?¦Erro de conexão — o servidor está em execução?¦Verbindungsfehler — läuft der Server?¦Erreur de connexion — le serveur est-il en cours d'exécution ?
+227¦Console¦=¦=¦Konsole¦=
+228¦Password¦=¦Senha¦Kennwort¦Mot de passe
+229¦Bandwidth Control¦=¦Controle de largura de banda¦Bandbreitenkontrolle¦Contrôle de la bande passante
+230¦=¦Copiar¦Copiar¦Kopieren¦Copier
+231¦=¦Núcleos¦Núcleos¦Kerne¦Cœurs
+232¦Created¦=¦Criado¦Erstellt¦Créé
+233¦Creating groups and resolving DNS...¦=¦Criando grupos e resolvendo DNS...¦Gruppen werden erstellt und DNS aufgelöst...¦Création des groupes et résolution DNS...
+234¦Creating...¦=¦Criando...¦Wird erstellt...¦Création...
+235¦Create¦=¦Criar¦Erstellen¦Créer
+236¦Create Backup¦=¦Criar backup¦Backup erstellen¦Créer une sauvegarde
+237¦Create Configuration Backup¦=¦Criar backup de configuração¦Konfigurations-Backup erstellen¦Créer une sauvegarde de la configuration
+238¦Create Group¦=¦Criar grupo¦Gruppe erstellen¦Créer un groupe
+239¦Create VLAN¦=¦Criar VLAN¦VLAN erstellen¦Créer un VLAN
+240¦Create first portal¦=¦Criar primeiro portal¦Erstes Portal erstellen¦Créer le premier portail
+241¦Create first VLAN¦=¦Criar primeira VLAN¦Erstes VLAN erstellen¦Créer le premier VLAN
+242¦Create first rule¦=¦Criar primeira regra¦Erste Regel erstellen¦Créer la première règle
+243¦=¦Crear certificado¦Criar certificado¦Zertifikat erstellen¦Créer un certificat
+244¦=¦Crear servidor¦Criar servidor¦Server erstellen¦Créer un serveur
+245¦=¦Creado¦Criado¦Erstellt¦Créé
+246¦Create a captive portal to control internet access per interface.¦=¦Crie um portal cativo para controlar o acesso à internet por interface.¦Erstellen Sie ein Captive Portal, um den Internetzugang pro Schnittstelle zu steuern.¦Créez un portail captif pour contrôler l'accès à internet par interface.
+247¦Create a VLAN to segment your network. VLANs will appear automatically in DHCP, Firewall and Site Blocking.¦=¦Crie uma VLAN para segmentar sua rede. As VLANs aparecerão automaticamente em DHCP, Firewall e Site Blocking.¦Erstellen Sie ein VLAN, um Ihr Netzwerk zu segmentieren. VLANs erscheinen automatisch unter DHCP, Firewall und Site Blocking.¦Créez un VLAN pour segmenter votre réseau. Les VLAN apparaîtront automatiquement dans DHCP, Pare-feu et Site Blocking.
+248¦Create a rule to limit bandwidth by IP, range or interface.¦=¦Crie uma regra para limitar a largura de banda por IP, faixa ou interface.¦Erstellen Sie eine Regel, um die Bandbreite pro IP, Bereich oder Schnittstelle zu begrenzen.¦Créez une règle pour limiter la bande passante par IP, plage ou interface.
+249¦When enabled, system errors are automatically sent to Coltan OS to help us detect and fix bugs. No passwords, private keys or local network data are sent — all of that information is filtered out before sending.¦=¦Quando ativado, os erros do sistema são enviados automaticamente ao Coltan OS para nos ajudar a detectar e corrigir bugs. Não são enviadas senhas, chaves privadas nem dados da sua rede local — toda essa informação é filtrada antes do envio.¦Wenn aktiviert, werden Systemfehler automatisch an Coltan OS gesendet, damit wir Fehler erkennen und beheben können. Es werden keine Kennwörter, privaten Schlüssel oder Daten Ihres lokalen Netzwerks gesendet — alle diese Informationen werden vor dem Senden herausgefiltert.¦Lorsque cette option est activée, les erreurs système sont envoyées automatiquement à Coltan OS pour nous aider à détecter et corriger les bugs. Aucun mot de passe, clé privée ni donnée de votre réseau local n'est envoyé — toutes ces informations sont filtrées avant l'envoi.
+250¦=¦Clave actual¦Senha atual¦Aktuelles Kennwort¦Mot de passe actuel
+251¦=¦La clave actual es incorrecta¦A senha atual está incorreta¦Das aktuelle Kennwort ist falsch¦Le mot de passe actuel est incorrect
+252¦=¦Reglas de firewall personalizadas¦Regras de firewall personalizadas¦Benutzerdefinierte Firewall-Regeln¦Règles de pare-feu personnalisées
+253¦Embedded code¦=¦Código incorporado¦Eingebetteter Code¦Code intégré
+254¦Embedded code (HTML/iframe)¦=¦Código incorporado (HTML/iframe)¦Eingebetteter Code (HTML/iframe)¦Code intégré (HTML/iframe)
+255¦=¦Parámetros DH (dh.pem)¦Parâmetros DH (dh.pem)¦DH-Parameter (dh.pem)¦Paramètres DH (dh.pem)
+256¦DHCP (automatic)¦=¦DHCP (automático)¦DHCP (automatisch)¦DHCP (automatique)
+257¦=¦Servidor DHCP¦Servidor DHCP¦DHCP-Server¦Serveur DHCP
+258¦=¦Subredes DHCP¦Sub-redes DHCP¦DHCP-Subnetze¦Sous-réseaux DHCP
+259¦=¦DHCP desactivado¦DHCP desativado¦DHCP deaktiviert¦DHCP désactivé
+260¦=¦DHCP activado en¦DHCP ativado em¦DHCP aktiviert auf¦DHCP activé sur
+261¦DNS / Sites¦=¦DNS / Sites¦DNS / Websites¦DNS / Sites
+262¦=¦Bloqueador DNS¦Bloqueador de DNS¦DNS-Blocker¦Bloqueur DNS
+263¦DNS Blocker enabled¦=¦Bloqueador de DNS ativado¦DNS-Blocker aktiviert¦Bloqueur DNS activé
+264¦DNS Blocker disabled¦=¦Bloqueador de DNS desativado¦DNS-Blocker deaktiviert¦Bloqueur DNS désactivé
+265¦DNS Blocker — Details¦=¦Bloqueador de DNS — Detalhes¦DNS-Blocker — Details¦Bloqueur DNS — Détails
+266¦=¦Bloqueador DNS — Unbound¦Bloqueador de DNS — Unbound¦=¦Bloqueur DNS — Unbound
+267¦Primary DNS¦=¦DNS primário¦Primärer DNS¦DNS primaire
+268¦Secondary DNS (optional)¦=¦DNS secundário (opcional)¦Sekundärer DNS (optional)¦DNS secondaire (facultatif)
+269¦=¦Servidor DNS 1¦Servidor DNS 1¦DNS-Server 1¦Serveur DNS 1
+270¦=¦Servidor DNS 2¦Servidor DNS 2¦DNS-Server 2¦Serveur DNS 2
+271¦=¦Servidores DNS¦Servidores DNS¦DNS-Server¦Serveurs DNS
+~272¦DNS updated —¦=¦DNS atualizado —¦DNS aktualisiert —¦DNS mis à jour —
+273¦Outbound DNS (WAN)¦=¦DNS de saída (WAN)¦Ausgehender DNS (WAN)¦DNS sortant (WAN)
+274¦=¦DNS para clientes¦DNS para clientes¦DNS für Clients¦DNS pour les clients
+275¦-
+276¦=¦Panel¦Painel¦=¦Tableau de bord
+277¦=¦Error del panel:¦Erro do painel:¦Dashboard-Fehler:¦Erreur du tableau de bord :
+278¦Data¦=¦Dado¦Datum¦Donnée
+279¦=¦Eliminar¦Excluir¦Löschen¦Supprimer
+~280¦=¦Eliminar "¦Excluir "¦Löschen "¦Supprimer "
+~281¦=¦Eliminar certificado "¦Excluir certificado "¦Zertifikat löschen "¦Supprimer le certificat "
+282¦=¦¿Eliminar el cliente "{0}"?¦Excluir o cliente "{0}"?¦Client "{0}" löschen?¦Supprimer le client "{0}" ?
+283¦=¦Eliminar reserva de¦Excluir reserva de¦Reservierung löschen für¦Supprimer la réservation de
+284¦=¦¿Eliminar la reserva de {0}?¦Excluir a reserva de {0}?¦Reservierung für {0} löschen?¦Supprimer la réservation de {0} ?
+~285¦=¦Eliminar servidor "¦Excluir servidor "¦Server löschen "¦Supprimer le serveur "
+286¦=¦¿Eliminar esta redirección de puerto?¦Excluir este redirecionamento de porta?¦Diese Portweiterleitung löschen?¦Supprimer cette redirection de port ?
+287¦=¦¿Eliminar esta regla?¦Excluir esta regra?¦Diese Regel löschen?¦Supprimer cette règle ?
+288¦=¦¿Eliminar esta subred?¦Excluir esta sub-rede?¦Dieses Subnetz löschen?¦Supprimer ce sous-réseau ?
+289¦Unblock¦=¦=¦Entsperren¦Débloquer
+290¦Unblock IP¦=¦=¦IP entsperren¦Débloquer l'IP
+291¦Maximum download¦=¦Download máximo¦Maximaler Download¦Téléchargement maximal
+292¦Downloading update...¦=¦Baixando atualização...¦Update wird heruntergeladen...¦Téléchargement de la mise à jour...
+293¦Downloading active lists and regenerating blocking...¦=¦Baixando listas ativas e regenerando o bloqueio...¦Aktive Listen werden heruntergeladen und die Sperre neu erstellt...¦Téléchargement des listes actives et régénération du blocage...
+294¦Download¦=¦Baixar¦Herunterladen¦Télécharger
+295¦Disconnect all¦=¦Desconectar todos¦Alle trennen¦Tout déconnecter
+296¦Description¦=¦Descrição¦Beschreibung¦=
+297¦Description (optional)¦=¦Descrição (opcional)¦Beschreibung (optional)¦Description (facultatif)
+298¦Optional description¦=¦Descrição opcional¦Optionale Beschreibung¦Description facultative
+299¦=¦Descripción¦Descrição¦Beschreibung¦=
+300¦=¦Descripción (opcional)¦Descrição (opcional)¦Beschreibung (optional)¦Description (facultatif)
+301¦=¦Descripción...¦Descrição...¦Beschreibung...¦=
+302¦From¦=¦De¦Von¦De
+303¦=¦Destino¦Destino¦Ziel¦=
+304¦=¦IP de destino¦IP de destino¦Ziel-IP¦IP de destination
+305¦=¦Puerto de destino¦Porta de destino¦Zielport¦Port de destination
+306¦Destination¦=¦=¦Ziel¦=
+307¦Invalid destination¦=¦=¦Ungültiges Ziel¦Destination invalide
+308¦Invalid destination (use a domain, IP or CIDR range)¦=¦Destino inválido (use domínio, IP ou faixa CIDR)¦Ungültiges Ziel (Domain, IP oder CIDR-Bereich verwenden)¦Destination invalide (utilisez un domaine, une IP ou une plage CIDR)
+309¦IP Details¦=¦Detalhes do IP¦IP-Details¦Détails de l'IP
+310¦Attack details¦=¦Detalhes dos ataques¦Angriffsdetails¦Détails des attaques
+311¦Port scan detection¦=¦Detecção de varredura de portas¦Erkennung von Portscans¦Détection des analyses de ports
+312¦Known malware detection¦=¦Detecção de malware conhecido¦Erkennung bekannter Malware¦Détection de logiciels malveillants connus
+313¦Stop Suricata?¦=¦Parar o Suricata?¦Suricata anhalten?¦Arrêter Suricata ?
+314¦Diagnostics¦=¦Diagnóstico¦Diagnose¦Diagnostic
+315¦Daily¦=¦Diário¦Täglich¦Quotidien
+316¦=¦Dirección¦Direção¦Richtung¦=
+317¦=¦Desactivar¦Desativar¦Deaktivieren¦Désactiver
+318¦=¦¿Desactivar DHCP en esta interfaz?¦Desativar o DHCP nesta interface?¦DHCP für diese Schnittstelle deaktivieren?¦Désactiver le DHCP pour cette interface ?
+319¦=¦¿Desactivar el firewall? Se permitirá todo el tráfico.¦Desativar o firewall? Todo o tráfego será permitido.¦Firewall deaktivieren? Der gesamte Datenverkehr wird erlaubt.¦Désactiver le pare-feu ? Tout le trafic sera autorisé.
+320¦=¦Desactivado¦Desativado¦Deaktiviert¦Désactivé
+321¦=¦Disco¦Disco¦Datenträger¦Disque
+322¦=¦Uso de disco¦Uso de disco¦Datenträgernutzung¦Utilisation du disque
+323¦Available in DHCP Server, Firewall, Site Blocking and Security as an interface¦=¦Disponível em DHCP Server, Firewall, Site Blocking e Security como interface¦Verfügbar in DHCP-Server, Firewall, Site Blocking und Security als Schnittstelle¦Disponible dans Serveur DHCP, Pare-feu, Site Blocking et Sécurité en tant qu'interface
+324¦=¦Nombre de dominio (opcional)¦Nome de domínio (opcional)¦Domainname (optional)¦Nom de domaine (facultatif)
+325¦=¦Dominios¦Domínios¦=¦Domaines
+326¦Domain¦=¦Domínio¦=¦Domaine
+327¦Blocked domains¦=¦Domínios bloqueados¦Gesperrte Domains¦Domaines bloqués
+328¦Most queried domains¦=¦Domínios mais consultados¦Meistabgefragte Domains¦Domaines les plus consultés
+329¦Domains/IPs (one per line)¦=¦Domínios/IPs (um por linha)¦Domains/IPs (eine pro Zeile)¦Domaines/IP (un par ligne)
+330¦Domains:¦=¦Domínios:¦=¦Domaines :
+331¦=¦Listo.¦Concluído.¦Fertig.¦Terminé.
+332¦=¦Bajada (Kbps)¦=¦=¦Téléchargement (Kbps)
+333¦=¦Descargar .conf¦Baixar .conf¦.conf herunterladen¦Télécharger .conf
+334¦=¦Descargar .ovpn¦Baixar .ovpn¦.ovpn herunterladen¦Télécharger .ovpn
+335¦=¦Descargar certificado¦Baixar certificado¦Zertifikat herunterladen¦Télécharger le certificat
+336¦=¦Descargar configuración¦Baixar configuração¦Konfiguration herunterladen¦Télécharger la configuration
+337¦Max download (Kbps)¦=¦Download máx. (Kbps)¦Max. Download (Kbps)¦Téléchargement max (Kbps)
+338¦Session duration (minutes)¦=¦Duração da sessão (minutos)¦Sitzungsdauer (Minuten)¦Durée de la session (minutes)
+339¦Active days¦=¦Dias ativos¦Aktive Tage¦Jours actifs
+340¦=¦Editar¦Editar¦Bearbeiten¦Modifier
+341¦=¦Editar regla de firewall¦Editar regra de firewall¦Firewall-Regel bearbeiten¦Modifier la règle de pare-feu
+342¦=¦Editar interfaz¦Editar interface¦Schnittstelle bearbeiten¦Modifier l'interface
+343¦=¦Editar redirección de puerto¦Editar redirecionamento de porta¦Portweiterleitung bearbeiten¦Modifier la redirection de port
+344¦=¦Editar {0}¦Editar {0}¦{0} bearbeiten¦Modifier {0}
+345¦Edit¦=¦=¦Bearbeiten¦Modifier
+346¦Edit Category¦=¦Editar categoria¦Kategorie bearbeiten¦Modifier la catégorie
+347¦Edit Group¦=¦Editar grupo¦Gruppe bearbeiten¦Modifier le groupe
+348¦Edit Portal¦=¦Editar portal¦Portal bearbeiten¦Modifier le portail
+349¦Edit QoS Rule¦=¦Editar regra de QoS¦QoS-Regel bearbeiten¦Modifier la règle QoS
+350¦Edit User¦=¦Editar usuário¦Benutzer bearbeiten¦Modifier l'utilisateur
+351¦Edit VLAN¦=¦=¦VLAN bearbeiten¦Modifier le VLAN
+352¦Edit entries¦=¦Editar entradas¦Einträge bearbeiten¦Modifier les entrées
+353¦-
+354¦The file is not valid JSON¦=¦O arquivo não é um JSON válido¦Die Datei ist kein gültiges JSON¦Le fichier n'est pas un JSON valide
+355¦The file is not encrypted¦=¦O arquivo não está criptografado¦Die Datei ist nicht verschlüsselt¦Le fichier n'est pas chiffré
+356¦IPS mode may interrupt legitimate traffic. We recommend using IDS first.¦=¦O modo IPS pode interromper tráfego legítimo. Recomenda-se usar IDS primeiro.¦Der IPS-Modus kann legitimen Datenverkehr unterbrechen. Es wird empfohlen, zuerst IDS zu verwenden.¦Le mode IPS peut interrompre du trafic légitime. Il est recommandé d'utiliser d'abord l'IDS.
+357¦Name is required¦=¦O nome é obrigatório¦Name ist erforderlich¦Le nom est requis
+358¦The panel will be back in about 1 minute.¦=¦O painel voltará em aproximadamente 1 minuto.¦Das Panel ist in etwa 1 Minute wieder erreichbar.¦Le panneau sera de retour dans environ 1 minute.
+359¦The device clock is out of sync and could not be corrected (check that it has internet access and UDP 123 is open).¦=¦O relógio do equipamento está desajustado e não pôde ser corrigido (verifique se há acesso à internet e se a UDP 123 está aberta).¦Die Uhr des Geräts ist falsch und konnte nicht korrigiert werden (prüfen Sie, ob Internetzugang besteht und UDP 123 offen ist).¦L'horloge de l'équipement est décalée et n'a pas pu être corrigée (vérifiez l'accès à internet et que le port UDP 123 est ouvert).
+360¦The clock was out of sync and has been corrected, but the connection failed:¦=¦O relógio estava desajustado e foi corrigido, mas a conexão falhou:¦Die Uhr war falsch und wurde korrigiert, aber die Verbindung ist fehlgeschlagen:¦L'horloge était décalée et a été corrigée, mais la connexion a échoué :
+361¦The server is shutting down. You will need physical access to turn it back on.¦=¦O servidor está desligando. Você precisará de acesso físico para ligá-lo novamente.¦Der Server wird heruntergefahren. Zum Einschalten benötigen Sie physischen Zugriff.¦Le serveur s'éteint. Vous aurez besoin d'un accès physique pour le rallumer.
+362¦The managed switch must have the trunk configured with the corresponding VLAN tag.¦=¦O switch gerenciável deve ter o trunk configurado com a tag VLAN correspondente.¦Der Managed Switch muss den Trunk mit dem entsprechenden VLAN-Tag konfiguriert haben.¦Le commutateur administrable doit avoir le trunk configuré avec le tag VLAN correspondant.
+363¦User is required¦=¦O usuário é obrigatório¦Benutzer ist erforderlich¦L'utilisateur est requis
+364¦Choose a WAN and enter a destination¦=¦Escolha uma WAN e informe um destino¦Wählen Sie ein WAN und geben Sie ein Ziel ein¦Choisissez un WAN et saisissez une destination
+365¦Choose a password different from the factory default¦=¦Escolha uma senha diferente da padrão de fábrica¦Wählen Sie ein anderes Kennwort als das Werkskennwort¦Choisissez un mot de passe différent de celui d'usine
+366¦Choose a WAN¦=¦Escolha uma WAN¦Wählen Sie ein WAN¦Choisissez un WAN
+367¦Removed from blacklist¦=¦Removido da blacklist¦Aus der Blacklist entfernt¦Retiré de la liste noire
+368¦Removed from whitelist¦=¦Removido da whitelist¦Aus der Whitelist entfernt¦Retiré de la liste blanche
+369¦Delete¦=¦Excluir¦Löschen¦Supprimer
+370¦Delete this custom category?¦=¦Excluir esta categoria personalizada?¦Diese benutzerdefinierte Kategorie löschen?¦Supprimer cette catégorie personnalisée ?
+~371¦Delete group "¦=¦Excluir grupo "¦Gruppe löschen "¦Supprimer le groupe "
+372¦=¦Notificaciones por email¦Notificações por e-mail¦E-Mail-Benachrichtigungen¦Notifications par e-mail
+~373¦In mode¦=¦No modo¦Im Modus¦En mode
+374¦=¦Activar¦Ativar¦Aktivieren¦Activer
+375¦=¦Activar servidor DHCP¦Ativar servidor DHCP¦DHCP-Server aktivieren¦Activer le serveur DHCP
+376¦=¦Activar DHCP en¦Ativar DHCP em¦DHCP aktivieren auf¦Activer le DHCP sur
+377¦=¦Activar notificaciones por email¦Ativar notificações por e-mail¦E-Mail-Benachrichtigungen aktivieren¦Activer les notifications par e-mail
+378¦=¦Activar webhook¦Ativar webhook¦Webhook aktivieren¦Activer le webhook
+379¦=¦Activado¦Ativado¦Aktiviert¦Activé
+380¦=¦Activando...¦Ativando...¦Wird aktiviert...¦Activation...
+381¦Encrypted¦=¦Criptografado¦Verschlüsselt¦Chiffré
+382¦Encrypt with password¦=¦Criptografar com senha¦Mit Kennwort verschlüsseln¦Chiffrer avec un mot de passe
+383¦-
+384¦=¦Ingresar¦Entrar¦Anmelden¦Entrer
+385¦=¦Ingresá la IP¦Informe o IP¦IP eingeben¦Saisissez l'IP
+386¦=¦Ingresá la IP y hacé clic en Generar¦Informe o IP e clique em Gerar¦IP eingeben und auf Generieren klicken¦Saisissez l'IP et cliquez sur Générer
+387¦=¦Ingresá primero la IP pública¦Informe primeiro o IP público¦Geben Sie zuerst die öffentliche IP ein¦Saisissez d'abord l'IP publique
+388¦=¦Ingresá la IP pública o el dominio de tu servidor Coltan OS¦Informe o IP público ou o domínio do seu servidor Coltan OS¦Geben Sie die öffentliche IP oder Domain Ihres Coltan-OS-Servers ein¦Saisissez l'IP publique ou le domaine de votre serveur Coltan OS
+389¦=¦Ingresá primero la URL del webhook¦Informe primeiro a URL do webhook¦Geben Sie zuerst die Webhook-URL ein¦Saisissez d'abord l'URL du webhook
+~390¦=¦Ingresá tu¦Informe seu¦Geben Sie Ihre¦Saisissez votre
+391¦=¦Ingresá arriba tu IP pública y hacé clic en Generar¦Informe seu IP público acima e clique em Gerar¦Geben Sie oben Ihre öffentliche IP ein und klicken Sie auf Generieren¦Saisissez votre IP publique ci-dessus et cliquez sur Générer
+392¦=¦Ingresá primero tu IP pública¦Informe primeiro seu IP público¦Geben Sie zuerst Ihre öffentliche IP ein¦Saisissez d'abord votre IP publique
+393¦Entry added¦=¦Entrada adicionada¦Eintrag hinzugefügt¦Entrée ajoutée
+394¦Entries to block¦=¦Entradas a bloquear¦Zu sperrende Einträge¦Entrées à bloquer
+395¦Group entries¦=¦Entradas do grupo¦Gruppeneinträge¦Entrées du groupe
+396¦Between 1 and 4094¦=¦Entre 1 e 4094¦Zwischen 1 und 4094¦Entre 1 et 4094
+397¦Send by email¦=¦Enviar por e-mail¦Per E-Mail senden¦Envoyer par e-mail
+398¦Send reports to Coltan OS¦=¦Enviar relatórios ao Coltan OS¦Berichte an Coltan OS senden¦Envoyer des rapports à Coltan OS
+399¦=¦=¦Erro¦Fehler¦Erreur
+400¦Error updating lists¦=¦Erro ao atualizar listas¦Fehler beim Aktualisieren der Listen¦Erreur lors de la mise à jour des listes
+401¦Error adding WAN¦=¦Erro ao adicionar WAN¦Fehler beim Hinzufügen des WAN¦Erreur lors de l'ajout du WAN
+402¦Error adding list¦=¦Erro ao adicionar lista¦Fehler beim Hinzufügen der Liste¦Erreur lors de l'ajout de la liste
+403¦Error applying¦=¦Erro ao aplicar¦Fehler beim Anwenden¦Erreur lors de l'application
+404¦Error blocking¦=¦Erro ao bloquear¦Fehler beim Sperren¦Erreur lors du blocage
+405¦Error creating VLAN¦=¦Erro ao criar VLAN¦Fehler beim Erstellen des VLAN¦Erreur lors de la création du VLAN
+406¦Error unblocking¦=¦Erro ao desbloquear¦Fehler beim Entsperren¦Erreur lors du déblocage
+407¦Error deleting¦=¦Erro ao excluir¦Fehler beim Löschen¦Erreur lors de la suppression
+408¦Error saving¦=¦Erro ao salvar¦Fehler beim Speichern¦Erreur lors de l'enregistrement
+409¦Error starting¦=¦Erro ao iniciar¦Fehler beim Starten¦Erreur au démarrage
+410¦Error applying license¦=¦Erro ao aplicar licença¦Fehler beim Anwenden der Lizenz¦Erreur lors de l'application de la licence
+411¦Error clearing history¦=¦Erro ao limpar histórico¦Fehler beim Löschen des Verlaufs¦Erreur lors de l'effacement de l'historique
+412¦Error clearing history:¦=¦Erro ao limpar histórico:¦Fehler beim Löschen des Verlaufs:¦Erreur lors de l'effacement de l'historique :
+413¦Error loading data¦=¦Erro ao carregar dados¦Fehler beim Laden der Daten¦Erreur lors du chargement des données
+414¦Error loading reports¦=¦Erro ao carregar relatórios¦Fehler beim Laden der Berichte¦Erreur lors du chargement des rapports
+415¦=¦Error al cambiar la clave¦Erro ao alterar a senha¦Fehler beim Ändern des Kennworts¦Erreur lors du changement de mot de passe
+416¦Error creating backup¦=¦Erro ao criar backup¦Fehler beim Erstellen des Backups¦Erreur lors de la création de la sauvegarde
+417¦Connection error while checking¦=¦Erro de conexão ao verificar¦Verbindungsfehler bei der Prüfung¦Erreur de connexion lors de la vérification
+418¦Connection error¦=¦Erro de conexão¦Verbindungsfehler¦Erreur de connexion
+419¦Connection error while clearing history¦=¦Erro de conexão ao limpar o histórico¦Verbindungsfehler beim Löschen des Verlaufs¦Erreur de connexion lors de l'effacement de l'historique
+420¦=¦Error al eliminar el certificado¦Erro ao excluir o certificado¦Fehler beim Löschen des Zertifikats¦Erreur lors de la suppression du certificat
+421¦=¦Error al eliminar la reserva¦Erro ao excluir a reserva¦Fehler beim Löschen der Reservierung¦Erreur lors de la suppression de la réservation
+422¦=¦Error al eliminar la regla¦Erro ao excluir a regra¦Fehler beim Löschen der Regel¦Erreur lors de la suppression de la règle
+423¦=¦Error al desactivar DHCP¦Erro ao desativar o DHCP¦Fehler beim Deaktivieren von DHCP¦Erreur lors de la désactivation du DHCP
+424¦Error deleting WAN¦=¦Erro ao excluir WAN¦Fehler beim Löschen des WAN¦Erreur lors de la suppression du WAN
+425¦Error deleting backup¦=¦Erro ao excluir backup¦Fehler beim Löschen des Backups¦Erreur lors de la suppression de la sauvegarde
+426¦Category error¦=¦Erro na categoria¦Kategoriefehler¦Erreur de catégorie
+427¦=¦Error al activar DHCP¦Erro ao ativar o DHCP¦Fehler beim Aktivieren von DHCP¦Erreur lors de l'activation du DHCP
+428¦Error saving configuration¦=¦Erro ao salvar a configuração¦Fehler beim Speichern der Konfiguration¦Erreur lors de l'enregistrement de la configuration
+429¦Error saving schedule¦=¦Erro ao salvar o agendamento¦Fehler beim Speichern des Zeitplans¦Erreur lors de l'enregistrement de la programmation

@@ -1,0 +1,62 @@
+Presione ENTER para volver al menu...¦Press ENTER to return to the menu...¦Pressione ENTER para voltar ao menu...¦ENTER druecken, um zum Menue zurueckzukehren...¦Appuyez sur ENTREE pour revenir au menu...
+  Equipo: %s¦  Device: %s¦  Equipamento: %s¦  Geraet: %s¦  Equipement : %s
+  Panel web: ¦  Web panel: ¦  Painel web: ¦  Web-Panel: ¦  Panneau web : 
+INTERFACES¦INTERFACES¦INTERFACES¦SCHNITTSTELLEN¦INTERFACES
+(sin datos)¦(no data)¦(sem dados)¦(keine Daten)¦(aucune donnee)
+Estado de los servicios¦Service status¦Estado dos servicos¦Dienststatus¦Etat des services
+Configurar IP de una interfaz¦Configure an interface IP¦Configurar IP de uma interface¦IP einer Schnittstelle konfigurieren¦Configurer l'IP d'une interface
+Restablecer clave del panel (admin / Coltan)¦Reset panel password (admin / Coltan)¦Redefinir senha do painel (admin / Coltan)¦Panel-Kennwort zuruecksetzen (admin / Coltan)¦Reinitialiser le mot de passe du panneau (admin / Coltan)
+Restablecer clave de root (Coltan)¦Reset root password (Coltan)¦Redefinir senha do root (Coltan)¦Root-Kennwort zuruecksetzen (Coltan)¦Reinitialiser le mot de passe root (Coltan)
+Activar o desactivar SSH de root¦Enable or disable root SSH¦Ativar ou desativar SSH de root¦Root-SSH aktivieren oder deaktivieren¦Activer ou desactiver SSH root
+Reiniciar el panel¦Restart the panel¦Reiniciar o painel¦Panel neu starten¦Redemarrer le panneau
+Probar conectividad (ping)¦Test connectivity (ping)¦Testar conectividade (ping)¦Konnektivitaet testen (Ping)¦Tester la connectivite (ping)
+Restablecer a fabrica (configuracion del panel)¦Factory reset (panel configuration)¦Restaurar de fabrica (configuracao do painel)¦Werkseinstellungen (Panel-Konfiguration)¦Reinitialisation usine (configuration du panneau)
+Reiniciar o apagar el equipo¦Restart or shut down the machine¦Reiniciar ou desligar o equipamento¦Geraet neu starten oder herunterfahren¦Redemarrer ou eteindre l'equipement
+Ir al shell¦Go to shell¦Ir para o shell¦Zur Shell¦Aller au shell
+  Opcion: ¦  Option: ¦  Opcao: ¦  Auswahl: ¦  Option : 
+}activo${N}¦}active${N}¦}ativo${N}¦}aktiv${N}¦}actif${N}
+}detenido${N}¦}stopped${N}¦}parado${N}¦}gestoppt${N}¦}arrete${N}
+SERVICIOS¦SERVICES¦SERVICOS¦DIENSTE¦SERVICES
+Ruta por defecto: %s¦Default route: %s¦Rota padrao: %s¦Standardroute: %s¦Route par defaut : %s
+Hora del sistema: %s¦System time: %s¦Hora do sistema: %s¦Systemzeit: %s¦Heure du systeme : %s
+No se encontraron interfaces.¦No interfaces found.¦Nenhuma interface encontrada.¦Keine Schnittstellen gefunden.¦Aucune interface trouvee.
+Numero de interfaz (ENTER cancela): ¦Interface number (ENTER cancels): ¦Numero da interface (ENTER cancela): ¦Schnittstellennummer (ENTER bricht ab): ¦Numero d'interface (ENTREE annule) : 
+Opcion invalida.¦Invalid option.¦Opcao invalida.¦Ungueltige Auswahl.¦Option invalide.
+CONFIGURAR IP DE UNA INTERFAZ¦CONFIGURE AN INTERFACE IP¦CONFIGURAR IP DE UMA INTERFACE¦IP EINER SCHNITTSTELLE KONFIGURIEREN¦CONFIGURER L'IP D'UNE INTERFACE
+  Interfaz %s (%s)\n  1) DHCP (automatica)\n  2) IP fija\n\n  Modo: ¦  Interface %s (%s)\n  1) DHCP (automatic)\n  2) Static IP\n\n  Mode: ¦  Interface %s (%s)\n  1) DHCP (automatico)\n  2) IP fixo\n\n  Modo: ¦  Schnittstelle %s (%s)\n  1) DHCP (automatisch)\n  2) Statische IP\n\n  Modus: ¦  Interface %s (%s)\n  1) DHCP (automatique)\n  2) IP fixe\n\n  Mode : 
+Aplicar DHCP en $IFN?¦Apply DHCP on $IFN?¦Aplicar DHCP em $IFN?¦DHCP auf $IFN anwenden?¦Appliquer DHCP sur $IFN ?
+Listo.¦Done.¦Pronto.¦Fertig.¦Termine.
+  IP: ¦  IP: ¦  IP: ¦  IP: ¦  IP : 
+IP invalida.¦Invalid IP.¦IP invalido.¦Ungueltige IP.¦IP invalide.
+  Mascara (ENTER = 255.255.255.0): ¦  Netmask (ENTER = 255.255.255.0): ¦  Mascara (ENTER = 255.255.255.0): ¦  Netzmaske (ENTER = 255.255.255.0): ¦  Masque (ENTREE = 255.255.255.0) : 
+Mascara invalida.¦Invalid netmask.¦Mascara invalida.¦Ungueltige Netzmaske.¦Masque invalide.
+  Gateway (ENTER = no cambiar): ¦  Gateway (ENTER = keep): ¦  Gateway (ENTER = nao alterar): ¦  Gateway (ENTER = unveraendert): ¦  Passerelle (ENTREE = inchangee) : 
+Gateway invalido.¦Invalid gateway.¦Gateway invalido.¦Ungueltiges Gateway.¦Passerelle invalide.
+Aviso:¦Warning:¦Aviso:¦Hinweis:¦Avertissement :
+cambiar la IP de la LAN afecta al DHCP y al panel.\n  Revise el servidor DHCP desde el panel luego del cambio.¦changing the LAN IP affects DHCP and the panel.\n  Check the DHCP server from the panel after the change.¦alterar o IP da LAN afeta o DHCP e o painel.\n  Revise o servidor DHCP pelo painel apos a alteracao.¦Das Aendern der LAN-IP wirkt sich auf DHCP und das Panel aus.\n  Pruefen Sie den DHCP-Server nach der Aenderung im Panel.¦changer l'IP du LAN affecte le DHCP et le panneau.\n  Verifiez le serveur DHCP depuis le panneau apres le changement.
+Aplicar $ip / $mk en $IFN?¦Apply $ip / $mk on $IFN?¦Aplicar $ip / $mk em $IFN?¦$ip / $mk auf $IFN anwenden?¦Appliquer $ip / $mk sur $IFN ?
+Cancelado.¦Cancelled.¦Cancelado.¦Abgebrochen.¦Annule.
+RESTABLECER CLAVE DEL PANEL¦RESET PANEL PASSWORD¦REDEFINIR SENHA DO PAINEL¦PANEL-KENNWORT ZURUECKSETZEN¦REINITIALISER LE MOT DE PASSE DU PANNEAU
+El usuario admin queda con la clave Coltan y se le pedira\n  cambiarla al ingresar.¦The admin user gets the password Coltan and will be asked\n  to change it on login.¦O usuario admin fica com a senha Coltan e sera solicitado\n  a troca-la ao entrar.¦Der Benutzer admin erhaelt das Kennwort Coltan und muss es\n  beim Login aendern.¦L'utilisateur admin recoit le mot de passe Coltan et devra\n  le changer a la connexion.
+Resultado: $r¦Result: $r¦Resultado: $r¦Ergebnis: $r¦Resultat : $r
+RESTABLECER CLAVE DE ROOT¦RESET ROOT PASSWORD¦REDEFINIR SENHA DO ROOT¦ROOT-KENNWORT ZURUECKSETZEN¦REINITIALISER LE MOT DE PASSE ROOT
+La clave de root (consola y SSH) pasa a ser: Coltan¦The root password (console and SSH) becomes: Coltan¦A senha do root (console e SSH) passa a ser: Coltan¦Das Root-Kennwort (Konsole und SSH) lautet danach: Coltan¦Le mot de passe root (console et SSH) devient : Coltan
+SSH DE ROOT¦ROOT SSH¦SSH DE ROOT¦ROOT-SSH¦SSH ROOT
+Estado actual de PermitRootLogin: %s¦Current PermitRootLogin state: %s¦Estado atual de PermitRootLogin: %s¦Aktueller Status von PermitRootLogin: %s¦Etat actuel de PermitRootLogin : %s
+desconocido¦unknown¦desconhecido¦unbekannt¦inconnu
+Desactivar el acceso SSH de root?¦Disable root SSH access?¦Desativar o acesso SSH de root?¦Root-SSH-Zugang deaktivieren?¦Desactiver l'acces SSH root ?
+Activar el acceso SSH de root?¦Enable root SSH access?¦Ativar o acesso SSH de root?¦Root-SSH-Zugang aktivieren?¦Activer l'acces SSH root ?
+PROBAR CONECTIVIDAD¦TEST CONNECTIVITY¦TESTAR CONECTIVIDADE¦KONNEKTIVITAET TESTEN¦TESTER LA CONNECTIVITE
+  Destino (ENTER = 8.8.8.8): ¦  Target (ENTER = 8.8.8.8): ¦  Destino (ENTER = 8.8.8.8): ¦  Ziel (ENTER = 8.8.8.8): ¦  Cible (ENTREE = 8.8.8.8) : 
+Destino invalido.¦Invalid target.¦Destino invalido.¦Ungueltiges Ziel.¦Cible invalide.
+RESTABLECER A FABRICA¦FACTORY RESET¦RESTAURAR DE FABRICA¦WERKSEINSTELLUNGEN¦REINITIALISATION USINE
+Se borran: reglas de firewall, bloqueos, VLANs, QoS, Suricata,\n  Multi-WAN y los usuarios del panel (admin vuelve a Coltan).¦Deleted: firewall rules, blocks, VLANs, QoS, Suricata,\n  Multi-WAN and panel users (admin goes back to Coltan).¦Removidos: regras de firewall, bloqueios, VLANs, QoS, Suricata,\n  Multi-WAN e usuarios do painel (admin volta a Coltan).¦Geloescht werden: Firewall-Regeln, Sperren, VLANs, QoS, Suricata,\n  Multi-WAN und Panel-Benutzer (admin wird wieder Coltan).¦Supprimes : regles de pare-feu, blocages, VLAN, QoS, Suricata,\n  Multi-WAN et utilisateurs du panneau (admin redevient Coltan).
+Se conservan: las IP y roles de las interfaces, y las claves VPN.¦Kept: interface IPs and roles, and VPN keys.¦Mantidos: os IPs e funcoes das interfaces, e as chaves VPN.¦Erhalten bleiben: IPs und Rollen der Schnittstellen sowie VPN-Schluessel.¦Conserves : les IP et roles des interfaces, et les cles VPN.
+Para confirmar escriba RESET: ¦To confirm type RESET: ¦Para confirmar digite RESET: ¦Zur Bestaetigung RESET eingeben: ¦Pour confirmer, saisissez RESET : 
+Panel reiniciado. Ingrese con admin / Coltan.¦Panel restarted. Log in with admin / Coltan.¦Painel reiniciado. Entre com admin / Coltan.¦Panel neu gestartet. Anmeldung mit admin / Coltan.¦Panneau redemarre. Connectez-vous avec admin / Coltan.
+ENERGIA¦POWER¦ENERGIA¦ENERGIE¦ALIMENTATION
+1) Reiniciar\n  2) Apagar¦1) Restart\n  2) Shut down¦1) Reiniciar\n  2) Desligar¦1) Neu starten\n  2) Herunterfahren¦1) Redemarrer\n  2) Eteindre
+Reiniciar el equipo ahora?¦Restart the machine now?¦Reiniciar o equipamento agora?¦Geraet jetzt neu starten?¦Redemarrer l'equipement maintenant ?
+Apagar el equipo ahora?¦Shut down the machine now?¦Desligar o equipamento agora?¦Geraet jetzt herunterfahren?¦Eteindre l'equipement maintenant ?
+Shell de root. Escriba 'coltan-menu' para volver al menu.¦Root shell. Type 'coltan-menu' to return to the menu.¦Shell de root. Digite 'coltan-menu' para voltar ao menu.¦Root-Shell. 'coltan-menu' eingeben, um zum Menue zurueckzukehren.¦Shell root. Saisissez 'coltan-menu' pour revenir au menu.
+Reiniciar el panel web?¦Restart the web panel?¦Reiniciar o painel web?¦Web-Panel neu starten?¦Redemarrer le panneau web ?

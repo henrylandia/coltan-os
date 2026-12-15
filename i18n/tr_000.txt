@@ -1,0 +1,200 @@
+~0¦=¦" creado¦" criado¦" erstellt¦" créé
+~1¦=¦" revocado y eliminado¦" revogado e excluído¦" widerrufen und gelöscht¦" révoqué et supprimé
+2¦-
+~3¦=¦"? Se cerrarán todas las conexiones.¦"? Todas as conexões serão encerradas.¦"? Alle Verbindungen werden getrennt.¦"? Toutes les connexions seront interrompues.
+~4¦=¦"? Se revocará el certificado.¦"? O certificado será revogado.¦"? Das Zertifikat wird widerrufen.¦"? Le certificat sera révoqué.
+~5¦"? All blocking rules will be deleted.¦=¦"? Todas as regras de bloqueio serão excluídas.¦"? Alle Sperrregeln werden gelöscht.¦"? Toutes les règles de blocage seront supprimées.
+~6¦=¦"? Esta acción no se puede deshacer.¦"? Esta ação não pode ser desfeita.¦"? Das kann nicht rückgängig gemacht werden.¦"? Cette action est irréversible.
+~7¦=¦"? Se revocará y no se puede deshacer.¦"? Será revogado e não poderá ser desfeito.¦"? Dies widerruft es und kann nicht rückgängig gemacht werden.¦"? Cela le révoquera et ne pourra pas être annulé.
+~8¦% used¦=¦=¦% belegt¦% utilisé
+9¦(leave empty to keep unchanged)¦=¦(deixe em branco para não alterar)¦(leer lassen, um nichts zu ändern)¦(laisser vide pour ne pas modifier)
+10¦(optional — persists if the IP changes)¦=¦(opcional — persiste se o IP mudar)¦(optional — bleibt bei IP-Änderung erhalten)¦(facultatif — persiste si l'IP change)
+11¦(custom)¦=¦=¦(benutzerdefiniert)¦(personnalisée)
+12¦(required)¦=¦(obrigatória)¦(erforderlich)¦(requise)
+13¦(backup)¦=¦(reserva)¦(Ersatz)¦(secours)
+14¦({0}% used)¦=¦=¦({0}% belegt)¦({0}% utilisé)
+~15¦). Once created, they appear as LAN interfaces throughout the system — DHCP, Firewall, Site Blocking, etc.¦=¦). Depois de criadas, aparecem como interfaces LAN em todo o sistema — DHCP, Firewall, Site Blocking, etc.¦). Nach dem Erstellen erscheinen sie systemweit als LAN-Schnittstellen — DHCP, Firewall, Site Blocking usw.¦). Une fois créées, elles apparaissent comme interfaces LAN dans tout le système — DHCP, pare-feu, Site Blocking, etc.
+~16¦, automatically blocks IPs that trigger the enabled categories. In mode¦=¦, bloqueia automaticamente os IPs que disparem as categorias ativadas. No modo¦, sperrt automatisch IPs, die die aktivierten Kategorien auslösen. Im Modus¦, bloque automatiquement les IP qui déclenchent les catégories activées. En mode
+17¦0 = unlimited¦=¦0 = sem limite¦0 = unbegrenzt¦0 = illimité
+18¦1.2.3.4 or myvpn.domain.com¦1.2.3.4 o mivpn.dominio.com¦1.2.3.4 ou minhavpn.dominio.com¦1.2.3.4 oder meinvpn.domain.com¦1.2.3.4 ou monvpn.domaine.com
+19¦-
+20¦=¦192.168.1.100 o 10.0.0.0/8¦192.168.1.100 ou 10.0.0.0/8¦192.168.1.100 oder 10.0.0.0/8¦192.168.1.100 ou 10.0.0.0/8
+21¦-
+22¦=¦86400 = 24 horas¦86400 = 24 horas¦86400 = 24 Stunden¦86400 = 24 heures
+~23¦: change it first from the console with¦=¦: altere-a antes pelo console com¦: ändern Sie es zuvor über die Konsole mit¦: modifiez-le d'abord depuis la console avec
+~24¦? You will have to log in again.¦=¦? Você precisará entrar novamente.¦? Sie müssen sich erneut anmelden.¦? Vous devrez vous reconnecter.
+25¦=¦Acerca de¦Sobre¦Über¦À propos
+26¦Open console¦=¦Abrir console¦Konsole öffnen¦Ouvrir la console
+27¦SSH access as root¦=¦Acesso SSH como root¦SSH-Zugriff als root¦Accès SSH en tant que root
+28¦Panel Access¦=¦Acessos ao painel¦Panelzugriffe¦Accès au panneau
+29¦Panel access¦=¦Acessos ao painel¦Panelzugriffe¦Accès au panneau
+30¦Actions¦=¦Ações¦Aktionen¦Actions
+31¦Action¦=¦Ação¦Aktion¦Action
+32¦=¦Acción¦Ação¦Aktion¦=
+33¦=¦Acciones¦Ações¦Aktionen¦=
+34¦Activate License¦=¦Ativar licença¦Lizenz aktivieren¦Activer la licence
+35¦=¦Activo¦Ativo¦Aktiv¦Actif
+36¦=¦Concesiones activas¦Concessões ativas¦Aktive Leases¦Baux actifs
+37¦=¦Reglas PF activas¦Regras PF ativas¦Aktive PF-Regeln¦Règles PF actives
+38¦=¦Reglas activas¦Regras ativas¦Aktive Regeln¦Règles actives
+39¦=¦Estados activos¦Estados ativos¦Aktive Zustände¦États actifs
+40¦Activity detected¦=¦Atividade detectada¦Aktivität erkannt¦Activité détectée
+41¦Active¦=¦Ativo¦Aktiv¦Actif
+42¦Automatic update every 24 h enabled¦=¦Atualização automática a cada 24 h ativada¦Automatische Aktualisierung alle 24 Std. aktiviert¦Mise à jour automatique toutes les 24 h activée
+43¦Automatic update disabled¦=¦Atualização automática desativada¦Automatische Aktualisierung deaktiviert¦Mise à jour automatique désactivée
+44¦Updating DNS...¦=¦Atualizando DNS...¦DNS wird aktualisiert...¦Mise à jour du DNS...
+45¦Updating...¦=¦Atualizando...¦Wird aktualisiert...¦Mise à jour...
+46¦Update¦=¦Atualizar¦Aktualisieren¦Mettre à jour
+47¦Update Coltan OS¦=¦Atualizar o Coltan OS¦Coltan OS aktualisieren¦Mettre à jour Coltan OS
+48¦Update DNS¦=¦Atualizar DNS¦DNS aktualisieren¦Mettre à jour le DNS
+49¦Update now¦=¦Atualizar agora¦Jetzt aktualisieren¦Mettre à jour maintenant
+50¦Update FreeBSD system packages. Runs in the background.¦=¦Atualizar os pacotes do sistema FreeBSD. Executa em segundo plano.¦FreeBSD-Systempakete aktualisieren. Läuft im Hintergrund.¦Mettre à jour les paquets système FreeBSD. S'exécute en arrière-plan.
+51¦Refresh preview¦=¦Atualizar pré-visualização¦Vorschau aktualisieren¦Actualiser l'aperçu
+52¦=¦Agregar¦Adicionar¦Hinzufügen¦Ajouter
+53¦=¦Agregar cliente¦Adicionar cliente¦Client hinzufügen¦Ajouter un client
+54¦=¦Agregar subred DHCP¦Adicionar sub-rede DHCP¦DHCP-Subnetz hinzufügen¦Ajouter un sous-réseau DHCP
+55¦=¦Agregar regla de firewall¦Adicionar regra de firewall¦Firewall-Regel hinzufügen¦Ajouter une règle de pare-feu
+56¦=¦Agregar redirección¦Adicionar redirecionamento¦Weiterleitung hinzufügen¦Ajouter une redirection
+57¦=¦Agregar redirección de puerto¦Adicionar redirecionamento de porta¦Portweiterleitung hinzufügen¦Ajouter une redirection de port
+58¦=¦Agregar reserva¦Adicionar reserva¦Reservierung hinzufügen¦Ajouter une réservation
+59¦=¦Agregar regla¦Adicionar regra¦Regel hinzufügen¦Ajouter une règle
+60¦=¦Agregar reserva estática¦Adicionar reserva estática¦Statische Reservierung hinzufügen¦Ajouter une réservation statique
+61¦=¦Agregar subred¦Adicionar sub-rede¦Subnetz hinzufügen¦Ajouter un sous-réseau
+62¦=¦Agregar cliente VPN¦Adicionar cliente VPN¦VPN-Client hinzufügen¦Ajouter un client VPN
+63¦=¦Agregado¦Adicionado¦Hinzugefügt¦Ajouté
+64¦Added¦=¦Adicionado¦Hinzugefügt¦Ajouté
+65¦Add¦=¦Adicionar¦Hinzufügen¦Ajouter
+66¦Add WAN¦=¦Adicionar WAN¦WAN hinzufügen¦Ajouter un WAN
+67¦Add WAN interface¦=¦Adicionar interface WAN¦WAN-Schnittstelle hinzufügen¦Ajouter une interface WAN
+68¦Add custom list¦=¦Adicionar lista personalizada¦Eigene Liste hinzufügen¦Ajouter une liste personnalisée
+69¦Add at least one entry¦=¦Adicione pelo menos uma entrada¦Fügen Sie mindestens einen Eintrag hinzu¦Ajoutez au moins une entrée
+70¦Group¦=¦Agrupar¦Gruppieren¦Grouper
+71¦Alerts¦=¦Alertas¦Warnungen¦Alertes
+~72¦Alerts cleared (¦=¦Alertas limpos (¦Warnungen gelöscht (¦Alertes effacées (
+73¦Alerts:¦=¦Alertas:¦Warnungen:¦Alertes :
+74¦=¦Todos los campos son obligatorios¦Todos os campos são obrigatórios¦Alle Felder sind erforderlich¦Tous les champs sont obligatoires
+75¦=¦Todos los campos son obligatorios¦Todos os campos são obrigatórios¦Alle Felder sind erforderlich¦Tous les champs sont obligatoires
+76¦-
+77¦Previous¦=¦=¦Zurück¦Précédent
+78¦=¦Cualquiera¦Qualquer¦Beliebig¦Tous
+79¦Shutting down server...¦=¦Desligando o servidor...¦Server wird heruntergefahren...¦Arrêt du serveur...
+80¦Shut down¦=¦Desligar¦Herunterfahren¦Éteindre
+81¦Apply¦=¦Aplicar¦Anwenden¦Appliquer
+82¦Apply License¦=¦Aplicar licença¦Lizenz anwenden¦Appliquer la licence
+83¦Apply to¦=¦=¦Anwenden auf¦Appliquer à
+84¦Apply schedule¦=¦Aplicar horário¦Zeitplan anwenden¦Appliquer l'horaire
+85¦File¦=¦Arquivo¦Datei¦Fichier
+86¦Invalid backup file¦=¦Arquivo de backup inválido¦Ungültige Sicherungsdatei¦Fichier de sauvegarde invalide
+87¦Invalid or corrupt backup file¦=¦Arquivo de backup inválido ou corrompido¦Ungültige oder beschädigte Sicherungsdatei¦Fichier de sauvegarde invalide ou corrompu
+88¦License file (.json)¦=¦Arquivo de licença (.json)¦Lizenzdatei (.json)¦Fichier de licence (.json)
+89¦Assign all interfaces before continuing¦=¦Atribua todas as interfaces antes de continuar¦Weisen Sie alle Schnittstellen zu, bevor Sie fortfahren¦Attribuez toutes les interfaces avant de continuer
+90¦Assign an interface as¦=¦Atribua uma interface como¦Weisen Sie eine Schnittstelle zu als¦Attribuez une interface en tant que
+91¦=¦Asignar al servidor¦Atribuir ao servidor¦Dem Server zuweisen¦Assigner au serveur
+92¦Attack by country¦=¦=¦Angriff nach Land¦Attaque par pays
+93¦Attacks¦=¦=¦Angriffe¦Attaques
+94¦Denial-of-service attacks¦=¦Ataques de negação de serviço¦Denial-of-Service-Angriffe¦Attaques par déni de service
+95¦Attacks detected¦=¦=¦Erkannte Angriffe¦Attaques détectées
+96¦Attacks by Country¦=¦Ataques por país¦Angriffe nach Land¦Attaques par pays
+97¦Attacks by country¦=¦=¦Angriffe nach Land¦Attaques par pays
+98¦Total attacks¦=¦Total de ataques¦Angriffe gesamt¦Total des attaques
+99¦=¦Autorización¦Autorização¦Autorisierung¦Autorisation
+100¦=¦Bloqueo automático¦Bloqueio automático¦=¦Blocage automatique
+101¦Auto-Block Enabled¦=¦Bloqueio automático ativado¦Auto-Block aktiviert¦Blocage automatique activé
+102¦Auto-Block saved¦=¦Bloqueio automático salvo¦Auto-Block gespeichert¦Blocage automatique enregistré
+103¦Auto-update every 24 h¦=¦Atualizar automaticamente a cada 24 h¦Alle 24 Std. automatisch aktualisieren¦Mise à jour automatique toutes les 24 h
+104¦Automatic¦=¦=¦Automatisch¦Automatique
+105¦-
+106¦=¦=¦=¦=¦Sauvegarde
+107¦Scheduled Automatic Backup¦=¦Backup automático agendado¦Geplantes automatisches Backup¦Sauvegarde automatique planifiée
+108¦Backup created:¦=¦Backup criado:¦Backup erstellt:¦Sauvegarde créée :
+109¦Configuration Backup¦=¦Backup de configuração¦Konfigurations-Backup¦Sauvegarde de la configuration
+110¦Backup of:¦=¦=¦Backup von:¦Sauvegarde de :
+111¦Backup deleted¦=¦Backup excluído¦Backup gelöscht¦Sauvegarde supprimée
+112¦Backup not found¦=¦Backup não encontrado¦Backup nicht gefunden¦Sauvegarde introuvable
+113¦Total download¦=¦Download total¦Download gesamt¦Téléchargement total
+114¦-
+115¦Welcome¦=¦Bem-vindo¦Willkommen¦Bienvenue
+116¦=¦=¦Lista negra¦=¦Liste noire
+117¦Blacklist — Always blocked domains¦=¦Blacklist — Domínios sempre bloqueados¦Blacklist — Immer gesperrte Domains¦Liste noire — Domaines toujours bloqués
+118¦=¦Bloquear¦Bloquear¦Blockieren¦Bloquer
+119¦=¦Bloquear (denegar)¦Bloquear (negar)¦Blockieren (ablehnen)¦Bloquer (refuser)
+120¦=¦Bloquear IP¦Bloquear IP¦IP sperren¦Bloquer l'IP
+121¦=¦Bloquear dirección IP¦Bloquear endereço IP¦IP-Adresse sperren¦Bloquer l'adresse IP
+122¦=¦Bloquear torrents, permitir VPN...¦Bloquear torrents, permitir VPN...¦Torrents sperren, VPN erlauben...¦Bloquer les torrents, autoriser le VPN...
+123¦=¦IP bloqueadas¦IPs bloqueados¦Gesperrte IPs¦IP bloquées
+124¦Blocked on¦=¦Bloqueada em¦Gesperrt am¦Bloquée le
+125¦Blocked from Suricata alert¦=¦Bloqueado a partir de alerta do Suricata¦Durch Suricata-Warnung gesperrt¦Bloqué depuis une alerte Suricata
+126¦Blocking ads, tracking, malware and phishing for all LAN devices.¦=¦Bloqueando anúncios, rastreamento, malware e phishing para todos os dispositivos da LAN.¦Blockiert Werbung, Tracking, Malware und Phishing für alle Geräte im LAN.¦Blocage des publicités, du pistage, des logiciels malveillants et du phishing pour tous les appareils du LAN.
+127¦Block Selected Categories¦=¦Bloquear categorias selecionadas¦Ausgewählte Kategorien sperren¦Bloquer les catégories sélectionnées
+128¦Block IP¦=¦Bloquear IP¦IP sperren¦Bloquer l'IP
+129¦Automatically block detected IPs¦=¦Bloquear automaticamente IPs detectados¦Erkannte IPs automatisch sperren¦Bloquer automatiquement les IP détectées
+130¦Block selected categories¦=¦Bloquear categorias selecionadas¦Ausgewählte Kategorien sperren¦Bloquer les catégories sélectionnées
+131¦Automatic Blocking¦=¦Bloqueio automático¦Automatische Sperre¦Blocage automatique
+132¦Block YouTube for employees...¦=¦Bloqueio do YouTube para funcionários...¦YouTube für Mitarbeiter sperren...¦Blocage de YouTube pour les employés...
+133¦Block office streaming...¦=¦Bloqueio de streaming no escritório...¦Streaming im Büro sperren...¦Blocage du streaming au bureau...
+134¦Deletes the full attack history from Reports¦=¦Apaga todo o histórico de ataques dos Relatórios¦Löscht den gesamten Angriffsverlauf aus den Berichten¦Supprime tout l'historique des attaques des Rapports
+135¦=¦Rama¦=¦=¦Branche
+136¦Looking up geographic information...¦=¦Buscando informações geográficas...¦Geografische Informationen werden abgerufen...¦Recherche des informations géographiques...
+137¦C&C servers and botnets¦=¦Servidores C&C e botnets¦C&C-Server und Botnets¦Serveurs C&C et botnets
+138¦=¦Certificado CA (.crt)¦Certificado da CA (.crt)¦CA-Zertifikat (.crt)¦Certificat CA (.crt)
+139¦CPU Usage — Last 60s¦=¦Uso de CPU — Últimos 60 s¦CPU-Auslastung — Letzte 60 s¦Utilisation CPU — 60 dernières s
+140¦Every hour¦=¦A cada hora¦Stündlich¦Toutes les heures
+141¦Each portal is associated with a LAN interface or VLAN. Unauthenticated clients are redirected to the portal. You can have multiple portals on different interfaces.¦=¦Cada portal é associado a uma interface LAN ou VLAN. Clientes não autenticados são redirecionados ao portal. Você pode ter vários portais em interfaces diferentes.¦Jedes Portal ist einer LAN-Schnittstelle oder VLAN zugeordnet. Nicht authentifizierte Clients werden zum Portal umgeleitet. Sie können mehrere Portale auf verschiedenen Schnittstellen betreiben.¦Chaque portail est associé à une interface LAN ou VLAN. Les clients non authentifiés sont redirigés vers le portail. Vous pouvez avoir plusieurs portails sur différentes interfaces.
+142¦=¦Cancelar¦Cancelar¦Abbrechen¦Annuler
+143¦Cancel¦=¦=¦Abbrechen¦Annuler
+144¦Loading license status...¦=¦Carregando status da licença...¦Lizenzstatus wird geladen...¦Chargement de l'état de la licence...
+145¦Loading lists...¦=¦Carregando listas...¦Listen werden geladen...¦Chargement des listes...
+146¦Loading...¦=¦Carregando...¦Wird geladen...¦Chargement...
+147¦=¦Categoría no encontrada¦Categoria não encontrada¦Kategorie nicht gefunden¦Catégorie introuvable
+148¦Category updated¦=¦Categoria atualizada¦Kategorie aktualisiert¦Catégorie mise à jour
+149¦Category created¦=¦Categoria criada¦Kategorie erstellt¦Catégorie créée
+150¦Category deleted¦=¦Categoria excluída¦Kategorie gelöscht¦Catégorie supprimée
+151¦Categories¦=¦Categorias¦Kategorien¦Catégories
+152¦Categories to block automatically¦=¦Categorias a bloquear automaticamente¦Automatisch zu sperrende Kategorien¦Catégories à bloquer automatiquement
+153¦Close¦=¦Fechar¦Schließen¦Fermer
+154¦=¦Certificado¦Certificado¦Zertifikat¦Certificat
+~155¦=¦Certificado "¦Certificado "¦Zertifikat "¦Certificat "
+156¦=¦Certificado generado automáticamente. Descargá el .ovpn después de agregar.¦Certificado gerado automaticamente. Baixe o .ovpn após adicionar.¦Zertifikat automatisch erstellt. Laden Sie die .ovpn nach dem Hinzufügen herunter.¦Certificat généré automatiquement. Téléchargez le .ovpn après l'ajout.
+157¦=¦Certificado no encontrado¦Certificado não encontrado¦Zertifikat nicht gefunden¦Certificat introuvable
+158¦=¦Certificado revocado¦Certificado revogado¦Zertifikat widerrufen¦Certificat révoqué
+159¦=¦Certificados¦Certificados¦Zertifikate¦Certificats
+160¦=¦Cambiar clave de administrador¦Alterar senha do administrador¦Administratorkennwort ändern¦Changer le mot de passe administrateur
+161¦=¦Cambiar clave¦Alterar senha¦Kennwort ändern¦Changer le mot de passe
+162¦=¦Verificando...¦Verificando...¦Wird geprüft...¦Vérification...
+163¦City / Region¦=¦Cidade / Região¦Stadt / Region¦Ville / Région
+164¦Encryption key¦=¦Chave de criptografia¦Verschlüsselungsschlüssel¦Clé de chiffrement
+165¦Wrong key or corrupt file¦=¦Chave incorreta ou arquivo corrompido¦Falscher Schlüssel oder beschädigte Datei¦Clé incorrecte ou fichier corrompu
+166¦Secure password¦=¦Senha segura¦Sicheres Kennwort¦Mot de passe sécurisé
+167¦=¦¿Borrar todas las concesiones activas? Los clientes recibirán nuevas IP al reconectarse.¦Limpar todas as concessões ativas? Os clientes receberão novos IPs ao se reconectar.¦Alle aktiven Leases löschen? Clients erhalten beim erneuten Verbinden neue IPs.¦Effacer tous les baux actifs ? Les clients recevront de nouvelles IP à la reconnexion.
+168¦Click to view chart¦=¦Clique para ver o gráfico¦Klicken, um das Diagramm anzuzeigen¦Cliquez pour voir le graphique
+169¦=¦Cliente¦Cliente¦Client¦Client
+~170¦=¦Cliente "¦Cliente "¦Client "¦Client "
+171¦=¦Cliente "{0}" agregado¦Cliente "{0}" adicionado¦Client "{0}" hinzugefügt¦Client "{0}" ajouté
+172¦=¦Cliente "{0}" eliminado¦Cliente "{0}" excluído¦Client "{0}" gelöscht¦Client "{0}" supprimé
+173¦=¦Certificado de cliente (.crt)¦Certificado do cliente (.crt)¦Client-Zertifikat (.crt)¦Certificat client (.crt)
+174¦=¦Configuración del cliente¦Configuração do cliente¦Client-Konfiguration¦Configuration du client
+175¦=¦Nombre del cliente¦Nome do cliente¦Client-Name¦Nom du client
+176¦=¦Clave privada del cliente (.key)¦Chave privada do cliente (.key)¦Privater Client-Schlüssel (.key)¦Clé privée du client (.key)
+177¦=¦Cliente eliminado¦Cliente excluído¦Client gelöscht¦Client supprimé
+178¦=¦Se requiere el nombre del cliente¦Nome do cliente obrigatório¦Client-Name erforderlich¦Nom du client requis
+179¦=¦Cliente no encontrado¦Cliente não encontrado¦Client nicht gefunden¦Client introuvable
+180¦=¦Clientes¦Clientes¦Clients¦Clients
+181¦Accent color¦=¦Cor de destaque¦Akzentfarbe¦Couleur d'accentuation
+182¦Background color¦=¦Cor de fundo¦Hintergrundfarbe¦Couleur de fond
+183¦-
+184¦-
+185¦=¦Actualizaciones de Coltan OS¦Atualizações do Coltan OS¦Coltan-OS-Updates¦Mises à jour de Coltan OS
+186¦=¦Versión de Coltan OS¦Versão do Coltan OS¦Coltan-OS-Version¦Version de Coltan OS
+187¦Coltan OS updated — reconnecting...¦=¦Coltan OS atualizado — reconectando...¦Coltan OS aktualisiert — Verbindung wird wiederhergestellt...¦Coltan OS mis à jour — reconnexion...
+188¦Coltan OS is up to date¦=¦O Coltan OS está atualizado¦Coltan OS ist auf dem neuesten Stand¦Coltan OS est à jour
+189¦-
+190¦=¦=¦=¦=¦Coltan OS — Sauvegarde
+191¦=¦Coltan OS — Servidor DHCP¦Coltan OS — Servidor DHCP¦Coltan OS — DHCP-Server¦Coltan OS — Serveur DHCP
+192¦=¦Coltan OS — Panel¦Coltan OS — Painel¦=¦Coltan OS — Tableau de bord
+193¦=¦=¦=¦=¦Coltan OS — Pare-feu
+194¦=¦Coltan OS — Ingreso¦Coltan OS — Entrar¦Coltan OS — Anmeldung¦Coltan OS — Connexion
+195¦-
+196¦=¦Coltan OS — Redes¦Coltan OS — Rede¦Coltan OS — Netzwerk¦Coltan OS — Réseau
+197¦-
+198¦Coltan OS — Captive Portal¦=¦Coltan OS — Portal Cativo¦=¦Coltan OS — Portail captif
+199¦-

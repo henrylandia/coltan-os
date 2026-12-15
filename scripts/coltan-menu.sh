@@ -2,6 +2,11 @@
 # Coltan OS - menu de consola (login fisico con teclado y monitor)
 PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
 ROOT="${COLTAN_ROOT:-/opt/coltanos}"
+# Idioma elegido (installer / panel): usa la version traducida del menu
+if [ -z "$COLTAN_NOLANG" ]; then
+  CL=$(sed -n 's/.*"lang" *: *"\([a-z][a-z]\)".*/\1/p' "${COLTAN_LANGFILE:-/usr/local/etc/coltan/language.json}" 2>/dev/null)
+  case "$CL" in en|pt|de|fr) [ -f "$ROOT/scripts/menu/$CL.sh" ] && COLTAN_NOLANG=1 exec sh "$ROOT/scripts/menu/$CL.sh" "$@" ;; esac
+fi
 HELPER="$ROOT/scripts/menu-helper.js"
 TMP="/tmp/coltan-menu.$$"
 trap 'rm -f "$TMP" "$TMP.if"' EXIT

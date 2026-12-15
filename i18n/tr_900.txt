@@ -1,0 +1,220 @@
+900¦SSH service:¦=¦Serviço SSH:¦SSH-Dienst:¦Service SSH :
+901¦Services¦=¦Serviços¦Dienste¦Services
+902¦Sessions¦=¦Sessões¦Sitzungen¦Sessions
+903¦Active Sessions¦=¦Sessões ativas¦Aktive Sitzungen¦Sessions actives
+904¦Session¦=¦Sessão¦Sitzung¦Session
+905¦Session (minutes)¦=¦Sessão (minutos)¦Sitzung (Minuten)¦Session (minutes)
+906¦Session of¦=¦Sessão de¦Sitzung von¦Session de
+907¦=¦Sesión no encontrada¦Sessão não encontrada¦Sitzung nicht gefunden¦Session introuvable
+908¦=¦Configuración¦Configurações¦Einstellungen¦Paramètres
+909¦=¦Compartí esta clave con los clientes al configurar manualmente¦Compartilhe esta chave com os clientes ao configurar manualmente¦Geben Sie diesen Schlüssel bei der manuellen Konfiguration an Clients weiter¦Partagez cette clé avec les clients lors de la configuration manuelle
+910¦=¦Iniciar sesión¦Entrar¦Anmelden¦Se connecter
+911¦=¦Ingresando...¦Entrando...¦Anmeldung läuft...¦Connexion...
+912¦No alerts in this category¦=¦Sem alertas nesta categoria¦Keine Warnungen in dieser Kategorie¦Aucune alerte dans cette catégorie
+913¦No alerts recorded¦=¦Nenhum alerta registrado¦Keine Warnungen aufgezeichnet¦Aucune alerte enregistrée
+914¦No attacks in the period¦=¦Sem ataques no período¦Keine Angriffe im Zeitraum¦Aucune attaque sur la période
+915¦No backups yet — create one with the button above¦=¦Ainda sem backups — crie um com o botão acima¦Noch keine Backups — erstellen Sie eines mit der Schaltfläche oben¦Aucune sauvegarde pour l'instant — créez-en une avec le bouton ci-dessus
+916¦No connection to the panel¦=¦Sem conexão com o painel¦Keine Verbindung zum Panel¦Pas de connexion au panneau
+917¦No data¦=¦Sem dados¦Keine Daten¦Aucune donnée
+918¦No DNS data (requires enabling logging in Unbound)¦=¦Sem dados de DNS (requer ativar o log no Unbound)¦Keine DNS-Daten (Protokollierung in Unbound aktivieren)¦Aucune donnée DNS (nécessite d'activer la journalisation dans Unbound)
+919¦No traffic data¦=¦Sem dados de tráfego¦Keine Verkehrsdaten¦Aucune donnée de trafic
+920¦No errors recorded 🎉¦=¦Nenhum erro registrado 🎉¦Keine Fehler aufgezeichnet 🎉¦Aucune erreur enregistrée 🎉
+921¦No events in this period¦=¦Sem eventos neste período¦Keine Ereignisse in diesem Zeitraum¦Aucun événement sur cette période
+922¦Unsigned¦=¦Sem assinatura¦Ohne Signatur¦Sans signature
+923¦No group¦=¦Sem grupo¦Keine Gruppe¦Sans groupe
+924¦No specific group¦=¦Sem grupo específico¦Keine bestimmte Gruppe¦Aucun groupe spécifique
+925¦No WAN/LAN interfaces configured¦=¦Nenhuma interface WAN/LAN configurada¦Keine WAN-/LAN-Schnittstellen konfiguriert¦Aucune interface WAN/LAN configurée
+926¦No active license¦=¦Sem licença ativa¦Keine aktive Lizenz¦Aucune licence active
+927¦No active license — premium modules were updated automatically if applicable¦=¦Sem licença ativa — os módulos premium foram atualizados automaticamente, se aplicável¦Keine aktive Lizenz — Premium-Module wurden gegebenenfalls automatisch aktualisiert¦Aucune licence active — les modules premium ont été mis à jour automatiquement le cas échéant
+928¦No records¦=¦Sem registros¦Keine Einträge¦Aucun enregistrement
+929¦Not verified¦=¦Não verificado¦Nicht geprüft¦Non vérifié
+930¦=¦Bloqueo de sitios¦Bloqueio de sites¦Website-Sperre¦Blocage de sites
+931¦=¦=¦=¦=¦=
+932¦=¦Configuración de sitio a sitio¦Configuração site a site¦Site-to-Site-Konfiguration¦Configuration site à site
+933¦Blocked sites¦=¦Sites bloqueados¦Gesperrte Websites¦Sites bloqués
+934¦Fixed sites per WAN¦=¦Sites fixos por WAN¦Feste Websites pro WAN¦Sites fixes par WAN
+935¦=¦Origen¦Origem¦Quelle¦Source
+936¦=¦IP de origen¦IP de origem¦Quell-IP¦IP source
+937¦=¦Puerto de origen¦Porta de origem¦Quellport¦Port source
+938¦=¦Túnel dividido (split tunnel)¦Túnel dividido (split tunnel)¦Split Tunnel¦Tunnel fractionné (split tunnel)
+939¦=¦Ejemplo de túnel dividido:¦Exemplo de túnel dividido:¦Split-Tunnel-Beispiel:¦Exemple de tunnel fractionné :
+940¦=¦Iniciar¦Iniciar¦Starten¦Démarrer
+941¦=¦Iniciando...¦Iniciando...¦Wird gestartet...¦Démarrage...
+942¦=¦Estado¦Estado¦Zustand¦État
+943¦=¦Reserva estática¦Reserva estática¦Statische Reservierung¦Réservation statique
+944¦=¦Reservas estáticas¦Reservas estáticas¦Statische Reservierungen¦Réservations statiques
+945¦=¦Estado¦=¦Status¦État
+946¦=¦Detener¦Parar¦Stopp¦Arrêter
+947¦=¦Detenido¦Parado¦Gestoppt¦Arrêté
+948¦Maximum upload¦=¦Upload máximo¦Maximaler Upload¦Envoi maximal
+949¦Total upload¦=¦Upload total¦Upload gesamt¦Envoi total
+950¦Upload backup file (.json)¦=¦Enviar arquivo de backup (.json)¦Backup-Datei hochladen (.json)¦Charger un fichier de sauvegarde (.json)
+951¦=¦Subred¦Sub-rede¦Subnetz¦Sous-réseau
+952¦=¦Subred (CIDR)¦Sub-rede (CIDR)¦Subnetz (CIDR)¦Sous-réseau (CIDR)
+953¦Subnet / Range¦=¦Sub-rede / Faixa¦Subnetz / Bereich¦Sous-réseau / Plage
+954¦=¦Subred agregada y Kea reiniciado¦Sub-rede adicionada e Kea reiniciado¦Subnetz hinzugefügt und Kea neu gestartet¦Sous-réseau ajouté et Kea redémarré
+955¦=¦Subred eliminada¦Sub-rede excluída¦Subnetz gelöscht¦Sous-réseau supprimé
+956¦=¦Subred no encontrada¦Sub-rede não encontrada¦Subnetz nicht gefunden¦Sous-réseau introuvable
+957¦=¦Se requieren la subred, el rango del pool y el gateway¦Sub-rede, faixa do pool e gateway são obrigatórios¦Subnetz, Pool-Bereich und Gateway sind erforderlich¦Le sous-réseau, la plage du pool et la passerelle sont requis
+958¦=¦Subredes y rangos¦Sub-redes e pools¦Subnetze & Pools¦Sous-réseaux et plages
+959¦Subtitle¦=¦Subtítulo¦Untertitel¦Sous-titre
+960¦-
+961¦-
+962¦Suricata stopped¦=¦Suricata parado¦Suricata gestoppt¦Suricata arrêté
+963¦Suricata started¦=¦Suricata iniciado¦Suricata gestartet¦Suricata démarré
+964¦Suricata — Attack Details¦=¦Suricata — Detalhes dos ataques¦Suricata — Angriffsdetails¦Suricata — Détails des attaques
+965¦Suricata — Stopped¦=¦Suricata — Parado¦Suricata — Gestoppt¦Suricata — Arrêté
+966¦=¦Host sospechoso, atacante...¦Host suspeito, atacante...¦Verdächtiger Host, Angreifer...¦Hôte suspect, attaquant...
+967¦=¦Sistema¦Sistema¦System¦Système
+968¦=¦Información del sistema¦Informações do sistema¦Systeminformationen¦Informations système
+969¦=¦Actualizaciones de paquetes del sistema¦Atualizações de pacotes do sistema¦Systempaket-Updates¦Mises à jour des paquets système
+970¦=¦Configuración del sistema¦Configurações do sistema¦Systemeinstellungen¦Paramètres système
+971¦=¦Tiempo de actividad del sistema¦Tempo de atividade do sistema¦System-Betriebszeit¦Durée de fonctionnement du système
+972¦=¦Configuración del sistema guardada¦Configurações do sistema salvas¦Systemeinstellungen gespeichert¦Paramètres système enregistrés
+973¦Yes¦=¦Sim¦Ja¦Oui
+974¦=¦=¦=¦=¦=
+975¦-
+976¦=¦Clave TLS Auth (ta.key)¦Chave TLS Auth (ta.key)¦TLS-Auth-Schlüssel (ta.key)¦Clé TLS Auth (ta.key)
+977¦VLAN tag (1-4094), e.g. 100¦Tag VLAN (1-4094), ej: 100¦Tag VLAN (1-4094), ex.: 100¦VLAN-Tag (1-4094), z. B. 100¦Tag VLAN (1-4094), ex. : 100
+978¦Invalid VLAN tag (1-4094)¦=¦Tag VLAN inválida (1-4094)¦Ungültiges VLAN-Tag (1-4094)¦Tag VLAN invalide (1-4094)
+979¦Tag and physical interface are required¦=¦Tag e interface física são obrigatórios¦Tag und physische Schnittstelle sind erforderlich¦Le tag et l'interface physique sont requis
+980¦Size¦=¦Tamanho¦Größe¦Taille
+981¦=¦Destino¦Alvo¦Ziel¦Cible
+982¦Command terminal as root on this device. Every command is logged.¦=¦Terminal de comandos como root neste equipamento. Cada comando fica registrado.¦Befehlsterminal als root auf diesem Gerät. Jeder Befehl wird protokolliert.¦Terminal de commandes en tant que root sur cet équipement. Chaque commande est journalisée.
+983¦=¦Probar¦Testar¦Test¦Test
+984¦=¦Probar conexión¦Testar conexão¦Verbindung testen¦Tester la connexion
+985¦=¦Probar webhook¦Testar webhook¦Webhook testen¦Tester le webhook
+986¦Speed Test¦=¦Teste de velocidade¦Geschwindigkeitstest¦Test de débit
+987¦=¦¡Correo de prueba enviado correctamente!¦E-mail de teste enviado com sucesso!¦Test-E-Mail erfolgreich gesendet!¦E-mail de test envoyé avec succès !
+988¦Button text¦=¦Texto do botão¦Schaltflächentext¦Texte du bouton
+989¦=¦La IP pública que usarán los clientes para conectarse¦O IP público que os clientes usarão para se conectar¦Die öffentliche IP, mit der sich Clients verbinden¦L'IP publique que les clients utiliseront pour se connecter
+990¦=¦Esto crea un certificado independiente. Para crear un cliente con configuración .ovpn, usá la pestaña Clientes.¦Isto cria um certificado independente. Para criar um cliente com configuração .ovpn, use a aba Clientes.¦Dies erstellt ein eigenständiges Zertifikat. Um einen Client mit .ovpn-Konfiguration zu erstellen, verwenden Sie stattdessen die Registerkarte Clients.¦Cela crée un certificat autonome. Pour créer un client avec une configuration .ovpn, utilisez plutôt l'onglet Clients.
+991¦Attack timeline¦=¦Linha do tempo de ataques¦Angriffsverlauf¦Chronologie des attaques
+992¦=¦Zona horaria¦Fuso horário¦Zeitzone¦Fuseau horaire
+993¦Type¦=¦Tipo¦Typ¦Type
+994¦Attack types¦=¦Tipos de ataque¦Angriffstypen¦Types d'attaque
+995¦Entire network¦=¦Toda a rede¦Gesamtes Netzwerk¦Tout le réseau
+996¦All ({0})¦=¦Todas ({0})¦Alle ({0})¦Toutes ({0})
+997¦All WANs¦=¦Todas as WANs¦Alle WANs¦Tous les WAN
+~998¦All sessions ended (¦=¦Todas as sessões encerradas (¦Alle Sitzungen beendet (¦Toutes les sessions terminées (
+999¦There are no fixed sites yet.¦=¦Ainda não há sites fixos.¦Noch keine festen Websites.¦Aucun site fixe pour l'instant.
+1000¦All¦=¦Todos¦Alle¦Tous
+1001¦Invalid token¦=¦Token inválido¦Ungültiges Token¦Jeton invalide
+1002¦Token required¦=¦Token obrigatório¦Token erforderlich¦Jeton requis
+1003¦Top Categories¦=¦Principais categorias¦Top-Kategorien¦Principales catégories
+1004¦Top attacking IP¦=¦Principal IP atacante¦Top angreifende IP¦Principale IP attaquante
+1005¦Top Attacking IPs¦=¦Principais IPs atacantes¦Top angreifende IPs¦Principales IP attaquantes
+1006¦Top attacking IPs¦=¦Principais IPs atacantes¦Top angreifende IPs¦Principales IP attaquantes
+1007¦Top interfaces by usage¦=¦Principais interfaces por consumo¦Top-Schnittstellen nach Verbrauch¦Principales interfaces par consommation
+1008¦=¦=¦=¦Gesamt¦=
+1009¦Total Entries¦=¦Total de entradas¦Einträge gesamt¦Total des entrées
+1010¦-
+1011¦-
+1012¦Total alerts¦=¦Total de alertas¦Warnungen gesamt¦Total des alertes
+1013¦Total attacks¦=¦Total de ataques¦Angriffe gesamt¦Total des attaques
+1014¦=¦Tráfico que llega al puerto WAN¦Tráfego que chega à porta WAN¦Datenverkehr, der am WAN-Port ankommt¦Trafic arrivant sur le port WAN
+1015¦=¦Transferencia¦Transferência¦Übertragung¦Transfert
+1016¦Trojans and backdoors¦=¦Trojans e backdoors¦Trojaner und Backdoors¦Chevaux de Troie et portes dérobées
+1017¦Traffic¦=¦Tráfego¦Datenverkehr¦Trafic
+1018¦Botnet and C&C server traffic¦=¦Tráfego de botnets e servidores C&C¦Datenverkehr von Botnets und C&C-Servern¦Trafic de botnets et de serveurs C&C
+1019¦Known malware traffic¦=¦Tráfego de malware conhecido¦Datenverkehr bekannter Malware¦Trafic de logiciels malveillants connus
+1020¦Downloaded traffic¦=¦Tráfego baixado¦Heruntergeladener Datenverkehr¦Trafic téléchargé
+1021¦Traffic by Interface¦=¦Tráfego por interface¦Datenverkehr pro Schnittstelle¦Trafic par interface
+1022¦Traffic by interface¦=¦Tráfego por interface¦Datenverkehr pro Schnittstelle¦Trafic par interface
+1023¦Uploaded traffic¦=¦Tráfego enviado¦Hochgeladener Datenverkehr¦Trafic envoyé
+1024¦=¦Tipo¦Tipo¦Typ¦=
+1025¦Title¦=¦Título¦Titel¦Titre
+1026¦=¦UDP (recomendado)¦UDP (recomendado)¦UDP (empfohlen)¦UDP (recommandé)
+1027¦URL (hosts or domains)¦=¦URL (hosts ou domínios)¦URL (Hosts oder Domains)¦URL (hôtes ou domaines)
+1028¦Logo URL (optional)¦=¦URL do logo (opcional)¦Logo-URL (optional)¦URL du logo (facultatif)
+1029¦=¦Sin asignar¦Não atribuído¦Nicht zugewiesen¦Non attribué
+~1030¦=¦Desbloquear¦Desbloquear¦Entsperren¦Débloquer
+~1031¦=¦Desbloquear seleccionados (¦Desbloquear selecionados (¦Ausgewählte entsperren (¦Débloquer la sélection (
+1032¦=¦DNS Unbound¦DNS Unbound¦Unbound-DNS¦DNS Unbound
+1033¦=¦Actualizar paquetes¦Atualizar pacotes¦Pakete aktualisieren¦Mettre à jour les paquets
+1034¦=¦Falló la actualización¦A atualização falhou¦Update fehlgeschlagen¦Échec de la mise à jour
+1035¦=¦Actualización iniciada en segundo plano. Revisá el registro para ver el avance.¦Atualização iniciada em segundo plano. Verifique o log para acompanhar o progresso.¦Update im Hintergrund gestartet. Den Fortschritt finden Sie im Protokoll.¦Mise à jour lancée en arrière-plan. Consultez le journal pour suivre l'avancement.
+1036¦=¦Subida (Kbps)¦Upload (Kbps)¦Upload (Kbps)¦Envoi (Kbps)
+1037¦Max upload (Kbps)¦=¦Upload máx. (Kbps)¦Max. Upload (Kbps)¦Envoi max (Kbps)
+1038¦=¦Tiempo activo¦Tempo ativo¦Betriebszeit¦Disponibilité
+1039¦Uses the SMTP settings from Settings → Notifications¦=¦Usa a configuração SMTP de Configurações → Notificações¦Verwendet die SMTP-Einstellungen unter Einstellungen → Benachrichtigungen¦Utilise la configuration SMTP de Paramètres → Notifications
+1040¦Used¦=¦Usado¦Belegt¦Utilisé
+1041¦Use VLAN (802.1Q tag) on this interface¦=¦Usar VLAN (tag 802.1Q) nesta interface¦VLAN (802.1Q-Tag) auf dieser Schnittstelle verwenden¦Utiliser un VLAN (tag 802.1Q) sur cette interface
+1042¦=¦Usuario no encontrado¦Usuário não encontrado¦Benutzer nicht gefunden¦Utilisateur introuvable
+1043¦=¦Usuario¦Usuário¦Benutzername¦Identifiant
+1044¦=¦Se requieren usuario y contraseña¦Usuário e senha obrigatórios¦Benutzername und Kennwort erforderlich¦Identifiant et mot de passe requis
+1045¦Relative usage¦=¦Uso relativo¦Relative Nutzung¦Utilisation relative
+1046¦User¦=¦Usuário¦Benutzer¦Utilisateur
+1047¦Active user¦=¦Usuário ativo¦Aktiver Benutzer¦Utilisateur actif
+1048¦User updated¦=¦Usuário atualizado¦Benutzer aktualisiert¦Utilisateur mis à jour
+1049¦User created¦=¦Usuário criado¦Benutzer erstellt¦Utilisateur créé
+1050¦User deleted¦=¦Usuário excluído¦Benutzer gelöscht¦Utilisateur supprimé
+1051¦Incorrect username or password¦=¦Usuário ou senha incorretos¦Benutzername oder Kennwort falsch¦Identifiant ou mot de passe incorrect
+1052¦User already exists¦=¦Usuário já existe¦Benutzer existiert bereits¦L'utilisateur existe déjà
+1053¦Users¦=¦Usuários¦Benutzer¦Utilisateurs
+1054¦Portal Users¦=¦Usuários do portal¦Portalbenutzer¦Utilisateurs du portail
+1055¦Users — login with username/password¦=¦Usuários — login com usuário/senha¦Benutzer — Anmeldung mit Benutzername/Kennwort¦Utilisateurs — connexion avec identifiant/mot de passe
+~1056¦Use¦=¦Use¦Verwenden Sie¦Utilisez
+1057¦-
+1058¦=¦ID de tag VLAN¦ID da tag VLAN¦VLAN-Tag-ID¦ID du tag VLAN
+1059¦VLAN updated¦=¦VLAN atualizada¦VLAN aktualisiert¦VLAN mis à jour
+1060¦VLAN not found¦=¦VLAN não encontrada¦VLAN nicht gefunden¦VLAN introuvable
+1061¦VLAN tag must be between 1 and 4094¦=¦A tag VLAN deve estar entre 1 e 4094¦Das VLAN-Tag muss zwischen 1 und 4094 liegen¦Le tag VLAN doit être compris entre 1 et 4094
+1062¦-
+1063¦VLAN {0} ({1}) created successfully¦=¦VLAN {0} ({1}) criada com sucesso¦VLAN {0} ({1}) erfolgreich erstellt¦VLAN {0} ({1}) créé avec succès
+1064¦VLAN {0} deleted¦=¦VLAN {0} excluída¦VLAN {0} gelöscht¦VLAN {0} supprimé
+1065¦VLAN {0} already exists on {1}¦=¦A VLAN {0} já existe em {1}¦VLAN {0} existiert bereits auf {1}¦Le VLAN {0} existe déjà sur {1}
+1066¦-
+1067¦Configured VLANs¦=¦VLANs configuradas¦Konfigurierte VLANs¦VLAN configurés
+1068¦=¦Clientes VPN¦Clientes VPN¦VPN-Clients¦Clients VPN
+1069¦=¦Detalles de VPN¦Detalhes da VPN¦VPN-Details¦Détails du VPN
+1070¦=¦Máscara de VPN¦Máscara da VPN¦VPN-Netzmaske¦Masque du VPN
+1071¦=¦Red VPN¦Rede VPN¦VPN-Netzwerk¦Réseau VPN
+1072¦VPN stopped¦=¦VPN parada¦VPN gestoppt¦VPN arrêté
+1073¦Value¦=¦Valor¦Wert¦Valeur
+1074¦You are about to allow root login over SSH. The system's factory password is "Coltan". Continue?¦=¦Você vai permitir o login de root por SSH. A senha de fábrica do sistema é "Coltan". Continuar?¦Sie sind dabei, die Root-Anmeldung über SSH zu erlauben. Das Werkskennwort des Systems lautet „Coltan". Fortfahren?¦Vous allez autoriser la connexion root par SSH. Le mot de passe d'usine du système est « Coltan ». Continuer ?
+1075¦Speed¦=¦Velocidade¦Geschwindigkeit¦Vitesse
+1076¦Expires¦=¦Expira¦Läuft ab¦Expire
+1077¦Check completed¦=¦Verificação concluída¦Prüfung abgeschlossen¦Vérification terminée
+1078¦Checking availability of all lists, this may take a minute...¦=¦Verificando a disponibilidade de todas as listas, pode levar um minuto...¦Die Verfügbarkeit aller Listen wird geprüft, das kann eine Minute dauern...¦Vérification de la disponibilité de toutes les listes, cela peut prendre une minute...
+1079¦Checking version...¦=¦Verificando versão...¦Version wird geprüft...¦Vérification de la version...
+1080¦Checking...¦=¦Verificando...¦Wird geprüft...¦Vérification...
+1081¦Check¦=¦Verificar¦Prüfen¦Vérifier
+1082¦Check for updates¦=¦Verificar atualizações¦Nach Updates suchen¦Rechercher des mises à jour
+1083¦Check availability¦=¦Verificar disponibilidade¦Verfügbarkeit prüfen¦Vérifier la disponibilité
+1084¦Check whether a domain is being blocked by the DNS Blocker.¦=¦Verifique se um domínio está sendo bloqueado pelo bloqueador de DNS.¦Prüfen Sie, ob eine Domain vom DNS-Blocker gesperrt wird.¦Vérifiez si un domaine est bloqué par le bloqueur DNS.
+1085¦Current version¦=¦Versão atual¦Aktuelle Version¦Version actuelle
+1086¦Available version¦=¦Versão disponível¦Verfügbare Version¦Version disponible
+1087¦=¦Ver registro¦Ver log¦Protokoll anzeigen¦Voir le journal
+1088¦Policy violations¦=¦Violações de políticas¦Richtlinienverstöße¦Violations de politique
+1089¦Network policy violations¦=¦Violações de políticas de rede¦Verstöße gegen Netzwerkrichtlinien¦Violations des politiques réseau
+1090¦Preview¦=¦Pré-visualização¦Vorschau¦Aperçu
+1091¦WAN added successfully¦=¦WAN adicionada com sucesso¦WAN erfolgreich hinzugefügt¦WAN ajouté avec succès
+1092¦Incoming WAN¦=¦WAN de entrada¦Eingehendes WAN¦WAN entrant
+1093¦WAN disabled¦=¦WAN desabilitada¦WAN deaktiviert¦WAN désactivé
+1094¦WAN deleted¦=¦WAN excluída¦WAN gelöscht¦WAN supprimé
+1095¦WAN enabled¦=¦WAN habilitada¦WAN aktiviert¦WAN activé
+1096¦Invalid WAN¦=¦WAN inválida¦Ungültiges WAN¦WAN invalide
+1097¦WAN not found¦=¦WAN não encontrada¦WAN nicht gefunden¦WAN introuvable
+1098¦Primary WAN¦=¦WAN principal¦Primäres WAN¦WAN principal
+1099¦=¦WAN — Enlace a Internet¦WAN — Link para a Internet¦WAN — Internet-Uplink¦WAN — Liaison Internet
+1100¦Active WANs¦=¦WANs ativas¦Aktive WANs¦WAN actifs
+1101¦Down WANs¦=¦WANs caídas¦Ausgefallene WANs¦WAN hors service
+1102¦=¦Servidor web, cámara, NAS...¦Servidor web, câmera, NAS...¦Webserver, Kamera, NAS...¦Serveur web, caméra, NAS...
+1103¦=¦Notificaciones por webhook¦Notificações por webhook¦Webhook-Benachrichtigungen¦Notifications par webhook
+1104¦=¦URL del webhook¦URL do webhook¦Webhook-URL¦URL du webhook
+1105¦=¦Falló la prueba del webhook:¦Falha no teste do webhook:¦Webhook-Test fehlgeschlagen:¦Échec du test du webhook :
+1106¦=¦¡Prueba de webhook enviada correctamente!¦Teste de webhook enviado com sucesso!¦Webhook-Test erfolgreich gesendet!¦Test de webhook envoyé avec succès !
+1107¦=¦Lista blanca¦Lista branca¦=¦Liste blanche
+1108¦Whitelist — Always allowed domains¦=¦Whitelist — Domínios sempre permitidos¦Whitelist — Immer erlaubte Domains¦Liste blanche — Domaines toujours autorisés
+1109¦-
+1110¦-
+1111¦=¦WireGuard iniciado¦WireGuard iniciado¦WireGuard gestartet¦WireGuard démarré
+1112¦=¦WireGuard detenido¦WireGuard parado¦WireGuard gestoppt¦WireGuard arrêté
+1113¦An update is already in progress¦=¦Já há uma atualização em andamento¦Es läuft bereits ein Update¦Une mise à jour est déjà en cours
+1114¦=¦Tus redes actuales:¦Suas redes atuais:¦Ihre aktuellen Netzwerke:¦Vos réseaux actuels :
+1115¦-
+1116¦-
+1117¦-
+1118¦-
+1119¦=¦admin@empresa.com¦admin@empresa.com¦admin@firma.de¦admin@entreprise.fr

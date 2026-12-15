@@ -1,0 +1,28 @@
+const fs=require('fs')
+let s=fs.readFileSync('installer.pre-i18n','utf8')
+const rep=(a,b,n=1)=>{const c=s.split(a).length-1;if(c!==n){console.log('ABORTA',JSON.stringify(a),c);process.exit(1)}s=s.split(a).join(b)}
+const esc=t=>t.replace(/\\/g,'\\\\').replace(/"/g,'\\"')
+const rows=fs.readFileSync('i18n/table.txt','utf8').split('\n').filter(Boolean).map(l=>l.split('¦'))
+const table='/* >>> i18n >>> (generado por i18n/patch.js) */\nstatic int LANGCOL = 0; /* 0 es, 1 en, 2 pt, 3 de, 4 fr */\nstatic const char *LANGCODE[5] = {"es","en","pt","de","fr"};\nstatic const char *TRTAB[][5] = {\n'+rows.map(r=>'  {'+r.map(x=>'"'+esc(x)+'"').join(',')+'},').join('\n')+'\n};\nstatic const char *T(const char *s) {\n  if (!s || LANGCOL == 0) return s;\n  for (size_t i = 0; i < sizeof(TRTAB)/sizeof(TRTAB[0]); i++)\n    if (strcmp(TRTAB[i][0], s) == 0) return TRTAB[i][LANGCOL];\n  return s;\n}\n/* <<< i18n <<< */\n\n'
+rep('static void draw_box(int y, int x, int h, int w) {', table+'static void draw_box(int y, int x, int h, int w) {')
+rep('mvprintw(y, x, "%s", text);','mvprintw(y, x, "%s", T(text));')
+rep('    vsnprintf(buf, sizeof(buf), fmt, ap);','    vsnprintf(buf, sizeof(buf), T(fmt), ap);')
+rep('    center_text(SCRH - 1, txt, C_INFO, 0);','    center_text(SCRH - 1, T(txt), C_INFO, 0);')
+rep('snprintf(sub, sizeof(sub), "Network Security OS - Instalador v%s", VERSION);','snprintf(sub, sizeof(sub), "Network Security OS - %s v%s", T("Instalador"), VERSION);')
+rep('snprintf(st, sizeof(st), "Paso %d de %d", stage, total);','snprintf(st, sizeof(st), T("Paso %d de %d"), stage, total);')
+rep('put(y + 1, x + 3, C_TITLE, 1, "%s", title);','put(y + 1, x + 3, C_TITLE, 1, "%s", T(title));')
+rep('put(y + 2, x + 3, C_DIM, 0, "%s", subtitle);','put(y + 2, x + 3, C_DIM, 0, "%s", T(subtitle));')
+rep('put(y + 1, x + 3, color, 1, "%s", title);','put(y + 1, x + 3, color, 1, "%s", T(title));')
+rep('"%.58s", l1);','"%.58s", T(l1));');rep('"%.58s", l2);','"%.58s", T(l2));');rep('"%.58s", l3);','"%.58s", T(l3));')
+rep('put(y + 7, x + 3, C_INFO, 0, "%s", hint);','put(y + 7, x + 3, C_INFO, 0, "%s", T(hint));')
+rep('modal("ERROR", C_ERR, msg, "Detalle en el log: " LOGFILE, l3,','modal("ERROR", C_ERR, msg, T("Detalle en el log: ") LOGFILE, l3,')
+rep('BOX_W - 8, BOX_W - 8, labels[idx]);','BOX_W - 8, BOX_W - 8, T(labels[idx]));',2)
+rep('put(row, x + 3, C_MENU, 0, "%-20s", f[i].label);','put(row, x + 3, C_MENU, 0, "%-20s", T(f[i].label));')
+rep('"%.64s", f[cur].hint);','"%.64s", T(f[cur].hint));')
+rep('"%.64s", err);','"%.64s", T(err));')
+// pantalla de idioma antes del asistente
+rep('    while (stage < 8) {\n        draw_header();','    {\n        char lb[5][96] = {"English", "Espanol", "Portugues (Brasil)", "Deutsch", "Francais"};\n        const int colof[5] = {1, 0, 2, 3, 4};\n        int ls = 0;\n        draw_header();\n        menu_select(0, 0, "Language / Idioma / Sprache / Langue", "Select the installer language (the panel will use it too)", lb, 5, &ls, "Arrows: choose   Enter: select");\n        LANGCOL = colof[ls];\n        log_msg("Idioma elegido: %s", LANGCODE[LANGCOL]);\n    }\n\n    while (stage < 8) {\n        draw_header();')
+// language.json
+rep('    const char *json_files[][2] = {','    char langjson[64];\n    snprintf(langjson, sizeof(langjson), "{\\"lang\\":\\"%s\\"}", LANGCODE[LANGCOL]);\n    const char *json_files[][2] = {\n        {"/usr/local/etc/coltan/language.json",          langjson},')
+fs.writeFileSync('installer.c',s)
+console.log('OK')

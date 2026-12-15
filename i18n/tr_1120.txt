@@ -1,0 +1,147 @@
+1120¦added to blacklist¦=¦adicionado à blacklist¦zur Blacklist hinzugefügt¦ajouté à la liste noire
+1121¦added to whitelist¦=¦adicionado à whitelist¦zur Whitelist hinzugefügt¦ajouté à la liste blanche
+1122¦=¦ya existe¦já existe¦existiert bereits¦existe déjà
+~1123¦before the connection is made¦=¦antes que a conexão seja feita¦bevor die Verbindung hergestellt wird¦avant que la connexion ne soit établie
+1124¦=¦cualquiera / 10.0.0.1¦qualquer / 10.0.0.1¦beliebig / 10.0.0.1¦tous / 10.0.0.1
+1125¦=¦cualquiera / 192.168.1.0/24¦qualquer / 192.168.1.0/24¦beliebig / 192.168.1.0/24¦tous / 192.168.1.0/24
+1126¦=¦cualquiera / 443¦qualquer / 443¦beliebig / 443¦tous / 443
+1127¦=¦cualquiera / 443 / 8080:8090¦qualquer / 443 / 8080:8090¦beliebig / 443 / 8080:8090¦tous / 443 / 8080:8090
+1128¦=¦cualquiera / 80¦qualquer / 80¦beliebig / 80¦tous / 80
+1129¦=¦cualquiera / 80 / 8080:8090¦qualquer / 80 / 8080:8090¦beliebig / 80 / 8080:8090¦tous / 80 / 8080:8090
+1145¦blocked ✅¦=¦bloqueada ✅¦gesperrt ✅¦bloquée ✅
+1155¦=¦Se requiere categoryId¦categoryId obrigatório¦categoryId erforderlich¦categoryId requis
+1156¦client-john, tablet-mary...¦client-juan, tablet-maria...¦client-joao, tablet-maria...¦client-hans, tablet-maria...¦client-jean, tablet-marie...
+1157¦=¦Se requiere config¦config obrigatório¦config erforderlich¦config requis
+1158¦=¦Se requieren currentPassword y newPassword¦currentPassword e newPassword obrigatórios¦currentPassword und newPassword erforderlich¦currentPassword et newPassword requis
+1160¦=¦Se requieren dataset y name¦dataset e name obrigatórios¦dataset und name erforderlich¦dataset et name requis
+1163¦unblocked ✅¦=¦desbloqueada ✅¦entsperrt ✅¦débloquée ✅
+1164¦=¦Se requiere domain¦domain obrigatório¦domain erforderlich¦domain requis
+1165¦domain1.com&#10;domain2.com&#10;1.2.3.4¦dominio1.com&#10;dominio2.com&#10;1.2.3.4¦=¦domain1.com&#10;domain2.com&#10;1.2.3.4¦domaine1.com&#10;domaine2.com&#10;1.2.3.4
+1166¦domains currently blocked¦=¦domínios bloqueados atualmente¦aktuell gesperrte Domains¦domaines actuellement bloqués
+1167¦resolved domains¦=¦domínios resolvidos¦aufgelöste Domains¦domaines résolus
+1168¦=¦ej: LAN de oficina¦ex.: LAN do escritório¦z. B. Büro-LAN¦ex. : LAN du bureau
+1169¦e.g. 192.168.0.1¦=¦ex.: 192.168.0.1¦z. B. 192.168.0.1¦ex. : 192.168.0.1
+1170¦e.g. 192.168.100.2¦=¦ex.: 192.168.100.2¦z. B. 192.168.100.2¦ex. : 192.168.100.2
+1171¦e.g. Customers, Employees, VIP¦=¦ex.: Clientes, Funcionários, VIP¦z. B. Kunden, Mitarbeiter, VIP¦ex. : Clients, Employés, VIP
+1172¦e.g. Guest limit, IP camera...¦=¦ex.: Limite de convidados, Câmera IP...¦z. B. Gäste-Limit, IP-Kamera...¦ex. : Limite invités, Caméra IP...
+1173¦e.g. Customer WiFi Portal¦=¦ex.: Portal Wi-Fi de clientes¦z. B. Kunden-WLAN-Portal¦ex. : Portail Wi-Fi clients
+1174¦e.g. Guest network¦=¦ex.: Rede de convidados¦z. B. Gästenetzwerk¦ex. : Réseau invités
+1175¦e.g. john123¦=¦ex.: joao123¦z. B. hans123¦ex. : jean123
+1176¦e.g. netflix.com · 8.8.8.0/24 · 1.2.3.4¦=¦ex.: netflix.com · 8.8.8.0/24 · 1.2.3.4¦z. B. netflix.com · 8.8.8.0/24 · 1.2.3.4¦ex. : netflix.com · 8.8.8.0/24 · 1.2.3.4
+~1177¦in the body.¦=¦no corpo.¦im Body.¦dans le corps.
+~1178¦in the firewall?¦=¦no firewall?¦in der Firewall?¦dans le pare-feu ?
+1179¦in {0}¦=¦em {0}¦in {0}¦dans {0}
+1181¦is BLOCKED ✅¦=¦está BLOQUEADO ✅¦ist GESPERRT ✅¦est BLOQUÉ ✅
+1182¦=¦Se requieren extPort, intIP e intPort¦extPort, intIP e intPort obrigatórios¦extPort, intIP und intPort erforderlich¦extPort, intIP et intPort requis
+1184¦{0}d ago¦=¦há {0}d¦vor {0} T¦il y a {0} j
+1185¦{0}h ago¦=¦há {0}h¦vor {0} Std.¦il y a {0} h
+1186¦{0}m ago¦=¦há {0}min¦vor {0} Min.¦il y a {0} min
+1187¦=¦Se requiere el nombre de host¦hostname obrigatório¦Hostname erforderlich¦Nom d'hôte requis
+1188¦John's iPhone, Office laptop...¦iPhone de Juan, Laptop oficina...¦iPhone do João, Laptop do escritório...¦Hans' iPhone, Büro-Laptop...¦iPhone de Jean, Portable du bureau...
+1189¦interface required¦=¦interface obrigatória¦Schnittstelle erforderlich¦interface requise
+1190¦interface and target required¦=¦interface e alvo obrigatórios¦Schnittstelle und Ziel erforderlich¦interface et cible requises
+1191¦=¦Se requieren iface, ip y máscara¦iface, ip e máscara obrigatórios¦iface, IP und Netzmaske erforderlich¦iface, IP et masque requis
+1192¦=¦interfaz requerida¦interface obrigatória¦Schnittstelle erforderlich¦interface requise
+1193¦=¦Se requieren ip y máscara¦ip e máscara obrigatórios¦IP und Netzmaske erforderlich¦IP et masque requis
+1194¦=¦ip requerida¦ip obrigatório¦IP erforderlich¦IP requise
+1195¦=¦Se requiere la lista de ips¦lista de ips obrigatória¦IP-Liste erforderlich¦liste d'IP requise
+1196¦john-laptop, iphone-mary...¦juan-laptop, iphone-maria...¦joao-laptop, iphone-maria...¦hans-laptop, iphone-maria...¦jean-portable, iphone-marie...
+1197¦licenseFile required¦=¦licenseFile obrigatório¦licenseFile erforderlich¦licenseFile requis
+1198¦=¦Se requieren mac e ip¦mac e ip obrigatórios¦MAC und IP erforderlich¦mac et ip requis
+1200¦=¦Se requieren nombre y puerto¦nome e porta obrigatórios¦Name und Port erforderlich¦nom et port requis
+1201¦=¦Se requieren nombre y tipo¦nome e tipo obrigatórios¦Name und Typ erforderlich¦nom et type requis
+1202¦=¦Se requiere el nombre¦nome obrigatório¦Name erforderlich¦nom requis
+~1203¦or create one¦=¦ou crie uma¦oder erstellen Sie eine¦ou créez-en une
+~1205¦to enable the DHCP server.¦=¦para habilitar o servidor DHCP.¦um den DHCP-Server zu aktivieren.¦pour activer le serveur DHCP.
+~1206¦to limit bandwidth. If you specify a MAC, the limit persists even if the client changes IP. Rules with a schedule are enabled/disabled automatically.¦=¦para limitar a largura de banda. Se você especificar um MAC, o limite persiste mesmo que o cliente mude de IP. As regras com horário são ativadas/desativadas automaticamente.¦um die Bandbreite zu begrenzen. Wenn Sie eine MAC angeben, bleibt das Limit auch bei einem IP-Wechsel des Clients bestehen. Regeln mit Zeitplan werden automatisch aktiviert/deaktiviert.¦pour limiter la bande passante. Si vous indiquez une MAC, la limite persiste même si le client change d'IP. Les règles avec horaire s'activent/se désactivent automatiquement.
+~1207¦invalid pf.conf:¦=¦pf.conf inválido:¦ungültige pf.conf:¦pf.conf invalide :
+1208¦=¦Se requiere portalId¦portalId obrigatório¦portalId erforderlich¦portalId requis
+1209¦provided by Coltan OS.¦=¦fornecido pelo Coltan OS.¦bereitgestellt von Coltan OS.¦fourni par Coltan OS.
+1210¦records deleted¦=¦registros excluídos¦Einträge gelöscht¦enregistrements supprimés
+~1211¦records deleted)¦=¦registros excluídos)¦Einträge gelöscht)¦enregistrements supprimés)
+1212¦active rules¦=¦regras ativas¦aktive Regeln¦règles actives
+1213¦=¦Se requiere el rol¦função obrigatória¦Rolle erforderlich¦rôle requis
+1214¦normal route¦=¦rota normal¦normale Route¦route normale
+1215¦=¦Se requieren servidores¦servidores obrigatórios¦Server erforderlich¦serveurs requis
+1216¦expired sessions removed¦=¦sessões expiradas removidas¦abgelaufene Sitzungen entfernt¦sessions expirées supprimées
+1217¦unassigned¦=¦não atribuído¦nicht zugewiesen¦non attribué
+1218¦not verified¦=¦não verificado¦nicht geprüft¦non vérifié
+1220¦snapshot required¦=¦snapshot obrigatório¦Snapshot erforderlich¦snapshot requis
+1221¦=¦snapshot requerido¦snapshot obrigatório¦Snapshot erforderlich¦snapshot requis
+1222¦alert only, no blocking.¦=¦apenas alerta, sem bloquear.¦nur Warnung, keine Sperre.¦alerte uniquement, sans blocage.
+1224¦=¦Se requieren subnet, poolStart, poolEnd y gateway¦subnet, poolStart, poolEnd e gateway obrigatórios¦subnet, poolStart, poolEnd und gateway erforderlich¦subnet, poolStart, poolEnd et gateway requis
+1226¦tag and parent required¦=¦tag e parent obrigatórios¦Tag und Parent erforderlich¦tag et parent requis
+1228¦=¦Se requiere la zona horaria¦fuso horário obrigatório¦Zeitzone erforderlich¦fuseau horaire requis
+1229¦all WANs¦=¦todas as WANs¦alle WANs¦tous les WAN
+1230¦=¦Se requiere la url¦url obrigatória¦URL erforderlich¦url requise
+1233¦=¦Se requiere el valor¦valor obrigatório¦Wert erforderlich¦valeur requise
+1234¦via¦=¦=¦über¦=
+1235¦=¦será redirigido a¦será redirecionado para¦wird weitergeleitet an¦sera redirigé vers
+1238¦{0} IP(s) unblocked¦=¦{0} IP(s) desbloqueados¦{0} IP(s) entsperrt¦{0} IP débloquée(s)
+1239¦{0} IPs in total¦=¦{0} IPs no total¦{0} IPs gesamt¦{0} IP au total
+1240¦{0} unique IPs¦=¦{0} IPs únicos¦{0} eindeutige IPs¦{0} IP uniques
+1242¦{0} attacks¦=¦=¦{0} Angriffe¦{0} attaques
+1243¦{0} attacks - {1} - {2}¦=¦=¦{0} Angriffe - {1} - {2}¦{0} attaques - {1} - {2}
+1244¦{0} attacks - {1} IPs¦=¦=¦{0} Angriffe - {1} IPs¦{0} attaques - {1} IP
+1245¦{0} clients¦=¦=¦{0} Clients¦=
+1246¦=¦{0} clientes¦{0} clientes¦{0} Clients¦{0} clients
+1247¦{0} queries¦=¦=¦{0} Abfragen¦{0} requêtes
+1248¦=¦{0} núcleos¦{0} núcleos¦{0} Kerne¦{0} cœurs
+1249¦{0} entries¦=¦{0} entradas¦{0} Einträge¦{0} entrées
+1250¦{0} entries · {1} {2}¦=¦{0} entradas · {1} {2}¦{0} Einträge · {1} {2}¦{0} entrées · {1} {2}
+1251¦{0} event{1} logged{2}¦=¦=¦{0} Ereignis(se) protokolliert¦{0} événement{1} enregistré{2}
+1252¦{0} result{1}¦=¦{0} resultado{1}¦{0} Ergebnis(se)¦{0} résultat{1}
+1255¦=¦{0} — Configuración¦{0} — Configuração¦{0} — Konfiguration¦{0} — Configuration
+1256¦{0} — Details¦=¦{0} — Detalhes¦=¦{0} — Détails
+1261¦Update Coltan OS? The backend will restart automatically. The panel will be unavailable for about 30 seconds.¦=¦Atualizar o Coltan OS? O backend será reiniciado automaticamente. O painel ficará indisponível por cerca de 30 segundos.¦Coltan OS aktualisieren? Das Backend wird automatisch neu gestartet. Das Panel ist etwa 30 Sekunden nicht verfügbar.¦Mettre à jour Coltan OS ? Le backend redémarrera automatiquement. Le panneau sera indisponible pendant environ 30 secondes.
+1262¦Shut down the server? You will need physical access to turn it back on.¦=¦Desligar o servidor? Você precisará de acesso físico para ligá-lo novamente.¦Server herunterfahren? Zum erneuten Einschalten benötigen Sie physischen Zugriff.¦Éteindre le serveur ? Vous aurez besoin d'un accès physique pour le rallumer.
+1263¦Delete the ENTIRE attack history recorded in Reports? This cannot be undone. (It does not affect the real-time Suricata log)¦=¦Apagar TODO o histórico de ataques registrado nos Relatórios? Esta ação não pode ser desfeita. (Não afeta o log do Suricata em tempo real)¦Den GESAMTEN in den Berichten gespeicherten Angriffsverlauf löschen? Das kann nicht rückgängig gemacht werden. (Das Echtzeit-Protokoll von Suricata bleibt unberührt)¦Supprimer TOUT l'historique des attaques enregistré dans les Rapports ? Cette action est irréversible. (Le journal Suricata en temps réel n'est pas affecté)
+1264¦Delete the entire error history recorded on this device?¦=¦Apagar todo o histórico de erros registrado neste equipamento?¦Den gesamten auf diesem Gerät gespeicherten Fehlerverlauf löschen?¦Supprimer tout l'historique des erreurs enregistré sur cet équipement ?
+1265¦Confirm restoring this configuration? The current system configuration will be overwritten.¦=¦Confirma a restauração desta configuração? A configuração atual do sistema será sobrescrita.¦Diese Konfiguration wirklich wiederherstellen? Die aktuelle Systemkonfiguration wird überschrieben.¦Confirmer la restauration de cette configuration ? La configuration actuelle du système sera écrasée.
+1266¦Disable this portal? Clients will be able to browse freely.¦=¦Desativar este portal? Os clientes poderão navegar livremente.¦Dieses Portal deaktivieren? Clients können dann frei surfen.¦Désactiver ce portail ? Les clients pourront naviguer librement.
+1267¦Unblock {0} selected IP(s)?¦=¦Desbloquear {0} IP(s) selecionados?¦{0} ausgewählte IP(s) entsperren?¦Débloquer les {0} IP sélectionnée(s) ?
+~1268¦Disconnect¦=¦Desconectar¦Trennen¦Déconnecter
+1269¦Disconnect ALL active sessions?¦=¦Desconectar TODAS as sessões ativas?¦ALLE aktiven Sitzungen trennen?¦Déconnecter TOUTES les sessions actives ?
+1270¦Delete VLAN {0}? The interface will be destroyed and all its settings removed.¦=¦Excluir a VLAN {0}? A interface será destruída e todas as suas configurações serão removidas.¦VLAN {0} löschen? Die Schnittstelle wird entfernt und alle ihre Einstellungen werden gelöscht.¦Supprimer le VLAN {0} ? L'interface sera détruite et tous ses paramètres supprimés.
+1271¦Delete WAN {0}?¦=¦Excluir a WAN {0}?¦WAN {0} löschen?¦Supprimer le WAN {0} ?
+~1272¦Delete backup¦=¦Excluir o backup¦Backup löschen¦Supprimer la sauvegarde
+1273¦Delete this custom list?¦=¦Excluir esta lista personalizada?¦Diese benutzerdefinierte Liste löschen?¦Supprimer cette liste personnalisée ?
+1274¦Delete this QoS rule?¦=¦Excluir esta regra de QoS?¦Diese QoS-Regel löschen?¦Supprimer cette règle QoS ?
+1275¦Delete this group?¦=¦Excluir este grupo?¦Diese Gruppe löschen?¦Supprimer ce groupe ?
+1276¦Delete this portal?¦=¦Excluir este portal?¦Dieses Portal löschen?¦Supprimer ce portail ?
+1277¦Delete this user?¦=¦Excluir este usuário?¦Diesen Benutzer löschen?¦Supprimer cet utilisateur ?
+1278¦Clear ALL alerts? This deletes the live Suricata log and the saved history (used in this tab and in Reports). It cannot be undone.¦=¦Limpar TODOS os alertas? Isso apaga o log ao vivo do Suricata e o histórico salvo (usado nesta aba e em Relatórios). Não pode ser desfeito.¦ALLE Warnungen löschen? Dadurch werden das Live-Protokoll von Suricata und der gespeicherte Verlauf (in dieser Registerkarte und in den Berichten verwendet) gelöscht. Das kann nicht rückgängig gemacht werden.¦Effacer TOUTES les alertes ? Cela supprime le journal en direct de Suricata et l'historique enregistré (utilisé dans cet onglet et dans les Rapports). Cette action est irréversible.
+1279¦Restart the server? The panel will be unavailable for about 1 minute.¦=¦Reiniciar o servidor? O painel ficará indisponível por cerca de 1 minuto.¦Server neu starten? Das Panel ist etwa 1 Minute nicht verfügbar.¦Redémarrer le serveur ? Le panneau sera indisponible pendant environ 1 minute.
+1280¦Icon (emoji)¦=¦Ícone (emoji)¦Symbol (Emoji)¦Icône (emoji)
+1281¦Last update:¦=¦Última atualização:¦Letzte Aktualisierung:¦Dernière mise à jour :
+1282¦Last check:¦=¦Última verificação:¦Letzte Prüfung:¦Dernière vérification :
+1283¦Last commit¦=¦Último commit¦Letzter Commit¦Dernier commit
+~1285¦— All client traffic goes through Coltan OS. Use¦— Todo el tráfico de los clientes pasa por Coltan OS. Usá¦— Todo o tráfego dos clientes passa pelo Coltan OS. Use¦— Der gesamte Client-Datenverkehr läuft über Coltan OS. Verwenden Sie¦— Tout le trafic des clients passe par Coltan OS. Utilisez
+1286¦=¦— Todo el tráfico por la VPN (túnel completo)¦— Todo o tráfego pela VPN (túnel completo)¦— Gesamter Datenverkehr über das VPN (Full Tunnel)¦— Tout le trafic par le VPN (tunnel complet)
+1287¦— Entries¦— Entradas¦— Entradas¦— Einträge¦— Entrées
+1288¦— Inactive (monitoring only)¦— Inactivo (solo monitoreo)¦— Inativo (apenas monitoramento)¦— Inaktiv (nur Überwachung)¦— Inactif (surveillance uniquement)
+1289¦=¦— Solo redes LAN (túnel dividido)¦— Somente redes LAN (túnel dividido)¦— Nur LAN-Netzwerke (Split Tunnel)¦— Uniquement les réseaux LAN (tunnel fractionné)
+1290¦=¦— Solo el tráfico de la LAN pasa por la VPN. Usá tus redes LAN separadas por comas.¦— Somente o tráfego da LAN passa pela VPN. Use suas redes LAN separadas por vírgulas.¦— Nur LAN-Datenverkehr läuft über das VPN. Geben Sie Ihre LAN-Netzwerke durch Kommas getrennt an.¦— Seul le trafic du LAN passe par le VPN. Indiquez vos réseaux LAN séparés par des virgules.
+1291¦=¦— Solo red WAN¦— Somente rede WAN¦— Nur WAN-Netzwerk¦— Uniquement le réseau WAN
+1292¦— source¦— origen¦— origem¦— Quelle¦— source
+1293¦↑ Sent (TX)¦=¦=¦↑ Gesendet (TX)¦↑ Envoyé (TX)
+1294¦↑ Upload¦=¦=¦=¦↑ Envoi
+1295¦↑ Upload (TX)¦=¦=¦=¦↑ Envoi (TX)
+1298¦=¦↑ Subida¦=¦=¦↑ Envoi
+1300¦↓ Download¦=¦=¦=¦↓ Téléchargement
+1301¦↓ Download (RX)¦=¦=¦=¦↓ Téléchargement (RX)
+1303¦=¦↓ Bajada¦=¦=¦↓ Téléchargement
+1305¦↓ Received (RX)¦=¦↓ Recebido (RX)¦↓ Empfangen (RX)¦↓ Reçu (RX)
+1307¦∞ (unlimited)¦=¦∞ (sem limite)¦∞ (unbegrenzt)¦∞ (illimité)
+1308¦● Active¦=¦● Ativo¦● Aktiv¦● Actif
+1309¦● Stopped¦=¦● Parado¦● Gestoppt¦● Arrêté
+1312¦⚠️ High¦=¦⚠️ Alto¦⚠️ Hoch¦⚠️ Élevé
+1313¦✓ Active¦=¦✓ Ativo¦✓ Aktiv¦✓ Actif
+1315¦✔ Responds¦=¦=¦✔ Antwortet¦✔ Répond
+1316¦✖ No response¦=¦✖ Sem resposta¦✖ Keine Antwort¦✖ Aucune réponse
+1317¦✗ Failed¦=¦✗ Falha¦✗ Fehler¦✗ Échec
+1318¦=¦🌐 Ataques web¦🌐 Ataques web¦🌐 Webangriffe¦🌐 Attaques web
+1319¦=¦🐴 Troyanos¦=¦🐴 Trojaner¦🐴 Chevaux de Troie
+1322¦=¦📋 Violaciones de políticas¦📋 Violações de políticas¦📋 Richtlinienverstöße¦📋 Violations de politique
+1323¦🔍 Network Scans¦=¦🔍 Varreduras de rede¦🔍 Netzwerk-Scans¦🔍 Analyses réseau
+1324¦=¦🔍 Escaneo de puertos¦🔍 Varredura de portas¦🔍 Portscans¦🔍 Analyse de ports
