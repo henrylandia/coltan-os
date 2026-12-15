@@ -1,21 +1,138 @@
-# Coltan OS
+<div align="center">
 
-A FreeBSD-based infrastructure platform for home and small/medium business environments.
-Integrates firewall, file server, and backup system in a single web interface.
+<img src="docs/banner.svg" alt="Coltan OS - network security operating system" width="100%">
 
-## Modules
-- Networking & Firewall (PF, OpenVPN, WireGuard, DNS, DHCP)
-- File Server (ZFS, Samba, NFS, iSCSI)
-- Backup (Sanoid, Restic, remote destinations)
-- Control Panel (dashboard, alerts, web console)
+<br>
 
-## Stack
-- OS: FreeBSD 14.4
-- Backend: Node.js + Fastify
-- Frontend: HTML + Bootstrap
-- Firewall: PF
-- Storage: ZFS + Samba + NFS
-- Backup: Sanoid + Restic
+![FreeBSD](https://img.shields.io/badge/FreeBSD-14.4-AB2B28?style=for-the-badge&logo=freebsd&logoColor=white)
+![PF](https://img.shields.io/badge/FIREWALL-PF-0ea5e9?style=for-the-badge)
+![Suricata](https://img.shields.io/badge/IDS%2FIPS-SURICATA-f97316?style=for-the-badge)
+![WireGuard](https://img.shields.io/badge/VPN-WIREGUARD-88171a?style=for-the-badge&logo=wireguard&logoColor=white)
+![2FA](https://img.shields.io/badge/2FA-TOTP-8b5cf6?style=for-the-badge)
+![i18n](https://img.shields.io/badge/LANG-EN%20%7C%20ES%20%7C%20PT%20%7C%20DE%20%7C%20FR-22c55e?style=for-the-badge)
 
-## Status
-🚧 In active development — Phase 0
+### **[⬇  DOWNLOAD  →  coltanos.com](https://coltanos.com)**
+
+</div>
+
+---
+
+```text
+$ whoami
+coltanos — a hardened network gateway you can install from a USB stick.
+
+$ cat /etc/motto
+Your perimeter should be strong by default and boring to operate.
+```
+
+**Coltan OS** turns a small PC with two network cards into a complete security gateway. It is built on **FreeBSD** and wraps battle-tested tools — **PF, Suricata, Unbound, Kea, WireGuard, OpenVPN** — in a fast web panel, so you get enterprise-grade controls without hand-editing configs at 3 a.m.
+
+> Free to use, personally or commercially, on as many machines as you like. See [License](#-license).
+
+<br>
+
+## 🗺️ Architecture
+
+<div align="center">
+<img src="docs/architecture.svg" alt="Coltan OS architecture: WAN links and remote users on the untrusted side, Coltan OS in the middle, LAN, VLANs and guest Wi-Fi on the trusted side" width="100%">
+</div>
+
+<br>
+
+## 🧅 Defense in depth
+
+Every packet and every login goes through several independent layers:
+
+```text
+  INTERNET ──►  [ 1 PERIMETER ]   PF stateful firewall · packet scrubbing · NAT · blocked-IP tables
+                [ 2 DETECTION ]   Suricata IDS/IPS · attack categories · automatic IP blocking
+                [ 3 DNS LAYER ]   Unbound resolver · threat/ads blocklists · per-group policy · whitelist
+                [ 4 ACCESS    ]   WireGuard / OpenVPN · captive portal · VLAN segmentation
+                [ 5 CONTROL   ]   2FA (TOTP) · login rate-limiting · forced first-login password change
+                [ 6 RESILIENCE]   Multi-WAN failover · default-route self-healing · one-click backup
+  LAN      ◄──
+```
+
+## ⚙️ Feature matrix
+
+<table>
+<tr><td width="170"><b>🔥 Firewall</b></td><td>PF rule editor, port forwarding, blocked-IP lists, live state table. Rules are validated with <code>pfctl -n</code> before loading, so a bad rule never replaces a working ruleset.</td></tr>
+<tr><td><b>🕵️ Intrusion detection</b></td><td>Suricata IDS/IPS with auto-block, attack timeline, category breakdown (malware, botnets, exploits, scans, DoS…) and top attackers.</td></tr>
+<tr><td><b>🌐 Multi-WAN</b></td><td>Failover and load balancing across several links, VLAN-based WANs, <b>fixed sites per WAN</b> (force chosen domains out through a chosen link), 10 s health checks and automatic default-route repair.</td></tr>
+<tr><td><b>🔐 VPN</b></td><td>WireGuard and OpenVPN servers with client management, split/full tunnel and downloadable client configs.</td></tr>
+<tr><td><b>🚫 DNS &amp; site blocking</b></td><td>Curated blocklists, custom lists, groups, whitelist and per-domain/IP blocking.</td></tr>
+<tr><td><b>📡 DHCP · DNS · VLAN</b></td><td>Kea DHCP with subnets, pools and static reservations; Unbound; 802.1Q VLANs.</td></tr>
+<tr><td><b>🚦 QoS · Captive portal</b></td><td>Per-IP/MAC bandwidth limits with schedules; hotspot portals with users, groups and sessions.</td></tr>
+<tr><td><b>📊 Reports · Alerts</b></td><td>Attack and traffic reports exportable to PDF; email (SMTP) and webhook notifications.</td></tr>
+<tr><td><b>🖥️ Consoles</b></td><td>Web terminal in the panel, plus a <b>text menu on the physical console</b>: reset passwords, set interface IPs, ping, factory reset.</td></tr>
+<tr><td><b>🔄 Ops</b></td><td>One-click system update, automatic NTP, log rotation, configuration backup/restore.</td></tr>
+</table>
+
+## 🔒 Hardening checklist
+
+- [x] **Two-factor authentication** (TOTP — Google Authenticator, Authy, Microsoft Authenticator…) with one-time recovery codes
+- [x] **Login rate-limiting** — repeated failures lock the source for 5 minutes
+- [x] **Forced password change** on first login; passwords stored as **bcrypt** hashes
+- [x] **Root SSH disabled by default**, one switch in Settings to enable it
+- [x] **Firewall changes are validated** before they replace the running ruleset
+- [x] **Automatic NTP** so TLS, updates and logs stay trustworthy
+- [x] **No account, no cloud dependency** — everything runs on your box; the optional error report can be switched off in Settings → Diagnostics
+
+## 🌍 Multi-language
+
+The installer asks for your language first and the panel starts in it. Change it anytime in **Settings → System**.
+
+`🇬🇧 English` · `🇪🇸 Español` · `🇧🇷 Português (Brasil)` · `🇩🇪 Deutsch` · `🇫🇷 Français`
+
+## 🚀 Quickstart
+
+```bash
+# 1. grab the installer image          →  https://coltanos.com
+# 2. write it to a USB stick (dd, Rufus, balenaEtcher…)
+# 3. boot the target PC from the stick and follow the wizard:
+#       language → disk → network cards → WAN → LAN
+# 4. open the panel
+firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new password)
+```
+
+**Requirements:** 64-bit PC · **2+ network cards** (WAN + LAN) · disk of **16 GB or more** (erased during install).
+
+## 📰 Changelog
+
+| Version | Highlights |
+|---|---|
+| **v1.0037** | New README, architecture and banner artwork |
+| **v1.0036** | Legacy licensing code removed; leaner, cleaner codebase |
+| **v1.0035** | Automatic pm2 log rotation |
+| **v1.0034** | Login brute-force protection |
+| **v1.0030–33** | 🌍 Full multi-language support · 🔑 Optional 2FA (TOTP) · multi-language installer & console menu |
+| **earlier Dec 2026** | ⚡ Faster Multi-WAN failover with default-route self-healing · 📌 Fixed sites per WAN · 🖥️ Physical console menu · 🕐 Automatic NTP · 📦 Installer image down to ~1.5 GB |
+
+## 🧩 Stack
+
+`FreeBSD 14.4` · `PF` · `Suricata` · `Kea DHCP` · `Unbound` · `WireGuard` · `OpenVPN` · `ZFS` · `Node.js + Fastify` · `SQLite` · `Bootstrap`
+
+## 📜 License
+
+Coltan OS is **free to download, install and use** — personally or commercially, on any number of machines. The source is public so you can read and audit it. Modification and redistribution require the author's written permission. See [LICENSE](LICENSE).
+
+---
+
+<details>
+<summary><b>🇪🇸 Resumen en español</b></summary>
+
+<br>
+
+**Coltan OS** convierte una PC chica con dos placas de red en un gateway de seguridad completo, basado en **FreeBSD** y administrado desde un panel web moderno.
+
+**Defensa en profundidad:** firewall PF con inspección de estado, detección y bloqueo de intrusos con Suricata, filtrado DNS con listas de amenazas, VPN (WireGuard/OpenVPN), portal cautivo, VLANs, y control de acceso con autenticación en dos pasos y límite de intentos de login.
+
+**Resiliencia:** Multi-WAN con failover, balanceo y *sitios fijos por WAN*, reparación automática de la ruta por defecto, backups con un clic.
+
+**Operación:** menú de consola física, consola web, actualización desde el panel, reportes en PDF, alertas por email y webhook.
+
+**Idiomas:** inglés, español, portugués, alemán y francés.
+
+**Descarga e instalación:** [coltanos.com](https://coltanos.com). Gratis para uso personal o comercial, en la cantidad de equipos que quieras.
+
+</details>
