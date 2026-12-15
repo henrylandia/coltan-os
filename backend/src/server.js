@@ -166,6 +166,7 @@ const start = async () => {
     try { require('./services/suricata.service').syncConfig() } catch (e) {}
     try { require('./services/console-menu.service').ensure() } catch (e) {}
     setTimeout(() => { try { require('./services/clock.service').ensureNtp() } catch (e) {} }, 30000)
+    try { require('./services/logrotate.service').start() } catch (e) {}
 
 
     // MultiWAN monitor (FREE + PREMIUM)
