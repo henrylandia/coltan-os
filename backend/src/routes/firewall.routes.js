@@ -7,6 +7,19 @@ const {
   getPortForwards, addPortForward, deletePortForward,
   generateAndReload
 } = require('../services/firewall.service')
+const rb = require('../services/rollback.service')
+
+// Aplica un cambio de firewall con red de seguridad: si despues del cambio el panel deja de ser alcanzable
+// desde el equipo del administrador, se restaura la configuracion anterior (ver rollback.service.js)
+async function guarded(req, kind, fn) {
+  if (!rb.getSettings().enabled) return fn()
+  const { created } = rb.arm(req, kind)
+  let res
+  try { res = await fn() } catch (e) { if (created) rb.discard(); throw e }
+  if (res && res.success === false && created) rb.discard()
+  else rb.applied()
+  return res
+}
 
 async function firewallRoutes(fastify, options) {
 
@@ -31,7 +44,7 @@ async function firewallRoutes(fastify, options) {
   fastify.post('/api/firewall/config', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const { config } = req.body
     if (!config) return reply.code(400).send({ error: 'config required' })
-    return await saveConfig(config)
+    return await guarded(req, 'config', () => saveConfig(config))
   })
 
   fastify.get('/api/firewall/rules/active', { onRequest: [fastify.authenticate] }, async (req, reply) => {
@@ -40,7 +53,7 @@ async function firewallRoutes(fastify, options) {
 
   // Reload
   fastify.post('/api/firewall/reload', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await generateAndReload()
+    return await guarded(req, 'rules', () => generateAndReload())
   })
 
   // Custom rules
@@ -49,23 +62,23 @@ async function firewallRoutes(fastify, options) {
   })
 
   fastify.post('/api/firewall/rules', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await addRule(req.body)
+    return await guarded(req, 'rules', () => addRule(req.body))
   })
 
   fastify.put('/api/firewall/rules/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await updateRule(req.params.id, req.body)
+    return await guarded(req, 'rules', () => updateRule(req.params.id, req.body))
   })
 
   fastify.post('/api/firewall/rules/reorder', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await reorderRules(req.body.ids)
+    return await guarded(req, 'rules', () => reorderRules(req.body.ids))
   })
 
   fastify.delete('/api/firewall/rules/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await deleteRule(req.params.id)
+    return await guarded(req, 'rules', () => deleteRule(req.params.id))
   })
 
   fastify.post('/api/firewall/rules/:id/toggle', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await toggleRule(req.params.id)
+    return await guarded(req, 'rules', () => toggleRule(req.params.id))
   })
 
   // Blocked IPs
@@ -76,17 +89,17 @@ async function firewallRoutes(fastify, options) {
   fastify.post('/api/firewall/blocked-ips', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const { ip, description } = req.body
     if (!ip) return reply.code(400).send({ error: 'ip required' })
-    return await blockIP(ip, description)
+    return await guarded(req, 'rules', () => blockIP(ip, description))
   })
 
   fastify.delete('/api/firewall/blocked-ips/:ip', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await unblockIP(req.params.ip)
+    return await guarded(req, 'rules', () => unblockIP(req.params.ip))
   })
 
   fastify.post('/api/firewall/blocked-ips/bulk-delete', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const { ips } = req.body
     if (!ips || !Array.isArray(ips) || ips.length === 0) return reply.code(400).send({ error: 'ips array required' })
-    return await unblockMultiple(ips)
+    return await guarded(req, 'rules', () => unblockMultiple(ips))
   })
 
   fastify.get('/api/firewall/blocked-ips/:ip/geo', { onRequest: [fastify.authenticate] }, async (req, reply) => {
@@ -101,17 +114,30 @@ async function firewallRoutes(fastify, options) {
   fastify.post('/api/firewall/port-forwards', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const { protocol, extPort, intIP, intPort, description, wan } = req.body
     if (!extPort || !intIP || !intPort) return reply.code(400).send({ error: 'extPort, intIP and intPort required' })
-    return await addPortForward({ protocol, extPort, intIP, intPort, description, wan })
+    return await guarded(req, 'rules', () => addPortForward({ protocol, extPort, intIP, intPort, description, wan }))
   })
 
   fastify.put('/api/firewall/port-forwards/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const { protocol, extPort, intIP, intPort, description, wan } = req.body
-    await deletePortForward(req.params.id)
-    return await addPortForward({ protocol, extPort, intIP, intPort, description, wan })
+    return await guarded(req, 'rules', async () => {
+      await deletePortForward(req.params.id)
+      return await addPortForward({ protocol, extPort, intIP, intPort, description, wan })
+    })
   })
 
   fastify.delete('/api/firewall/port-forwards/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await deletePortForward(req.params.id)
+    return await guarded(req, 'rules', () => deletePortForward(req.params.id))
+  })
+
+  // ── Rollback automatico ──
+  const auth = { onRequest: [fastify.authenticate] }
+  fastify.get('/api/firewall/rollback', auth, async (req, reply) => rb.heartbeat(req, reply))
+  fastify.post('/api/firewall/rollback/confirm', auth, async () => rb.confirm('manual'))
+  fastify.post('/api/firewall/rollback/revert', auth, async () => rb.rollbackNow('manual'))
+  fastify.get('/api/firewall/rollback/settings', auth, async () => rb.getSettings())
+  fastify.post('/api/firewall/rollback/settings', auth, async (req, reply) => {
+    try { return { success: true, ...rb.setSettings(req.body && req.body.enabled, req.body && req.body.seconds) } }
+    catch (e) { return reply.code(400).send({ error: e.message }) }
   })
 
 }

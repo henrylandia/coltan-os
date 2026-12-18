@@ -4,6 +4,7 @@ const httpsSvc = require('./services/https.service')
 const httpsOpts = httpsSvc.loadOptions()
 httpsSvc.setActive(!!httpsOpts)
 const fastify = require('fastify')(httpsOpts ? { logger: true, https: httpsOpts } : { logger: true })
+require('./services/rollback.service').trackSockets(fastify.server)
 const path = require('path')
 const fs = require('fs')
 const config = require('./config')
@@ -128,6 +129,9 @@ const start = async () => {
     await initDefaultAdmin()
     await fastify.listen({ port: config.PORT, host: config.HOST })
     console.log(`Coltan OS running on port ${config.PORT} (${httpsOpts ? 'HTTPS' : 'HTTP'})`)
+
+    // Si el panel se reinicio con un cambio de firewall sin confirmar, se restaura la configuracion anterior
+    try { await require('./services/rollback.service').init() } catch(e) { console.error('[Rollback] init:', e.message) }
 
     // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
     try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}

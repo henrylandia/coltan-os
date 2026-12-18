@@ -260,6 +260,34 @@
           </button>
         </div>
 
+        <div class="settings-card" id="rb-card">
+          <h6><i class="bi bi-arrow-counterclockwise me-2"></i>Automatic firewall rollback</h6>
+          <p style="color:var(--text-muted);font-size:0.85rem">After a firewall change, the panel checks that you can still reach it. If you cannot, the previous configuration is restored by itself.</p>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="rb-enabled">
+            <label class="form-check-label" for="rb-enabled">Enable automatic rollback</label>
+          </div>
+          <div class="mb-3" style="max-width:260px">
+            <label class="form-label">Seconds to wait (30 - 300)</label>
+            <input type="number" class="form-control" id="rb-seconds" min="30" max="300" value="60">
+          </div>
+          <button class="btn btn-accent" onclick="rbSave()"><i class="bi bi-floppy me-2"></i>Save</button>
+        </div>
+        <script>
+          async function rbLoad() {
+            try { var d = await (await fetch('/api/firewall/rollback/settings', h)).json()
+              document.getElementById('rb-enabled').checked = !!d.enabled; document.getElementById('rb-seconds').value = d.seconds } catch (e) {}
+          }
+          async function rbSave() {
+            try {
+              var r = await fetch('/api/firewall/rollback/settings', { method: 'POST', ...h, body: JSON.stringify({ enabled: document.getElementById('rb-enabled').checked, seconds: document.getElementById('rb-seconds').value }) })
+              var d = await r.json(); if (!r.ok) throw new Error(d.error || 'Error')
+              showAlert('Saved')
+            } catch (e) { showAlert(e.message, true) }
+          }
+          window.addEventListener('load', rbLoad)
+        </script>
+
         <div class="settings-card" id="tfa-card">
           <h6><i class="bi bi-phone me-2"></i>Two-factor authentication (2FA)</h6>
           <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">Protect the panel login with a code from Google Authenticator, Authy or Microsoft Authenticator.</div>

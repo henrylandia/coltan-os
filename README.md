@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0039** | Automatic firewall rollback: if a change cuts your access, the previous configuration is restored by itself |
 | **v1.0038** | HTTPS for the panel: self-signed certificate generator or upload your own `.pem` + `.key`; automatic fallback to HTTP; console option to revert |
 | **v1.0037** | New README, architecture and banner artwork |
 | **v1.0036** | Legacy licensing code removed; leaner, cleaner codebase |

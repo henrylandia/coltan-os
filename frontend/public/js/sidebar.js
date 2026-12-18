@@ -95,3 +95,55 @@ function startClock() {
   setInterval(update, 1000)
   update()
 }
+
+// ── Rollback automatico del firewall: aviso con cuenta regresiva ─────────────
+// Despues de un cambio de firewall, esta consulta (por una conexion nueva) le demuestra al servidor que el
+// administrador sigue teniendo acceso y el cambio se confirma solo. Si no llega, el servidor restaura lo anterior.
+;(function () {
+  if (!localStorage.getItem('coltan_token')) return
+  var box = null, left = 0, waiting = false, tick = null
+  function el(t, st, txt) { var e = document.createElement(t); if (st) e.style.cssText = st; if (txt != null) e.textContent = txt; return e }
+  function btn(txt, bg, fn) { var b = el('button', 'margin-left:10px;border:0;border-radius:6px;padding:4px 12px;font-size:0.8rem;color:#fff;background:' + bg, txt); b.onclick = fn; return b }
+  function api(path, method) {
+    return fetch('/api/firewall/rollback' + path, { method: method || 'GET', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('coltan_token'), 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined })
+  }
+  function hide() { if (box) { box.remove(); box = null } if (tick) { clearInterval(tick); tick = null } }
+  function show(color) {
+    hide()
+    box = el('div', 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#1a1d2e;border:1px solid ' + color + ';border-radius:10px;padding:12px 18px;color:#e2e8f0;font-size:0.9rem;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw')
+    document.body.appendChild(box)
+    return box
+  }
+  function note(msg, color, secs) { var b = show(color); b.appendChild(el('span', '', msg)); if (secs) setTimeout(function () { if (box === b) hide() }, secs * 1000); else b.appendChild(btn('OK', '#475569', hide)) }
+  function countdown() {
+    var b = show('#f59e0b'), n = el('b', '', String(left))
+    b.appendChild(el('span', '', 'Firewall change applied. Checking that you still have access. Automatic rollback in'))
+    b.appendChild(document.createTextNode(' ')); b.appendChild(n); b.appendChild(document.createTextNode(' ')); b.appendChild(el('span', '', 's'))
+    b.appendChild(btn('Keep change', '#16a34a', function () { api('/confirm', 'POST').then(poll) }))
+    b.appendChild(btn('Revert now', '#dc2626', function () { api('/revert', 'POST').then(poll) }))
+    tick = setInterval(function () { left = Math.max(0, left - 1); n.textContent = String(left) }, 1000)
+  }
+  function poll() {
+    api('').then(function (r) { return r.json() }).then(function (d) {
+      var seen = parseInt(localStorage.getItem('coltan_rb_seen') || '0', 10)
+      if (d.pending) {
+        waiting = true
+        if (!box || !tick) { left = d.secondsLeft; countdown() } else left = d.secondsLeft
+      } else {
+        if (box && waiting) hide()
+        if (d.lastEvent && d.lastEvent.at > seen) {
+          if (d.lastEvent.type === 'rolled_back') {
+            localStorage.setItem('coltan_rb_seen', String(d.lastEvent.at))
+            note(d.lastEvent.reason === 'manual' ? 'The previous firewall configuration was restored.' : 'The last firewall change cut your access and was reverted automatically.', '#dc2626')
+          } else if (waiting) {
+            localStorage.setItem('coltan_rb_seen', String(d.lastEvent.at))
+            note('Change confirmed. You still have access.', '#16a34a', 4)
+          }
+        }
+        waiting = false
+      }
+      setTimeout(poll, d.pending ? 3000 : 6000)
+    }).catch(function () { setTimeout(poll, 3000) })
+  }
+  window.addEventListener('load', function () { setTimeout(poll, 800) })
+})()
