@@ -88,6 +88,7 @@ fastify.register(require('./routes/config-backup.routes'))
 fastify.register(require('./routes/ssh-access.routes'))
 fastify.register(require('./routes/language.routes'))
 fastify.register(require('./routes/https.routes'))
+fastify.register(require('./routes/alerts.routes'))
   fastify.register(require('./routes/console.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
@@ -133,6 +134,9 @@ const start = async () => {
     // Si el panel se reinicio con un cambio de firewall sin confirmar, se restaura la configuracion anterior
     try { await require('./services/rollback.service').init() } catch(e) { console.error('[Rollback] init:', e.message) }
 
+    // Centro de alertas (campanita + Telegram/mail/webhook)
+    try { require('./services/alerts.service').start() } catch(e) { console.error('[Alerts] start:', e.message) }
+
     // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
     try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}
 
@@ -176,8 +180,20 @@ const start = async () => {
 
 
     // MultiWAN monitor
-    const { startMonitor } = require('./services/multiwan.service')
-    startMonitor()
+    const mwan = require('./services/multiwan.service')
+    mwan.setAlertCallback(evt => {
+      try {
+        const alerts = require('./services/alerts.service')
+        if (evt.type === 'wan_up') return alerts.emit('wan_up', { iface: evt.iface }, { key: 'wan_up:' + evt.iface })
+        if (evt.type === 'wan_down') setTimeout(() => {
+          try {
+            const up = (mwan.getConfig().wans || []).filter(w => w.enabled !== false && w.status === 'up').length
+            alerts.emit(up === 0 ? 'wan_down_all' : 'wan_down', { iface: evt.iface }, { key: 'wan_down:' + evt.iface })
+          } catch(e) {}
+        }, 2500)
+      } catch(e) {}
+    })
+    mwan.startMonitor()
 
     // DNS Blocker: scheduler de actualizacion automatica cada 24hs
     const { startAutoUpdateScheduler } = require('./services/security.service')

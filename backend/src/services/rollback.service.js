@@ -101,6 +101,7 @@ async function rollbackNow(reason) {
     console.log('[Rollback] Firewall restaurado (' + reason + ')')
   } catch (e) { console.error('[Rollback] error restaurando:', e.message) }
   lastEvent = { type: 'rolled_back', at: Date.now(), reason }
+  if (reason !== 'manual') { try { require('./alerts.service').emit('rollback_auto', {}, { key: 'rb:' + Date.now() }) } catch (e) {} }
   return { success: true }
 }
 

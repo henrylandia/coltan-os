@@ -13,20 +13,22 @@ async function authRoutes(fastify, options) {
       return reply.code(400).send({ error: 'Username and password required' })
     }
     const pwKey = 'pw:' + request.ip + ':' + username
-    if (totp.tooMany(pwKey, 10)) return reply.code(429).send({ error: 'Too many attempts, try again in 5 minutes' })
+    const alerts = require('../services/alerts.service')
+    if (totp.tooMany(pwKey, 10)) { alerts.emit('login_locked', { user: username, ip: request.ip }); return reply.code(429).send({ error: 'Too many attempts, try again in 5 minutes' }) }
     const user = await findUser(username)
-    if (!user) { totp.fail(pwKey); return reply.code(401).send({ error: 'Invalid credentials' }) }
+    if (!user) { totp.fail(pwKey); alerts.emit('login_failed', { user: username, ip: request.ip }); return reply.code(401).send({ error: 'Invalid credentials' }) }
     const valid = await validatePassword(password, user.password)
-    if (!valid) { totp.fail(pwKey); return reply.code(401).send({ error: 'Invalid credentials' }) }
+    if (!valid) { totp.fail(pwKey); alerts.emit('login_failed', { user: username, ip: request.ip }); return reply.code(401).send({ error: 'Invalid credentials' }) }
     totp.ok(pwKey)
     if (user.totp && user.totp.enabled) {
       if (!code) return reply.send({ needTotp: true })
       const key = 'login:' + user.username
-      if (totp.tooMany(key)) return reply.code(429).send({ error: 'Too many attempts, try again in 5 minutes' })
+      if (totp.tooMany(key)) { alerts.emit('login_locked', { user: username, ip: request.ip }); return reply.code(429).send({ error: 'Too many attempts, try again in 5 minutes' }) }
       if (totp.verify(user.totp.secret, code)) totp.ok(key)
       else if (totp.useRecovery(user, code)) { totp.saveUser(user); totp.ok(key) }
-      else { totp.fail(key); return reply.code(401).send({ error: 'Invalid verification code' }) }
+      else { totp.fail(key); alerts.emit('login_failed', { user: username, ip: request.ip }); return reply.code(401).send({ error: 'Invalid verification code' }) }
     }
+    alerts.emit('login_ok', { user: user.username, ip: request.ip })
     const token = fastify.jwt.sign({
       id: user.id,
       username: user.username,

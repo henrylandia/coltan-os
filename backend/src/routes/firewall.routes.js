@@ -17,7 +17,10 @@ async function guarded(req, kind, fn) {
   let res
   try { res = await fn() } catch (e) { if (created) rb.discard(); throw e }
   if (res && res.success === false && created) rb.discard()
-  else rb.applied()
+  else {
+    rb.applied()
+    try { require('../services/alerts.service').emit('firewall_changed', { user: req.user && req.user.username, ip: req.ip }, { key: 'fw:' + Date.now() }) } catch (e) {}
+  }
   return res
 }
 

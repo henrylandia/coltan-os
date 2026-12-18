@@ -71,6 +71,7 @@ function loadTopbar(title) {
     <div class="topbar">
       <div class="topbar-title">${title}</div>
       <div class="topbar-info">
+        <span id="alert-bell" title="Alerts" style="position:relative;cursor:pointer;margin-right:18px" onclick="toggleAlerts(event)"><i class="bi bi-bell" style="font-size:1.15rem"></i><span id="alert-badge" style="display:none;position:absolute;top:-7px;right:-9px;background:#dc2626;color:#fff;border-radius:10px;font-size:0.62rem;padding:1px 5px;min-width:16px;text-align:center"></span></span>
         <span class="status-dot online"></span>
         <span id="username">${user.username || 'admin'}</span>
         <span class="ms-3" id="clock"></span>
@@ -146,4 +147,70 @@ function startClock() {
     }).catch(function () { setTimeout(poll, 3000) })
   }
   window.addEventListener('load', function () { setTimeout(poll, 800) })
+})()
+
+// ── Centro de alertas: campanita + globo flotante ────────────────────────────
+;(function () {
+  if (!localStorage.getItem('coltan_token')) return
+  var data = { unread: 0, items: [] }, pop = null, prevUnread = null
+  var SEV = { info: ['bi-info-circle', '#60a5fa'], warning: ['bi-exclamation-triangle', '#f59e0b'], critical: ['bi-shield-exclamation', '#ef4444'] }
+  var st = document.createElement('style')
+  st.textContent = '@keyframes coltanShake{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}.bell-shake i{animation:coltanShake .7s ease 4;transform-origin:50% 0}'
+  document.head.appendChild(st)
+  function el(t, css, txt) { var e = document.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e }
+  function api(path, method, body) {
+    return fetch('/api/alerts' + path, { method: method || 'GET', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('coltan_token'), 'Content-Type': 'application/json' }, body: method === 'POST' ? JSON.stringify(body || {}) : undefined }).then(function (r) { return r.json() })
+  }
+  function fmt(ts) { try { var d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString() : d.toLocaleString() } catch (e) { return '' } }
+  function badge() {
+    var b = document.getElementById('alert-badge'); if (!b) return
+    b.style.display = data.unread ? 'block' : 'none'; b.textContent = data.unread > 99 ? '99+' : String(data.unread)
+  }
+  function btn(txt, fn) { var b = el('button', 'background:none;border:0;color:#60a5fa;font-size:0.78rem;cursor:pointer;padding:0 0 0 12px', txt); b.onclick = fn; return b }
+  function render() {
+    if (!pop) return
+    pop.textContent = ''
+    var head = el('div', 'display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #2d3148')
+    head.appendChild(el('b', 'flex:1', 'Alerts'))
+    head.appendChild(btn('Mark all as read', function () { api('/read', 'POST', { ids: 'all' }).then(refresh) }))
+    head.appendChild(btn('Clear all', function () { api('/clear', 'POST').then(refresh) }))
+    pop.appendChild(head)
+    var body = el('div', 'overflow-y:auto;max-height:60vh')
+    if (!data.items.length) body.appendChild(el('div', 'padding:28px;text-align:center;color:#64748b;font-size:0.9rem', 'No alerts'))
+    data.items.forEach(function (a) {
+      var s = SEV[a.sev] || SEV.info
+      var row = el('div', 'display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid #23263a;' + (a.read ? 'opacity:.6' : 'background:rgba(96,165,250,.06);border-left:3px solid ' + s[1]))
+      var ic = el('i', 'color:' + s[1] + ';font-size:1.1rem;margin-top:2px'); ic.className = 'bi ' + s[0]
+      var tx = el('div', 'flex:1;min-width:0')
+      var t = el('div', 'font-weight:600;font-size:0.85rem', a.title); if (a.count > 1) t.appendChild(el('span', 'color:#94a3b8;font-weight:400', '  ×' + a.count))
+      tx.appendChild(t); tx.appendChild(el('div', 'font-size:0.8rem;color:#cbd5e1;word-break:break-word', a.text)); tx.appendChild(el('div', 'font-size:0.7rem;color:#64748b;margin-top:2px', fmt(a.ts)))
+      row.appendChild(ic); row.appendChild(tx); body.appendChild(row)
+    })
+    pop.appendChild(body)
+    var foot = el('div', 'padding:8px 14px;border-top:1px solid #2d3148;text-align:right')
+    var cfg = el('a', 'color:#60a5fa;font-size:0.78rem;text-decoration:none', 'Notification settings'); cfg.href = '/pages/settings.html#notifications'
+    foot.appendChild(cfg); pop.appendChild(foot)
+  }
+  function refresh() {
+    return api('?limit=30').then(function (d) {
+      if (!d || !d.items) return
+      var grew = prevUnread !== null && d.unread > prevUnread && d.items.some(function (a) { return !a.read && a.sev === 'critical' })
+      prevUnread = d.unread; data = d; badge(); render()
+      var bell = document.getElementById('alert-bell'); if (bell && grew) { bell.classList.add('bell-shake'); setTimeout(function () { bell.classList.remove('bell-shake') }, 3200) }
+    }).catch(function () {})
+  }
+  function closePop() {
+    if (!pop) return
+    pop.remove(); pop = null
+    if (data.unread) api('/read', 'POST', { ids: 'all' }).then(refresh)   // al cerrar, lo visto queda como leido
+  }
+  window.toggleAlerts = function (ev) {
+    if (ev) ev.stopPropagation()
+    if (pop) { closePop(); return }
+    pop = el('div', 'position:fixed;top:56px;right:16px;width:390px;max-width:94vw;z-index:99998;background:#1a1d2e;border:1px solid #2d3148;border-radius:12px;color:#e2e8f0;box-shadow:0 10px 36px rgba(0,0,0,.55)')
+    pop.onclick = function (e) { e.stopPropagation() }
+    document.body.appendChild(pop); render(); refresh()
+  }
+  document.addEventListener('click', closePop)
+  window.addEventListener('load', function () { setTimeout(refresh, 600); setInterval(refresh, 10000) })
 })()

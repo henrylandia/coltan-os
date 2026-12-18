@@ -87,6 +87,7 @@ async function blockIP(ip, reason) {
       generateAndReload().catch(() => {})
     } catch(e) {}
     console.log(`[AutoBlock] BLOCKED: ${ip} — ${reason}`)
+    try { require('./alerts.service').emit('attack_blocked', { ip, reason }) } catch(e) {}
   } catch(e) {
     console.error('[AutoBlock] Error blocking IP:', e.message)
   }
