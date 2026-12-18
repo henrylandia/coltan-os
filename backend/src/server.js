@@ -137,6 +137,9 @@ const start = async () => {
     // Centro de alertas (campanita + Telegram/mail/webhook)
     try { require('./services/alerts.service').start() } catch(e) { console.error('[Alerts] start:', e.message) }
 
+    // Time Machine: fotos automaticas de la configuracion y mail programado
+    try { require('./services/config-backup.service').start() } catch(e) { console.error('[TimeMachine] start:', e.message) }
+
     // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
     try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}
 

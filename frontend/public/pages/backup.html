@@ -79,47 +79,68 @@
           Guarda toda la configuración de Coltan OS (interfaces, firewall, VPN, Multi-WAN, Site Blocking, QoS, etc.) en un archivo único. Ideal para restaurar rápidamente tras una reinstalación.
         </div>
 
-        <!-- Programación automática -->
+        <!-- Time Machine -->
         <div class="data-table mb-4" style="padding:20px">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div style="font-weight:600;font-size:0.9rem"><i class="bi bi-clock-history me-2"></i>Backup Automático Programado</div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div style="font-weight:600;font-size:0.9rem"><i class="bi bi-clock-history me-2"></i>Time Machine (historial automático)</div>
             <div class="form-check form-switch mb-0">
-              <input class="form-check-input" type="checkbox" id="cb-policy-enabled" onchange="saveConfigBackupPolicy()">
+              <input class="form-check-input" type="checkbox" id="tm-auto" onchange="tmSave()">
             </div>
           </div>
-          <div class="row g-3">
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px">Cada vez que cambia la configuración se guarda una foto sola (como máximo una cada 10 minutos). Podés ver qué cambió y volver a cualquier punto.</div>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Fotos automáticas a conservar</label>
+              <input type="number" class="form-control" id="tm-autoret" value="60" min="5" max="500" onchange="tmSave()">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Otros backups a conservar</label>
+              <input type="number" class="form-control" id="tm-ret" value="10" min="1" max="100" onchange="tmSave()">
+            </div>
+            <div class="col-md-6" style="font-size:0.82rem;color:var(--text-muted)" id="tm-status"></div>
+          </div>
+        </div>
+
+        <!-- Copia por mail -->
+        <div class="data-table mb-4" style="padding:20px">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div style="font-weight:600;font-size:0.9rem"><i class="bi bi-envelope-lock me-2"></i>Copia por mail (cifrada)</div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="tm-email">
+            </div>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px">El archivo se cifra con tu clave antes de salir del equipo. Sin esa clave no se puede restaurar: guardala bien. Usa el SMTP de Settings → Notifications.</div>
+          <div class="row g-3 align-items-end">
             <div class="col-md-3">
               <label class="form-label">Frecuencia</label>
-              <select class="form-select" id="cb-policy-frequency" onchange="saveConfigBackupPolicy()">
-                <option value="hourly">Cada hora</option>
-                <option value="daily" selected>Diario</option>
-                <option value="weekly">Semanal (Domingo)</option>
+              <select class="form-select" id="tm-freq">
+                <option value="daily">Diario</option>
+                <option value="weekly">Semanal (domingo)</option>
                 <option value="monthly">Mensual (día 1)</option>
               </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
               <label class="form-label">Hora (0-23)</label>
-              <input type="number" class="form-control" id="cb-policy-hour" value="2" min="0" max="23" onchange="saveConfigBackupPolicy()">
+              <input type="number" class="form-control" id="tm-hour" value="3" min="0" max="23">
             </div>
-            <div class="col-md-3">
-              <label class="form-label">Retener últimos</label>
-              <input type="number" class="form-control" id="cb-policy-retention" value="10" min="1" max="100" onchange="saveConfigBackupPolicy()">
+            <div class="col-md-4">
+              <label class="form-label">Clave del backup (mínimo 8 caracteres)</label>
+              <input type="password" class="form-control" id="tm-pass" autocomplete="new-password">
+              <div id="tm-pass-hint" style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"></div>
             </div>
-            <div class="col-md-3">
-              <label class="form-label">Enviar por email</label>
-              <div class="form-check form-switch mt-2">
-                <input class="form-check-input" type="checkbox" id="cb-policy-email" onchange="saveConfigBackupPolicy()">
-                <label class="form-check-label" style="font-size:0.82rem;color:var(--text-muted)">Usa la config SMTP de Settings → Notifications</label>
-              </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-accent" onclick="tmSaveEmail()"><i class="bi bi-floppy me-1"></i>Guardar</button>
+              <button class="btn btn-primary-soft" onclick="tmEmailNow()"><i class="bi bi-send me-1"></i>Enviar ahora</button>
             </div>
           </div>
         </div>
 
         <!-- Lista de backups guardados -->
-        <div class="data-table">
+        <div class="data-table" style="max-height:560px;overflow-y:auto">
           <table class="table table-dark table-hover mb-0">
             <thead>
               <tr>
+                <th>Tipo</th>
                 <th>Archivo</th>
                 <th>Fecha</th>
                 <th>Tamaño</th>
@@ -128,7 +149,7 @@
               </tr>
             </thead>
             <tbody id="configbackups-body">
-              <tr><td colspan="5" class="text-muted">Cargando...</td></tr>
+              <tr><td colspan="6" class="text-muted">Cargando...</td></tr>
             </tbody>
           </table>
         </div>
@@ -136,6 +157,26 @@
 
   </div>
 
+  </div>
+
+  <!-- Qué cambió -->
+  <div class="modal fade" id="diffModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-file-diff me-2"></i><span>Qué cambió</span>: <span id="diff-title"></span></h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3" style="max-width:420px">
+            <label class="form-label">Comparar con</label>
+            <select class="form-select" id="diff-with" onchange="runDiff()"></select>
+          </div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px">Rojo = estaba en la foto y ya no. Verde = es nuevo. Los secretos (claves, contraseñas) no se muestran.</div>
+          <div id="diff-body"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Create Config Backup Modal -->
@@ -274,6 +315,12 @@
       return n.toFixed(1) + ' ' + units[i]
     }
 
+    const TM_TYPES = {
+      auto: ['Automático', 'bg-info'], manual: ['Manual', 'bg-secondary'],
+      scheduled: ['Por mail', 'bg-primary'], 'pre-restore': ['Previo a restaurar', 'bg-warning text-dark']
+    }
+    function tmEl(t, cls, txt) { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
+
     async function loadConfigBackups() {
       try {
         const [listRes, policyRes] = await Promise.all([
@@ -283,53 +330,105 @@
         const listData = await listRes.json()
         const policy = await policyRes.json()
 
-        document.getElementById('cb-policy-enabled').checked = !!policy.enabled
-        document.getElementById('cb-policy-frequency').value = policy.frequency || 'daily'
-        document.getElementById('cb-policy-hour').value = policy.hour ?? 2
-        document.getElementById('cb-policy-retention').value = policy.retention || 10
-        document.getElementById('cb-policy-email').checked = !!policy.emailEnabled
+        document.getElementById('tm-auto').checked = !!policy.auto
+        document.getElementById('tm-autoret').value = policy.autoRetention || 60
+        document.getElementById('tm-ret').value = policy.retention || 10
+        const st = document.getElementById('tm-status'); st.textContent = ''
+        st.appendChild(tmEl('span', '', 'Última foto automática:')); st.appendChild(document.createTextNode(' ' + (policy.lastAutoAt ? new Date(policy.lastAutoAt).toLocaleString() : '—') + '  ·  '))
+        st.appendChild(tmEl('span', '', 'Fotos guardadas:')); st.appendChild(document.createTextNode(' ' + (policy.autoCount || 0)))
+        const e = policy.email || {}
+        document.getElementById('tm-email').checked = !!e.enabled
+        document.getElementById('tm-freq').value = e.frequency || 'daily'
+        document.getElementById('tm-hour').value = e.hour ?? 3
+        const ph = document.getElementById('tm-pass-hint'); ph.textContent = ''
+        if (policy.emailPasswordSet) ph.appendChild(tmEl('span', '', 'Clave guardada (dejala vacía para conservarla)'))
+        window._tmBackups = listData.backups || []
 
         const backups = listData.backups || []
-        document.getElementById('configbackups-body').innerHTML = backups.length === 0
-          ? '<tr><td colspan="5" class="text-muted">Sin backups todavía — creá uno con el botón de arriba</td></tr>'
-          : backups.map(b => {
-              const isEnc = b.filename.includes('.enc.')
-              return `
-                <tr>
-                  <td class="mono" style="font-size:0.78rem">${b.filename}</td>
-                  <td style="font-size:0.82rem">${new Date(b.createdAt).toLocaleString('es-AR')}</td>
-                  <td style="font-size:0.82rem">${fmtBytes(b.size)}</td>
-                  <td>${isEnc ? '<span class="badge-enabled"><i class="bi bi-lock-fill"></i> Sí</span>' : '<span class="badge-disabled">No</span>'}</td>
-                  <td>
-                    <div class="d-flex gap-1">
-                      <a class="btn btn-primary-soft" href="/api/config-backup/download/${b.filename}?token=${token}" title="Descargar" download>
-                        <i class="bi bi-download"></i>
-                      </a>
-                      <button class="btn btn-success-soft" onclick="openRestoreFromLocal('${b.filename}', ${isEnc})" title="Restaurar">
-                        <i class="bi bi-arrow-counterclockwise"></i>
-                      </button>
-                      <button class="btn btn-danger-soft" onclick="deleteConfigBackup('${b.filename}')" title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>`
-            }).join('')
+        const body = document.getElementById('configbackups-body'); body.textContent = ''
+        if (!backups.length) { const tr = tmEl('tr'); const td = tmEl('td', 'text-muted', 'Sin backups todavía — creá uno con el botón de arriba'); td.colSpan = 6; tr.appendChild(td); body.appendChild(tr) }
+        backups.forEach(b => {
+          const isEnc = !!b.encrypted
+          const t = TM_TYPES[b.type] || TM_TYPES.manual
+          const tr = tmEl('tr')
+          const c1 = tmEl('td'); c1.appendChild(tmEl('span', 'badge ' + t[1], t[0])); tr.appendChild(c1)
+          const c2 = tmEl('td', 'mono', b.filename); c2.style.fontSize = '0.78rem'; tr.appendChild(c2)
+          const c3 = tmEl('td', '', new Date(b.createdAt).toLocaleString()); c3.style.fontSize = '0.82rem'; tr.appendChild(c3)
+          const c4 = tmEl('td', '', fmtBytes(b.size)); c4.style.fontSize = '0.82rem'; tr.appendChild(c4)
+          const c5 = tmEl('td'); c5.appendChild(tmEl('span', isEnc ? 'badge-enabled' : 'badge-disabled', isEnc ? 'Sí' : 'No')); tr.appendChild(c5)
+          const c6 = tmEl('td'); const g = tmEl('div', 'd-flex gap-1')
+          const dl = tmEl('a', 'btn btn-primary-soft'); dl.href = '/api/config-backup/download/' + encodeURIComponent(b.filename) + '?token=' + encodeURIComponent(token); dl.title = 'Descargar'; dl.setAttribute('download', ''); dl.appendChild(tmEl('i', 'bi bi-download')); g.appendChild(dl)
+          const df = tmEl('button', 'btn btn-primary-soft'); df.title = 'Qué cambió'; df.appendChild(tmEl('i', 'bi bi-file-diff')); df.disabled = isEnc; df.onclick = () => openDiff(b.filename); g.appendChild(df)
+          const rs = tmEl('button', 'btn btn-success-soft'); rs.title = 'Restaurar'; rs.appendChild(tmEl('i', 'bi bi-arrow-counterclockwise')); rs.onclick = () => openRestoreFromLocal(b.filename, isEnc); g.appendChild(rs)
+          const rm = tmEl('button', 'btn btn-danger-soft'); rm.title = 'Eliminar'; rm.appendChild(tmEl('i', 'bi bi-trash')); rm.onclick = () => deleteConfigBackup(b.filename); g.appendChild(rm)
+          c6.appendChild(g); tr.appendChild(c6); body.appendChild(tr)
+        })
       } catch(e) { console.error(e) }
     }
 
-    async function saveConfigBackupPolicy() {
-      const policy = {
-        enabled: document.getElementById('cb-policy-enabled').checked,
-        frequency: document.getElementById('cb-policy-frequency').value,
-        hour: parseInt(document.getElementById('cb-policy-hour').value) || 2,
-        retention: parseInt(document.getElementById('cb-policy-retention').value) || 10,
-        emailEnabled: document.getElementById('cb-policy-email').checked
-      }
+    async function tmPost(body) {
+      const r = await fetch('/api/config-backup/policy', { method: 'POST', ...h, body: JSON.stringify(body) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status))
+      return d
+    }
+    async function tmSave() {
       try {
-        await fetch('/api/config-backup/policy', { method: 'POST', ...h, body: JSON.stringify(policy) })
-        showAlert('Programación de backup guardada')
-      } catch(e) { showAlert('Error guardando programación', true) }
+        await tmPost({ auto: document.getElementById('tm-auto').checked, autoRetention: parseInt(document.getElementById('tm-autoret').value) || 60, retention: parseInt(document.getElementById('tm-ret').value) || 10 })
+        showAlert('Guardado'); loadConfigBackups()
+      } catch(e) { showAlert(e.message, true) }
+    }
+    async function tmSaveEmail() {
+      try {
+        const body = { email: { enabled: document.getElementById('tm-email').checked, frequency: document.getElementById('tm-freq').value, hour: parseInt(document.getElementById('tm-hour').value) || 0 } }
+        const pw = document.getElementById('tm-pass').value; if (pw) body.emailPassword = pw
+        await tmPost(body); document.getElementById('tm-pass').value = ''
+        showAlert('Guardado'); loadConfigBackups()
+      } catch(e) { showAlert(e.message, true) }
+    }
+    async function tmEmailNow() {
+      try {
+        const r = await fetch('/api/config-backup/email-now', { method: 'POST', ...h, body: '{}' })
+        const d = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status))
+        showAlert('Backup enviado por mail'); loadConfigBackups()
+      } catch(e) { showAlert(e.message, true) }
+    }
+
+    // ── Qué cambió ──
+    function openDiff(filename) {
+      window._diffFile = filename
+      const sel = document.getElementById('diff-with'); sel.textContent = ''
+      const cur = document.createElement('option'); cur.value = 'current'; cur.textContent = 'Estado actual'; sel.appendChild(cur)
+      ;(window._tmBackups || []).filter(b => !b.encrypted && b.filename !== filename).forEach(b => {
+        const o = document.createElement('option'); o.value = b.filename; o.textContent = new Date(b.createdAt).toLocaleString() + ' — ' + (TM_TYPES[b.type] || TM_TYPES.manual)[0]; sel.appendChild(o)
+      })
+      document.getElementById('diff-title').textContent = new Date(((window._tmBackups || []).find(b => b.filename === filename) || {}).createdAt || Date.now()).toLocaleString()
+      new bootstrap.Modal(document.getElementById('diffModal')).show()
+      runDiff()
+    }
+    async function runDiff() {
+      const out = document.getElementById('diff-body'); out.textContent = ''
+      out.appendChild(tmEl('div', 'text-muted', 'Cargando...'))
+      try {
+        const r = await fetch('/api/config-backup/diff', { method: 'POST', ...h, body: JSON.stringify({ a: window._diffFile, b: document.getElementById('diff-with').value }) })
+        const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Error')
+        out.textContent = ''
+        if (!d.changes.length) { out.appendChild(tmEl('div', 'text-muted', 'Sin diferencias')); return }
+        const ST = { added: ['Agregado', 'bg-success'], removed: ['Quitado', 'bg-danger'], changed: ['Modificado', 'bg-warning text-dark'] }
+        d.changes.forEach(c => {
+          const box = tmEl('div', 'mb-3'); const hd = tmEl('div', 'mb-1')
+          hd.appendChild(tmEl('span', 'badge ' + ST[c.status][1] + ' me-2', ST[c.status][0])); hd.appendChild(tmEl('b', 'mono', c.name)); box.appendChild(hd)
+          if (c.hidden) box.appendChild(tmEl('div', 'text-muted', 'Contenido oculto (archivo con claves)'))
+          else if (c.status === 'changed' && c.lines === null) box.appendChild(tmEl('div', 'text-muted', 'Cambió (archivo muy grande para mostrar las diferencias)'))
+          else if (c.lines) {
+            const pre = tmEl('pre'); pre.style.cssText = 'background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0;font-size:0.76rem;max-height:260px;overflow:auto'
+            c.lines.forEach(l => { const row = tmEl('div', '', (l[0] === '…' ? '…' : l[0] + ' ' + l[1])); row.style.color = l[0] === '+' ? '#4ade80' : l[0] === '-' ? '#f87171' : '#64748b'; row.style.whiteSpace = 'pre-wrap'; pre.appendChild(row) })
+            box.appendChild(pre)
+          }
+          out.appendChild(box)
+        })
+      } catch(e) { out.textContent = ''; out.appendChild(tmEl('div', 'text-danger', e.message)) }
     }
 
     function openCreateConfigBackup() {

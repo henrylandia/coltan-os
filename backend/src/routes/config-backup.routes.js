@@ -3,7 +3,7 @@
 const {
   createBackup, listBackups, getBackupContent, deleteBackup,
   getRestorePreview, restoreBackup,
-  getPolicy, savePolicy
+  getPolicy, savePolicy, diff, emailNow
 } = require('../services/config-backup.service')
 
 async function configBackupRoutes(fastify, options) {
@@ -85,7 +85,24 @@ async function configBackupRoutes(fastify, options) {
   })
 
   fastify.post('/api/config-backup/policy', { onRequest: [fastify.authenticate] }, async (req, reply) => {
-    return await savePolicy(req.body)
+    const r = await savePolicy(req.body)
+    if (r && r.success === false) return reply.code(400).send({ error: r.error })
+    return r
+  })
+
+  // Time Machine: que cambio entre dos fotos (b = 'current' para comparar con el estado actual)
+  fastify.post('/api/config-backup/diff', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const { a, b, password } = req.body || {}
+    if (!a) return reply.code(400).send({ error: 'a required' })
+    const r = await diff(a, b || 'current', password || null)
+    if (!r.success) return reply.code(400).send({ error: r.error })
+    return r
+  })
+
+  fastify.post('/api/config-backup/email-now', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const r = await emailNow()
+    if (!r.success) return reply.code(400).send({ error: r.error })
+    return r
   })
 }
 
