@@ -403,8 +403,8 @@
           </div>
           <ol style="color:var(--text-muted);font-size:0.85rem;padding-left:18px">
             <li>In Telegram open @BotFather, send /newbot and copy the token it gives you.</li>
-            <li>Paste the token here and send any message to your new bot.</li>
-            <li>Press Detect chat, then Save.</li>
+            <li>Open your new bot in Telegram, press Start and send it any message.</li>
+            <li>Paste the token here and press Save. The chat is found automatically.</li>
           </ol>
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -413,7 +413,7 @@
               <div id="tg-token-hint" style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"></div>
             </div>
             <div class="col-md-6 mb-3">
-              <label class="form-label">Chat ID</label>
+              <label class="form-label">Chat ID (automatic)</label>
               <input type="text" class="form-control" id="tg-chat" placeholder="123456789">
               <div id="tg-chat-hint" style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"></div>
             </div>
@@ -457,8 +457,14 @@
           }
           async function tgSave() {
             try {
-              var body = { telegram: { enabled: document.getElementById('tg-enabled').checked, chatId: document.getElementById('tg-chat').value } }
-              var tok = document.getElementById('tg-token').value.trim(); if (tok) body.telegram.token = tok
+              var tok = document.getElementById('tg-token').value.trim()
+              var chat = document.getElementById('tg-chat').value.trim()
+              if (!chat && (tok || (_alCfg && _alCfg.telegram.tokenSet))) {   // sin chat: se busca solo
+                var f = await alPost('telegram/detect', tok ? { token: tok } : {})
+                chat = f.chatId; document.getElementById('tg-chat').value = chat
+              }
+              var body = { telegram: { enabled: document.getElementById('tg-enabled').checked || !!tok, chatId: chat } }
+              if (tok) body.telegram.token = tok
               await alPost('config', body); document.getElementById('tg-token').value = ''
               showAlert('Telegram saved'); alertsLoad()
             } catch (e) { showAlert(e.message, true) }

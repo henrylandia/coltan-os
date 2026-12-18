@@ -44,6 +44,7 @@ function getConfig() {
   for (const [k, v] of Object.entries(CATEGORIES)) cats[k] = c.categories && k in c.categories ? !!c.categories[k] : v.defaultExternal
   return { telegram: { enabled: !!tg.enabled, token: tg.token || '', chatId: tg.chatId || '' }, categories: cats }
 }
+function extractToken(v) { const m = /\d{5,}:[A-Za-z0-9_-]{20,}/.exec(String(v || '')); return m ? m[0] : '' }
 function hint(t) { return t ? t.slice(0, 4) + '…' + t.slice(-4) : '' }
 function getPublicConfig() {
   const c = getConfig(), s = readJSON(SETTINGS, {})
@@ -63,8 +64,9 @@ function saveConfig(body) {
   if ('enabled' in tg) out.telegram.enabled = !!tg.enabled
   if (tg.clearToken) out.telegram.token = ''
   else if (typeof tg.token === 'string' && tg.token.trim()) {
-    if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(tg.token.trim())) throw new Error('The bot token does not look valid')
-    out.telegram.token = tg.token.trim()
+    const t = extractToken(tg.token)
+    if (!t) throw new Error('The bot token does not look valid')
+    out.telegram.token = t
   }
   if (typeof tg.chatId === 'string') {
     const id = tg.chatId.trim()
@@ -216,9 +218,8 @@ async function sendTest() {
 
 // Detecta el chat del bot: el usuario le escribe cualquier mensaje al bot y se toma el ultimo chat
 async function telegramDetect(tokenIn) {
-  const token = (tokenIn && tokenIn.trim()) || getConfig().telegram.token
+  const token = extractToken(tokenIn) || getConfig().telegram.token
   if (!token) throw new Error('Enter the bot token first')
-  if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token)) throw new Error('The bot token does not look valid')
   try {
     const me = await tgCall(token, 'getMe')
     const ups = await tgCall(token, 'getUpdates', { limit: 20, timeout: 0 })
