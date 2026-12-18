@@ -60,3 +60,9 @@ Reiniciar el equipo ahora?¦Restart the machine now?¦Reiniciar o equipamento ag
 Apagar el equipo ahora?¦Shut down the machine now?¦Desligar o equipamento agora?¦Geraet jetzt herunterfahren?¦Eteindre l'equipement maintenant ?
 Shell de root. Escriba 'coltan-menu' para volver al menu.¦Root shell. Type 'coltan-menu' to return to the menu.¦Shell de root. Digite 'coltan-menu' para voltar ao menu.¦Root-Shell. 'coltan-menu' eingeben, um zum Menue zurueckzukehren.¦Shell root. Saisissez 'coltan-menu' pour revenir au menu.
 Reiniciar el panel web?¦Restart the web panel?¦Reiniciar o painel web?¦Web-Panel neu starten?¦Redemarrer le panneau web ?
+Desactivar HTTPS del panel (volver a HTTP)¦Disable panel HTTPS (back to HTTP)¦Desativar HTTPS do painel (voltar para HTTP)¦Panel-HTTPS deaktivieren (zurueck zu HTTP)¦Desactiver le HTTPS du panneau (retour en HTTP)
+HTTPS DEL PANEL¦PANEL HTTPS¦HTTPS DO PAINEL¦PANEL-HTTPS¦HTTPS DU PANNEAU
+El panel esta en HTTPS.¦The panel is running on HTTPS.¦O painel esta em HTTPS.¦Das Panel laeuft mit HTTPS.¦Le panneau fonctionne en HTTPS.
+Volver a HTTP plano?¦Go back to plain HTTP?¦Voltar para HTTP simples?¦Zurueck zu einfachem HTTP?¦Revenir au HTTP simple ?
+El panel vuelve a HTTP plano.¦The panel is back on plain HTTP.¦O painel voltou ao HTTP simples.¦Das Panel laeuft wieder mit einfachem HTTP.¦Le panneau est revenu en HTTP simple.
+HTTPS esta desactivado. Se activa desde el panel: Settings > System.¦HTTPS is off. Enable it from the panel: Settings > System.¦O HTTPS esta desativado. Ative-o no painel: Settings > System.¦HTTPS ist deaktiviert. Aktivieren Sie es im Panel: Settings > System.¦Le HTTPS est desactive. Activez-le depuis le panneau : Settings > System.

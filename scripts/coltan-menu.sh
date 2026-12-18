@@ -24,6 +24,8 @@ valid_ip() {
 }
 valid_host() { echo "$1" | grep -Eq '^[A-Za-z0-9._-]{1,253}$'; }
 
+HTTPS_FLAG="${COLTAN_HTTPS_FLAG:-/usr/local/etc/coltan/https/enabled}"
+
 confirm() { # confirm "texto"  -> 0 si responde s
   printf "%s [s/N]: " "$1"; read -r a
   case "$a" in s|S|si|SI|Si) return 0 ;; *) return 1 ;; esac
@@ -37,7 +39,8 @@ header() {
   printf "${G}  COLTAN OS  ${N}%s\n" "$ver"
   printf "${G}============================================================${N}\n"
   printf "  Equipo: %s\n" "$(hostname)"
-  if [ -n "$lan" ]; then printf "  Panel web: ${C}http://%s:3000${N}\n" "$lan"; fi
+  scheme=http; [ -f "$HTTPS_FLAG" ] && scheme=https
+  if [ -n "$lan" ]; then printf "  Panel web: ${C}%s://%s:3000${N}\n" "$scheme" "$lan"; fi
   printf "\n  ${Y}INTERFACES${N}\n"
   helper ifaces > "$TMP.if"
   if [ -s "$TMP.if" ]; then
@@ -58,6 +61,7 @@ show_menu() {
   printf "  ${Y}7)${N} Probar conectividad (ping)\n"
   printf "  ${Y}8)${N} Restablecer a fabrica (configuracion del panel)\n"
   printf "  ${Y}9)${N} Reiniciar o apagar el equipo\n"
+  printf "  ${Y}10)${N} Desactivar HTTPS del panel (volver a HTTP)\n"
   printf "  ${Y}0)${N} Ir al shell\n"
   printf "\n  Opcion: "
 }
@@ -201,6 +205,23 @@ opt_factory() {
   pause
 }
 
+opt_https() {
+  header
+  printf "  ${Y}HTTPS DEL PANEL${N}\n\n"
+  if [ -f "$HTTPS_FLAG" ]; then
+    printf "  El panel esta en HTTPS.\n\n"
+    if confirm "  Volver a HTTP plano?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] rm $HTTPS_FLAG + reinicio del panel"; else
+        rm -f "$HTTPS_FLAG"; pm2 restart coltanos-backend >/dev/null 2>&1
+        echo "  El panel vuelve a HTTP plano."
+      fi
+    fi
+  else
+    printf "  HTTPS esta desactivado. Se activa desde el panel: Settings > System.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}ENERGIA${N}\n\n  1) Reiniciar\n  2) Apagar\n\n  Opcion: "; read -r p
@@ -225,6 +246,7 @@ while :; do
     7) opt_ping ;;
     8) opt_factory ;;
     9) opt_power ;;
+    10) opt_https ;;
     0) clear_screen; echo "Shell de root. Escriba 'coltan-menu' para volver al menu."; break ;;
     *) ;;
   esac

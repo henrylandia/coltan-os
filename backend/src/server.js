@@ -1,5 +1,9 @@
 'use strict'
-const fastify = require('fastify')({ logger: true })
+// HTTPS opcional (certificado en /usr/local/etc/coltan/https). Si falla, arranca en HTTP.
+const httpsSvc = require('./services/https.service')
+const httpsOpts = httpsSvc.loadOptions()
+httpsSvc.setActive(!!httpsOpts)
+const fastify = require('fastify')(httpsOpts ? { logger: true, https: httpsOpts } : { logger: true })
 const path = require('path')
 const fs = require('fs')
 const config = require('./config')
@@ -82,6 +86,7 @@ fastify.register(require('./routes/error-reporting.routes'))
 fastify.register(require('./routes/config-backup.routes'))
 fastify.register(require('./routes/ssh-access.routes'))
 fastify.register(require('./routes/language.routes'))
+fastify.register(require('./routes/https.routes'))
   fastify.register(require('./routes/console.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
@@ -122,7 +127,10 @@ const start = async () => {
   try {
     await initDefaultAdmin()
     await fastify.listen({ port: config.PORT, host: config.HOST })
-    console.log(`Coltan OS running on port ${config.PORT}`)
+    console.log(`Coltan OS running on port ${config.PORT} (${httpsOpts ? 'HTTPS' : 'HTTP'})`)
+
+    // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
+    try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}
 
     // Restore VLANs after reboot
     const { restoreVLANs } = require('./services/vlans.service')

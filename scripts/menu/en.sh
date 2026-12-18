@@ -24,6 +24,8 @@ valid_ip() {
 }
 valid_host() { echo "$1" | grep -Eq '^[A-Za-z0-9._-]{1,253}$'; }
 
+HTTPS_FLAG="${COLTAN_HTTPS_FLAG:-/usr/local/etc/coltan/https/enabled}"
+
 confirm() { # confirm "texto"  -> 0 si responde s
   printf "%s [y/N]: " "$1"; read -r a
   case "$a" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
@@ -37,7 +39,8 @@ header() {
   printf "${G}  COLTAN OS  ${N}%s\n" "$ver"
   printf "${G}============================================================${N}\n"
   printf "  Device: %s\n" "$(hostname)"
-  if [ -n "$lan" ]; then printf "  Web panel: ${C}http://%s:3000${N}\n" "$lan"; fi
+  scheme=http; [ -f "$HTTPS_FLAG" ] && scheme=https
+  if [ -n "$lan" ]; then printf "  Web panel: ${C}%s://%s:3000${N}\n" "$scheme" "$lan"; fi
   printf "\n  ${Y}INTERFACES${N}\n"
   helper ifaces > "$TMP.if"
   if [ -s "$TMP.if" ]; then
@@ -58,6 +61,7 @@ show_menu() {
   printf "  ${Y}7)${N} Test connectivity (ping)\n"
   printf "  ${Y}8)${N} Factory reset (panel configuration)\n"
   printf "  ${Y}9)${N} Restart or shut down the machine\n"
+  printf "  ${Y}10)${N} Disable panel HTTPS (back to HTTP)\n"
   printf "  ${Y}0)${N} Go to shell\n"
   printf "\n  Option: "
 }
@@ -201,6 +205,23 @@ opt_factory() {
   pause
 }
 
+opt_https() {
+  header
+  printf "  ${Y}PANEL HTTPS${N}\n\n"
+  if [ -f "$HTTPS_FLAG" ]; then
+    printf "  The panel is running on HTTPS.\n\n"
+    if confirm "  Go back to plain HTTP?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] rm $HTTPS_FLAG + reinicio del panel"; else
+        rm -f "$HTTPS_FLAG"; pm2 restart coltanos-backend >/dev/null 2>&1
+        echo "  The panel is back on plain HTTP."
+      fi
+    fi
+  else
+    printf "  HTTPS is off. Enable it from the panel: Settings > System.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}POWER${N}\n\n  1) Restart\n  2) Shut down\n\n  Option: "; read -r p
@@ -225,6 +246,7 @@ while :; do
     7) opt_ping ;;
     8) opt_factory ;;
     9) opt_power ;;
+    10) opt_https ;;
     0) clear_screen; echo "Root shell. Type 'coltan-menu' to return to the menu."; break ;;
     *) ;;
   esac

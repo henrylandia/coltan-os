@@ -24,6 +24,8 @@ valid_ip() {
 }
 valid_host() { echo "$1" | grep -Eq '^[A-Za-z0-9._-]{1,253}$'; }
 
+HTTPS_FLAG="${COLTAN_HTTPS_FLAG:-/usr/local/etc/coltan/https/enabled}"
+
 confirm() { # confirm "texto"  -> 0 si responde s
   printf "%s [j/N]: " "$1"; read -r a
   case "$a" in j|J|ja|JA) return 0 ;; *) return 1 ;; esac
@@ -37,7 +39,8 @@ header() {
   printf "${G}  COLTAN OS  ${N}%s\n" "$ver"
   printf "${G}============================================================${N}\n"
   printf "  Geraet: %s\n" "$(hostname)"
-  if [ -n "$lan" ]; then printf "  Web-Panel: ${C}http://%s:3000${N}\n" "$lan"; fi
+  scheme=http; [ -f "$HTTPS_FLAG" ] && scheme=https
+  if [ -n "$lan" ]; then printf "  Web-Panel: ${C}%s://%s:3000${N}\n" "$scheme" "$lan"; fi
   printf "\n  ${Y}SCHNITTSTELLEN${N}\n"
   helper ifaces > "$TMP.if"
   if [ -s "$TMP.if" ]; then
@@ -58,6 +61,7 @@ show_menu() {
   printf "  ${Y}7)${N} Konnektivitaet testen (Ping)\n"
   printf "  ${Y}8)${N} Werkseinstellungen (Panel-Konfiguration)\n"
   printf "  ${Y}9)${N} Geraet neu starten oder herunterfahren\n"
+  printf "  ${Y}10)${N} Panel-HTTPS deaktivieren (zurueck zu HTTP)\n"
   printf "  ${Y}0)${N} Zur Shell\n"
   printf "\n  Auswahl: "
 }
@@ -201,6 +205,23 @@ opt_factory() {
   pause
 }
 
+opt_https() {
+  header
+  printf "  ${Y}PANEL-HTTPS${N}\n\n"
+  if [ -f "$HTTPS_FLAG" ]; then
+    printf "  Das Panel laeuft mit HTTPS.\n\n"
+    if confirm "  Zurueck zu einfachem HTTP?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] rm $HTTPS_FLAG + reinicio del panel"; else
+        rm -f "$HTTPS_FLAG"; pm2 restart coltanos-backend >/dev/null 2>&1
+        echo "  Das Panel laeuft wieder mit einfachem HTTP."
+      fi
+    fi
+  else
+    printf "  HTTPS ist deaktiviert. Aktivieren Sie es im Panel: Settings > System.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}ENERGIE${N}\n\n  1) Neu starten\n  2) Herunterfahren\n\n  Auswahl: "; read -r p
@@ -225,6 +246,7 @@ while :; do
     7) opt_ping ;;
     8) opt_factory ;;
     9) opt_power ;;
+    10) opt_https ;;
     0) clear_screen; echo "Root-Shell. 'coltan-menu' eingeben, um zum Menue zurueckzukehren."; break ;;
     *) ;;
   esac

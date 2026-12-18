@@ -452,6 +452,9 @@ async function generateNginxConf() {
       try_files /${p.id}.html =404;
     }`).join('\n')
 
+  const https = require('./https.service').isActive()
+  const back = (https ? 'https' : 'http') + '://127.0.0.1:3000'
+  const sslOff = https ? 'proxy_ssl_verify off;' : ''
   const conf = `worker_processes 1;
 events { worker_connections 1024; }
 http {
@@ -463,7 +466,8 @@ http {
     
     # Auth endpoint (proxied to backend)
     location /captive/auth {
-      proxy_pass http://127.0.0.1:3000/api/captive/auth;
+      proxy_pass ${back}/api/captive/auth;
+      ${sslOff}
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header Content-Type application/json;
     }
@@ -473,7 +477,8 @@ http {
 
     # Default: serve portal based on source IP interface
     location / {
-      proxy_pass http://127.0.0.1:3000/api/captive/portal?ip=$remote_addr;
+      proxy_pass ${back}/api/captive/portal?ip=$remote_addr;
+      ${sslOff}
       proxy_set_header X-Real-IP $remote_addr;
     }
   }
@@ -526,6 +531,16 @@ async function applyPFCaptive() {
   } catch(e) {}
 }
 
+// Regenera el proxy del portal (p.ej. al cambiar entre HTTP y HTTPS del panel)
+async function refreshProxy() {
+  try {
+    const portals = await getPortals()
+    if (!portals.some(p => p.enabled)) return
+    await generateNginxConf()
+    await execAsync('service nginx reload 2>/dev/null || service nginx start 2>/dev/null || true')
+  } catch(e) {}
+}
+
 // ─── RESTORE ON BOOT ─────────────────────────────────────────────────────────
 
 async function restoreCaptive() {
@@ -552,5 +567,6 @@ module.exports = {
   authenticatePortal,
   updateGroup,
   killSession, killAllSessions,
-  restoreCaptive
+  restoreCaptive,
+  refreshProxy
 }

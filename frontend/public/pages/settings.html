@@ -78,6 +78,89 @@
           })()
         </script>
 
+        <div class="settings-card" id="https-card">
+          <h6><i class="bi bi-lock me-2"></i>Secure panel (HTTPS)</h6>
+          <p style="color:var(--text-muted);font-size:0.85rem">Encrypts the connection to this panel (port 3000). With a certificate of your own, the browser warning goes away.</p>
+          <div id="https-state" class="mb-2"></div>
+          <div id="https-cert" style="font-size:0.85rem;color:var(--text-muted)"></div>
+          <hr style="border-color:var(--border)">
+          <label class="form-label">IPs and names for the certificate (comma separated)</label>
+          <div class="d-flex gap-2 flex-wrap">
+            <input type="text" class="form-control" id="https-hosts" style="max-width:480px">
+            <button class="btn btn-primary-soft" id="https-gen-btn" onclick="httpsGenerate()"><i class="bi bi-magic me-1"></i>Generate own certificate</button>
+          </div>
+          <hr style="border-color:var(--border)">
+          <div style="font-size:0.85rem;color:var(--text-muted)" class="mb-2">Or upload your own certificate</div>
+          <div class="row g-2">
+            <div class="col-md-5"><label class="form-label">Certificate (.pem / .crt)</label><input type="file" class="form-control" id="https-cert-file" accept=".pem,.crt,.cer"></div>
+            <div class="col-md-5"><label class="form-label">Private key (.key)</label><input type="file" class="form-control" id="https-key-file" accept=".key,.pem"></div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary-soft w-100" onclick="httpsUpload()"><i class="bi bi-upload me-1"></i>Upload certificate</button></div>
+          </div>
+          <hr style="border-color:var(--border)">
+          <button class="btn btn-accent" id="https-toggle-btn" onclick="httpsToggle()"></button>
+        </div>
+        <script>
+          var _httpsSt = null
+          function httpsEl(t, cls, txt) { var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
+          async function httpsLoad() {
+            try {
+              var r = await fetch('/api/https', h); var d = await r.json(); _httpsSt = d
+              var st = document.getElementById('https-state'); st.textContent = ''
+              if (d.active) st.appendChild(httpsEl('span', 'badge bg-success', 'HTTPS active'))
+              else if (d.enabled) { st.appendChild(httpsEl('span', 'badge bg-warning text-dark', 'HTTPS enabled but not running')); if (d.error) st.appendChild(httpsEl('div', 'mt-1', d.error)) }
+              else st.appendChild(httpsEl('span', 'badge bg-secondary', 'HTTPS off (plain HTTP)'))
+              var c = document.getElementById('https-cert'); c.textContent = ''
+              if (d.cert) {
+                var rows = [['Certificate for', d.cert.subject], ['Valid names/IPs', d.cert.san.join(', ')], ['Issued by', d.cert.selfSigned ? 'Self-signed' : d.cert.issuer], ['Valid until', d.cert.validTo.slice(0, 10) + ' (' + d.cert.daysLeft + ' d)']]
+                rows.forEach(function (x) { var p = httpsEl('div'); p.appendChild(httpsEl('span', '', x[0])); p.appendChild(document.createTextNode(': ')); p.appendChild(httpsEl('b', '', x[1])); c.appendChild(p) })
+              } else c.appendChild(httpsEl('span', '', 'No certificate yet'))
+              var inp = document.getElementById('https-hosts'); if (!inp.value) inp.value = (d.cert ? d.cert.san : d.defaultHosts).join(', ')
+              var b = document.getElementById('https-toggle-btn')
+              b.textContent = ''
+              b.appendChild(httpsEl('i', 'bi ' + (d.enabled ? 'bi-unlock' : 'bi-lock') + ' me-1'))
+              b.appendChild(document.createTextNode(d.enabled ? 'Disable HTTPS' : 'Enable HTTPS'))
+              b.disabled = !d.enabled && !d.hasCert
+            } catch (e) {}
+          }
+          async function httpsPost(path, body) {
+            var r = await fetch('/api/https/' + path, { method: 'POST', ...h, body: JSON.stringify(body || {}) })
+            var d = await r.json().catch(function () { return {} })
+            if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status))
+            return d
+          }
+          async function httpsGenerate() {
+            try {
+              var hosts = document.getElementById('https-hosts').value.split(',').map(function (s) { return s.trim() }).filter(Boolean)
+              await httpsPost('generate', { hosts: hosts })
+              showAlert('Certificate generated'); httpsLoad()
+            } catch (e) { showAlert(e.message, true) }
+          }
+          function httpsReadFile(id) {
+            return new Promise(function (res, rej) {
+              var f = document.getElementById(id).files[0]; if (!f) return rej(new Error('Select the certificate and the key files'))
+              var fr = new FileReader(); fr.onload = function () { res(fr.result) }; fr.onerror = function () { rej(new Error('Could not read the file')) }; fr.readAsText(f)
+            })
+          }
+          async function httpsUpload() {
+            try {
+              var cert = await httpsReadFile('https-cert-file'), key = await httpsReadFile('https-key-file')
+              await httpsPost('upload', { cert: cert, key: key })
+              showAlert('Certificate uploaded'); httpsLoad()
+            } catch (e) { showAlert(e.message, true) }
+          }
+          async function httpsToggle() {
+            var on = !(_httpsSt && _httpsSt.enabled)
+            if (!confirm(on ? 'The panel will restart and will be reachable only through https://. Continue?' : 'The panel will restart and will go back to plain http://. Continue?')) return
+            try {
+              await httpsPost(on ? 'enable' : 'disable')
+              showAlert('Restarting the panel...')
+              var url = (on ? 'https://' : 'http://') + location.hostname + ':' + (location.port || '3000') + '/'
+              setTimeout(function () { location.href = url }, 5000)
+            } catch (e) { showAlert(e.message, true) }
+          }
+          window.addEventListener('load', httpsLoad)
+        </script>
+
         <div class="settings-card">
           <h6><i class="bi bi-pc-display me-2"></i>System Settings</h6>
           <div class="row">
