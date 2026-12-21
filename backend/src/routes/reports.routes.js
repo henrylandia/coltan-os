@@ -234,11 +234,12 @@ async function reportsRoutes(fastify, options) {
     const fromTs = from ? Math.floor(new Date(from).getTime()/1000) : Math.floor(Date.now()/1000) - 86400*7
     const toTs = to ? Math.floor(new Date(to).getTime()/1000) : Math.floor(Date.now()/1000)
 
+    const client = /^[0-9a-fA-F:.]{3,45}$/.test(req.query.client || '') ? req.query.client : null
     const rows = db.prepare(`
-      SELECT domain, COUNT(*) as queries, COUNT(DISTINCT client_ip) as unique_clients
-      FROM dns_queries WHERE queried_at BETWEEN ? AND ?
+      SELECT domain, SUM(hits) as queries, COUNT(DISTINCT client_ip) as unique_clients
+      FROM dns_queries WHERE queried_at BETWEEN ? AND ? ${client ? 'AND client_ip = ?' : ''}
       GROUP BY domain ORDER BY queries DESC LIMIT ?
-    `).all(fromTs, toTs, parseInt(limit))
+    `).all(...[fromTs, toTs].concat(client ? [client] : [], [Math.min(200, parseInt(limit) || 20)]))
     return { domains: rows }
   })
 
@@ -271,6 +272,21 @@ async function reportsRoutes(fastify, options) {
       GROUP BY period ORDER BY period ASC
     `).all(fromTs, toTs)
     return { timeline: rows }
+  })
+
+  // ── Consumo por equipo, caídas y retención ───────────────────────────────
+  const usage = require('../services/usage.service')
+  fastify.get('/api/reports/usage', { onRequest: [fastify.authenticate] }, async (req) => ({ clients: usage.usageByClient(req.query) }))
+  fastify.get('/api/reports/usage/client', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const ip = String(req.query.ip || '')
+    if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip)) return reply.code(400).send({ error: 'Invalid IP' })
+    return usage.usageOfClient(ip, req.query)
+  })
+  fastify.get('/api/reports/outages', { onRequest: [fastify.authenticate] }, async (req) => usage.outagesList(req.query))
+  fastify.get('/api/reports/config', { onRequest: [fastify.authenticate] }, async () => ({ config: usage.getConfig(), status: usage.status() }))
+  fastify.post('/api/reports/config', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    try { return { success: true, config: usage.setConfig(req.body || {}) } }
+    catch (e) { return reply.code(500).send({ error: 'Could not save' }) }
   })
 
 }

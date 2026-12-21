@@ -190,6 +190,7 @@ const start = async () => {
     mwan.setAlertCallback(evt => {
       try {
         const alerts = require('./services/alerts.service')
+        try { require('./services/usage.service').recordWanEvent(evt, mwan) } catch(e) {}
         if (evt.type === 'wan_up') return alerts.emit('wan_up', { iface: evt.iface }, { key: 'wan_up:' + evt.iface })
         if (evt.type === 'wan_down') setTimeout(() => {
           try {

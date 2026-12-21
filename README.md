@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0046** | Reports: usage per device (IP/MAC/name, internet vs local network, per-client hourly chart and top sites), internet/link/power outage history with availability %, DNS query recording (visited sites, filter by device) and configurable data retention. |
 | **v1.0045** | Visual redesign: light theme by default with a dark/light toggle next to the notification bell (remembered per browser), softer cards with shadows and hover effects, animated entrances, translucent top bar, themed scrollbars and popovers. |
 | **v1.0044** | Dashboard: el recuadro de Suricata abre el detalle de alertas; nuevo Test de velocidad en ventana flotante con velocímetro (bajada y subida por separado, 10 s con descarte de arranque); nuevo Verificar puerto (escucha local, port forward y visibilidad desde internet). |
 | **v1.0043** | Timezone fix: alerts, emails and logs use the server timezone (full zone list, browser suggestion, validation); hostname/timezone inputs validated |

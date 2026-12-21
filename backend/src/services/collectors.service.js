@@ -178,6 +178,9 @@ function startCollectors() {
   // Retencion de attack_log (14 dias ruido / 90 dias resto). Si falla, no afecta al colector.
   try { require('./attack-retention').start(); console.log('[Retention] Retencion de attack_log activa') } catch (e) { console.error('[Retention] No se pudo iniciar:', e.message) }
 
+  // Reportes: consumo por equipo, consultas DNS, caídas. Si falla, no afecta al resto.
+  try { require('./usage.service').start(); console.log('[Usage] Consumo, DNS y caídas activos') } catch (e) { console.error('[Usage] No se pudo iniciar:', e.message) }
+
   console.log('[Collectors] OK — tráfico cada 60s, Suricata cada 30s')
 }
 

@@ -100,6 +100,21 @@ function initSchema() {
   try { db.exec('ALTER TABLE attack_log ADD COLUMN threat_key TEXT') } catch(e) {}
   try { db.exec('ALTER TABLE attack_log ADD COLUMN threat_label TEXT') } catch(e) {}
   try { db.exec('ALTER TABLE attack_log ADD COLUMN threat_icon TEXT') } catch(e) {}
+  // Reportes: consumo por equipo (por hora), caídas y consultas DNS agrupadas
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS client_usage (
+      hour INTEGER NOT NULL, ip TEXT NOT NULL, scope TEXT NOT NULL,
+      mac TEXT, name TEXT, rx INTEGER NOT NULL DEFAULT 0, tx INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (hour, ip, scope)
+    );
+    CREATE INDEX IF NOT EXISTS idx_usage_ip ON client_usage(ip, hour);
+    CREATE TABLE IF NOT EXISTS outages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, iface TEXT,
+      started_at INTEGER NOT NULL, ended_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_outages_time ON outages(started_at);
+  `)
+  try { db.exec('ALTER TABLE dns_queries ADD COLUMN hits INTEGER NOT NULL DEFAULT 1') } catch(e) {}
   console.log('[DB] Schema inicializado en', DB_PATH)
 }
 

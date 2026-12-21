@@ -22,12 +22,16 @@ async function prune() {
   const now = Math.floor(Date.now() / 1000)
   const cut = d => now - d * 86400
   const list = NOISE.map(k => `'${k}'`).join(',')
+  let R = { dns: DAYS.dns, traffic: DAYS.traffic, usage: 90, outages: 365 }
+  try { R = { ...R, ...require('./usage.service').getRetention() } } catch (e) {}
   const jobs = [
     ['noise', 'attack_log', 'detected_at', cut(DAYS.noise), `AND threat_key IN (${list})`],
     ['other', 'attack_log', 'detected_at', cut(DAYS.other), `AND (threat_key IS NULL OR threat_key NOT IN (${list}))`],
     ['panel', 'panel_access_log', 'accessed_at', cut(DAYS.panel), ''],
-    ['dns', 'dns_queries', 'queried_at', cut(DAYS.dns), ''],
-    ['traffic', 'traffic_samples', 'sampled_at', cut(DAYS.traffic), '']
+    ['dns', 'dns_queries', 'queried_at', cut(R.dns), ''],
+    ['traffic', 'traffic_samples', 'sampled_at', cut(R.traffic), ''],
+    ['usage', 'client_usage', 'hour', cut(R.usage), ''],
+    ['outages', 'outages', 'started_at', cut(R.outages), 'AND ended_at IS NOT NULL']
   ]
   const out = {}
   for (const [k, table, col, cutoff, extra] of jobs) {

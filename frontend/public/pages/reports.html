@@ -63,6 +63,7 @@
       <button class="btn-report" onclick="loadAll()"><i class="bi bi-search"></i> Generar</button>
       <button class="btn-export" onclick="exportPDF()"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
       <button class="btn-export-csv" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i> CSV</button>
+      <button class="btn-export-csv" onclick="openRetention()" style="margin-left:auto"><i class="bi bi-gear"></i> Retención de datos</button>
     </div>
 
     <!-- Resumen -->
@@ -79,6 +80,8 @@
     <!-- Tabs -->
     <div class="nav-tabs-custom">
       <button class="tab-btn active" onclick="showSection('traffic',this)"><i class="bi bi-speedometer2 me-1"></i>Tráfico</button>
+      <button class="tab-btn" onclick="showSection('usage',this)"><i class="bi bi-pc-display me-1"></i>Consumo por equipo</button>
+      <button class="tab-btn" onclick="showSection('outages',this)"><i class="bi bi-wifi-off me-1"></i>Caídas</button>
       <button class="tab-btn" onclick="showSection('attacks',this)"><i class="bi bi-shield-exclamation me-1"></i>Ataques</button>
       <button class="tab-btn" onclick="showSection('dns',this)"><i class="bi bi-globe me-1"></i>DNS / Sitios</button>
       <button class="tab-btn" onclick="showSection('panel',this)"><i class="bi bi-person-check me-1"></i>Accesos al Panel</button>
@@ -93,6 +96,54 @@
       <div class="report-card">
         <div class="report-card-title"><span><i class="bi bi-ethernet me-2"></i>Top interfaces por consumo</span></div>
         <div id="top-ifaces-list"></div>
+      </div>
+    </div>
+
+    <!-- Consumo por equipo -->
+    <div class="section" id="section-usage">
+      <div class="report-card">
+        <div class="report-card-title"><span><i class="bi bi-pc-display me-2"></i>Consumo por equipo</span></div>
+        <div id="usage-note" style="display:none;margin-bottom:12px;font-size:0.8rem;color:#f59e0b"></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+            <thead><tr style="border-bottom:1px solid var(--border);text-align:left">
+              <th style="padding:8px;color:var(--text-muted)">Equipo</th>
+              <th style="padding:8px;color:var(--text-muted)">IP</th>
+              <th style="padding:8px;color:var(--text-muted)">MAC</th>
+              <th style="padding:8px;color:var(--text-muted)">Internet bajada</th>
+              <th style="padding:8px;color:var(--text-muted)">Internet subida</th>
+              <th style="padding:8px;color:var(--text-muted)">Red local</th>
+              <th style="padding:8px;color:var(--text-muted);min-width:120px">Uso</th>
+            </tr></thead>
+            <tbody id="usage-body"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;font-size:0.75rem;color:var(--text-muted)">Los valores son aproximados: se calculan muestreando las conexiones del firewall cada 30 segundos.</div>
+      </div>
+    </div>
+
+    <!-- Caídas -->
+    <div class="section" id="section-outages">
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="stat-pill"><div class="stat-pill-val" id="out-avail">—</div><div class="stat-pill-label">Disponibilidad</div></div></div>
+        <div class="col-6 col-md-3"><div class="stat-pill"><div class="stat-pill-val" id="out-count" style="color:#f87171">—</div><div class="stat-pill-label">Caídas del servicio</div></div></div>
+        <div class="col-6 col-md-3"><div class="stat-pill"><div class="stat-pill-val" id="out-time">—</div><div class="stat-pill-label">Tiempo sin servicio</div></div></div>
+        <div class="col-6 col-md-3"><div class="stat-pill"><div class="stat-pill-val" id="out-wan" style="color:#f59e0b">—</div><div class="stat-pill-label">Caídas de un enlace</div></div></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title"><span><i class="bi bi-wifi-off me-2"></i>Historial de caídas</span></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem">
+            <thead><tr style="border-bottom:1px solid var(--border);text-align:left">
+              <th style="padding:8px;color:var(--text-muted)">Tipo</th>
+              <th style="padding:8px;color:var(--text-muted)">Enlace</th>
+              <th style="padding:8px;color:var(--text-muted)">Inicio</th>
+              <th style="padding:8px;color:var(--text-muted)">Fin</th>
+              <th style="padding:8px;color:var(--text-muted)">Duración</th>
+            </tr></thead>
+            <tbody id="outages-body"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -130,8 +181,12 @@
     <!-- DNS -->
     <div class="section" id="section-dns">
       <div class="report-card">
-        <div class="report-card-title"><span><i class="bi bi-globe me-2"></i>Dominios más consultados</span></div>
+        <div class="report-card-title">
+          <span><i class="bi bi-globe me-2"></i>Dominios más consultados</span>
+          <select class="filter-control" id="dns-client" onchange="reloadDNS()" style="font-size:0.78rem;padding:4px 10px"><option value="">Todos los equipos</option></select>
+        </div>
         <div id="dns-list"></div>
+        <div style="margin-top:10px;font-size:0.75rem;color:var(--text-muted)">Se registran las consultas DNS que los equipos hacen a este firewall.</div>
       </div>
     </div>
 
@@ -155,6 +210,45 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Detalle de un equipo -->
+  <div class="modal fade" id="client-modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="client-title" style="font-size:0.95rem"></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px">Consumo de internet por hora</div>
+          <canvas id="client-chart" height="90"></canvas>
+          <div style="font-size:0.75rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin:18px 0 8px">Sitios más visitados</div>
+          <div id="client-sites"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retención -->
+  <div class="modal fade" id="retention-modal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" style="font-size:0.95rem"><i class="bi bi-gear me-2"></i>Retención de datos</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="font-size:0.85rem">
+          <div style="color:var(--text-muted);margin-bottom:14px">Los datos más viejos se borran solos todos los días. Menos días ocupa menos disco.</div>
+          <div class="data-row"><label><input type="checkbox" id="ret-usage-on" class="me-2">Registrar consumo por equipo</label><span><input type="number" id="ret-usage" min="1" max="730" class="filter-control" style="width:80px"> días</span></div>
+          <div class="data-row"><label><input type="checkbox" id="ret-dns-on" class="me-2">Registrar sitios visitados (DNS)</label><span><input type="number" id="ret-dns" min="1" max="730" class="filter-control" style="width:80px"> días</span></div>
+          <div class="data-row"><span>Tráfico por interfaz</span><span><input type="number" id="ret-traffic" min="1" max="730" class="filter-control" style="width:80px"> días</span></div>
+          <div class="data-row"><span>Historial de caídas</span><span><input type="number" id="ret-outages" min="1" max="730" class="filter-control" style="width:80px"> días</span></div>
+          <div id="ret-status" style="margin-top:12px;font-size:0.78rem;color:var(--text-muted)"></div>
+        </div>
+        <div class="modal-footer"><button class="btn-report" onclick="saveRetention()"><i class="bi bi-check2"></i> Guardar</button></div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal de detalle de ataques -->
@@ -220,7 +314,7 @@
       const toWithTime = f.to + 'T23:59:59'
       const fromWithTime = f.from + 'T00:00:00'
       const params = new URLSearchParams({ from: fromWithTime, to: toWithTime, groupBy: f.groupBy })
-      const [summary, traffic, topIfaces, attacksCountry, attacksType, attacksTimeline, topIPs, dns, panelLog] = await Promise.all([
+      const [summary, traffic, topIfaces, attacksCountry, attacksType, attacksTimeline, topIPs, dns, panelLog, usage, outages] = await Promise.all([
         fetch('/api/reports/summary?' + params, h).then(r => r.json()),
         fetch('/api/reports/traffic?' + params, h).then(r => r.json()),
         fetch('/api/reports/traffic/top-interfaces?' + params, h).then(r => r.json()),
@@ -229,10 +323,15 @@
         fetch('/api/reports/attacks/timeline?' + params, h).then(r => r.json()),
         fetch('/api/reports/attacks/top-ips?' + params, h).then(r => r.json()),
         fetch('/api/reports/dns/top-domains?' + params, h).then(r => r.json()),
-        fetch('/api/reports/panel/access?' + params + '&limit=200', h).then(r => r.json())
+        fetch('/api/reports/panel/access?' + params + '&limit=200', h).then(r => r.json()),
+        fetch('/api/reports/usage?' + params, h).then(r => r.json()).catch(() => ({})),
+        fetch('/api/reports/outages?' + params, h).then(r => r.json()).catch(() => ({}))
       ])
 
-      _reportData = { summary, traffic, topIfaces, attacksCountry, attacksType, attacksTimeline, topIPs, dns, panelLog }
+      _reportData = { summary, traffic, topIfaces, attacksCountry, attacksType, attacksTimeline, topIPs, dns, panelLog, usage, outages }
+      document.getElementById('dns-client').value = ''
+      renderUsage(usage.clients || [])
+      renderOutages(outages)
 
       renderSummary(summary)
       renderTrafficChart(traffic.traffic || [])
@@ -413,7 +512,7 @@
           <span style="font-weight:700">${d.queries} consultas</span>
         </div>
         <div class="bar-fill" style="width:${Math.round(d.queries/max*100)}%"></div>
-      `).join('') || '<div style="color:var(--text-muted)">Sin datos DNS (requiere activar logging en Unbound)</div>'
+      `).join('') || '<div style="color:var(--text-muted)">Sin consultas DNS registradas todavía</div>'
     }
 
     function renderPanelLog(data) {
@@ -490,6 +589,122 @@
     }
 
     // ── Exportar CSV ─────────────────────────────────────────────────────────
+    // ── Consumo por equipo ───────────────────────────────────────────────────
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+    function fmtDur(sec) {
+      sec = Math.round(sec || 0)
+      if (sec < 60) return sec + ' s'
+      const d = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60)
+      return (d ? d + ' d ' : '') + (hh ? hh + ' h ' : '') + (m ? m + ' min' : '')
+    }
+    function fmtDate(ts) { return ts ? new Date(ts * 1000).toLocaleString() : '—' }
+
+    function renderUsage(rows) {
+      const body = document.getElementById('usage-body')
+      const max = Math.max(1, ...rows.map(r => r.rx_wan + r.tx_wan))
+      body.innerHTML = rows.map(r => `
+        <tr style="border-bottom:1px solid var(--border);cursor:pointer" onclick="openClient('${esc(r.ip)}')">
+          <td style="padding:8px;font-weight:600">${esc(r.name) || '—'}</td>
+          <td style="padding:8px;font-family:monospace;color:var(--accent)">${esc(r.ip)}</td>
+          <td style="padding:8px;font-family:monospace;color:var(--text-muted)">${esc(r.mac) || '—'}</td>
+          <td style="padding:8px;color:#22c55e;font-weight:600">${formatBytes(r.rx_wan)}</td>
+          <td style="padding:8px;color:#f59e0b;font-weight:600">${formatBytes(r.tx_wan)}</td>
+          <td style="padding:8px;color:var(--text-muted)">${formatBytes(r.rx_lan + r.tx_lan)}</td>
+          <td style="padding:8px"><div class="bar-fill" style="width:${Math.round((r.rx_wan + r.tx_wan) / max * 100)}%"></div></td>
+        </tr>`).join('') || '<tr><td colspan="7" style="padding:14px;color:var(--text-muted)">Todavía no hay datos de consumo en este período</td></tr>'
+      const sel = document.getElementById('dns-client')
+      const cur = sel.value
+      sel.innerHTML = '<option value="">Todos los equipos</option>' + rows.map(r => `<option value="${esc(r.ip)}">${esc(r.name ? r.name + ' — ' + r.ip : r.ip)}</option>`).join('')
+      sel.value = cur
+    }
+
+    let _clientChart = null
+    async function openClient(ip) {
+      const f = getFilters()
+      const params = new URLSearchParams({ ip, from: f.from + 'T00:00:00', to: f.to + 'T23:59:59' })
+      const row = (_reportData.usage?.clients || []).find(c => c.ip === ip) || {}
+      document.getElementById('client-title').textContent = (row.name ? row.name + ' — ' : '') + ip + (row.mac ? ' — ' + row.mac : '')
+      new bootstrap.Modal(document.getElementById('client-modal')).show()
+      const d = await fetch('/api/reports/usage/client?' + params, h).then(r => r.json()).catch(() => ({}))
+      const series = d.series || []
+      if (_clientChart) _clientChart.destroy()
+      _clientChart = new Chart(document.getElementById('client-chart'), {
+        type: 'bar',
+        data: {
+          labels: series.map(x => new Date(x.hour * 1000).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })),
+          datasets: [
+            { label: 'Bajada (MB)', data: series.map(x => +(x.rx / 1048576).toFixed(2)), backgroundColor: '#22c55e' },
+            { label: 'Subida (MB)', data: series.map(x => +(x.tx / 1048576).toFixed(2)), backgroundColor: '#f59e0b' }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+          scales: { x: { ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 12 }, grid: { color: 'rgba(128,128,128,0.18)' } }, y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(128,128,128,0.18)' } } } }
+      })
+      const sites = d.sites || [], max = sites[0]?.hits || 1
+      document.getElementById('client-sites').innerHTML = sites.map(x => `
+        <div class="data-row"><span style="font-family:monospace;color:var(--accent)">${esc(x.domain)}</span><span style="font-weight:700">${x.hits}</span></div>
+        <div class="bar-fill" style="width:${Math.round(x.hits / max * 100)}%"></div>`).join('') || '<div style="color:var(--text-muted)">Sin sitios registrados para este equipo</div>'
+    }
+
+    async function reloadDNS() {
+      const f = getFilters()
+      const params = new URLSearchParams({ from: f.from + 'T00:00:00', to: f.to + 'T23:59:59' })
+      const c = document.getElementById('dns-client').value
+      if (c) params.set('client', c)
+      const d = await fetch('/api/reports/dns/top-domains?' + params, h).then(r => r.json()).catch(() => ({}))
+      renderDNS(d.domains || [])
+    }
+
+    // ── Caídas ───────────────────────────────────────────────────────────────
+    function renderOutages(d) {
+      const s = d.summary || {}
+      document.getElementById('out-avail').textContent = (s.availability != null ? s.availability.toFixed(2) : '—') + '%'
+      document.getElementById('out-count').textContent = s.count ?? 0
+      document.getElementById('out-time').textContent = fmtDur(s.downSeconds)
+      document.getElementById('out-wan').textContent = s.wanCount ?? 0
+      const kinds = { internet: ['Sin internet', '#f87171'], wan: ['Caída de un enlace', '#f59e0b'], power: ['Equipo apagado o reiniciado', '#a855f7'] }
+      document.getElementById('outages-body').innerHTML = (d.outages || []).map(o => {
+        const k = kinds[o.kind] || [o.kind, '#94a3b8']
+        return `<tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:8px"><span style="color:${k[1]};font-weight:600">${k[0]}</span></td>
+          <td style="padding:8px;font-family:monospace">${esc(o.iface) || '—'}</td>
+          <td style="padding:8px">${fmtDate(o.started_at)}</td>
+          <td style="padding:8px">${o.ongoing ? '<span style="color:#f87171;font-weight:600">En curso</span>' : fmtDate(o.ended_at)}</td>
+          <td style="padding:8px;font-weight:600">${fmtDur(o.totalSeconds)}</td>
+        </tr>`
+      }).join('') || '<tr><td colspan="5" style="padding:14px;color:var(--text-muted)">Sin caídas registradas en este período</td></tr>'
+    }
+
+    // ── Retención ────────────────────────────────────────────────────────────
+    async function openRetention() {
+      const d = await fetch('/api/reports/config', h).then(r => r.json()).catch(() => null)
+      if (!d) return
+      const c = d.config
+      document.getElementById('ret-usage-on').checked = c.usage.enabled
+      document.getElementById('ret-usage').value = c.usage.days
+      document.getElementById('ret-dns-on').checked = c.dns.enabled
+      document.getElementById('ret-dns').value = c.dns.days
+      document.getElementById('ret-traffic').value = c.traffic.days
+      document.getElementById('ret-outages').value = c.outages.days
+      const st = d.status || {}
+      const el = document.getElementById('ret-status')
+      el.innerHTML = ''
+      const add = (txt, bad) => { const x = document.createElement('div'); x.textContent = txt; if (bad) x.style.color = '#f59e0b'; el.appendChild(x) }
+      add(st.usage?.error ? 'Consumo: ' + st.usage.error : 'Consumo: funcionando', !!st.usage?.error)
+      add(st.dns?.running ? 'Sitios visitados: funcionando' : 'Sitios visitados: detenido', !st.dns?.running)
+      new bootstrap.Modal(document.getElementById('retention-modal')).show()
+    }
+    async function saveRetention() {
+      const n = id => parseInt(document.getElementById(id).value, 10)
+      const body = {
+        usage: { enabled: document.getElementById('ret-usage-on').checked, days: n('ret-usage') },
+        dns: { enabled: document.getElementById('ret-dns-on').checked, days: n('ret-dns') },
+        traffic: { days: n('ret-traffic') }, outages: { days: n('ret-outages') }
+      }
+      const r = await fetch('/api/reports/config', { method: 'POST', headers: { ...h.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (r.ok) bootstrap.Modal.getInstance(document.getElementById('retention-modal')).hide()
+    }
+
     function exportCSV() {
       const f = getFilters()
       const rows = [['Tipo','Dato','Valor']]
@@ -508,6 +723,13 @@
 
       ;(_reportData.attacksCountry?.countries || []).forEach(c => {
         rows.push(['Ataque por país', c.country||'?', `${c.total} ataques - ${c.unique_ips} IPs`])
+      })
+
+      ;(_reportData.usage?.clients || []).forEach(c => {
+        rows.push(['Consumo', `${c.name || ''} ${c.ip} ${c.mac || ''}`.trim(), `bajada ${formatBytes(c.rx_wan)} - subida ${formatBytes(c.tx_wan)} - red local ${formatBytes(c.rx_lan + c.tx_lan)}`])
+      })
+      ;(_reportData.outages?.outages || []).forEach(o => {
+        rows.push(['Caída', `${o.kind} ${o.iface || ''}`.trim(), `${fmtDate(o.started_at)} - ${o.ongoing ? 'en curso' : fmtDate(o.ended_at)} - ${fmtDur(o.totalSeconds)}`])
       })
 
       ;(_reportData.dns?.domains || []).forEach(d => {
