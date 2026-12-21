@@ -10,6 +10,7 @@ const CATEGORIES = {
   wan:        { defaultExternal: true,  label: ['Internet links up/down', 'Caídas y recuperaciones de Internet', 'Quedas e recuperações da Internet', 'Internet-Ausfälle und -Wiederherstellung', 'Pannes et reprises d\'Internet'] },
   config:     { defaultExternal: false, label: ['Configuration changes', 'Cambios de configuración', 'Alterações de configuração', 'Konfigurationsänderungen', 'Modifications de configuration'] },
   cert:       { defaultExternal: true,  label: ['Certificate expiry', 'Vencimiento de certificados', 'Vencimento de certificados', 'Ablauf von Zertifikaten', 'Expiration des certificats'] },
+  network:    { defaultExternal: true,  label: ['Network threats (duplicate IP, rogue DHCP)', 'Amenazas en la red (IP duplicada, DHCP falso)', 'Ameaças na rede (IP duplicado, DHCP falso)', 'Netzwerkbedrohungen (doppelte IP, falscher DHCP)', 'Menaces réseau (IP en double, faux DHCP)'] },
   system:     { defaultExternal: true,  label: ['System health', 'Salud del sistema', 'Saúde do sistema', 'Systemzustand', 'État du système'] }
 }
 
@@ -57,6 +58,15 @@ const CODES = {
   zfs_unhealthy: { sev: 'critical', cat: 'system', cooldown: 6 * 60 * MIN,
     t: ['Storage problem (ZFS)', 'Problema de almacenamiento (ZFS)', 'Problema de armazenamento (ZFS)', 'Speicherproblem (ZFS)', 'Problème de stockage (ZFS)'],
     m: ['ZFS reports a problem: {detail}', 'ZFS informa un problema: {detail}', 'O ZFS informa um problema: {detail}', 'ZFS meldet ein Problem: {detail}', 'ZFS signale un problème : {detail}'] },
+  ip_conflict: { sev: 'warning', cat: 'network', cooldown: 30 * MIN,
+    t: ['Duplicate IP address', 'IP duplicada en la red', 'IP duplicado na rede', 'Doppelte IP-Adresse', 'Adresse IP en double'],
+    m: ['Two devices ({mac1} and {mac2}) are using the same IP {ip} on {iface}.', 'Dos equipos ({mac1} y {mac2}) están usando la misma IP {ip} en {iface}.', 'Dois equipamentos ({mac1} e {mac2}) estão usando o mesmo IP {ip} em {iface}.', 'Zwei Geräte ({mac1} und {mac2}) verwenden dieselbe IP {ip} auf {iface}.', 'Deux appareils ({mac1} et {mac2}) utilisent la même IP {ip} sur {iface}.'] },
+  arp_spoof: { sev: 'critical', cat: 'network', cooldown: 10 * MIN,
+    t: ['Someone is impersonating the firewall', 'Alguien se hace pasar por el firewall', 'Alguém está se passando pelo firewall', 'Jemand gibt sich als Firewall aus', 'Quelqu\'un usurpe l\'identité du pare-feu'],
+    m: ['The device {mac} is claiming the firewall IP {ip} on {iface} (possible ARP spoofing attack).', 'El equipo {mac} dice tener la IP del firewall {ip} en {iface} (posible ataque de suplantación ARP).', 'O equipamento {mac} afirma ter o IP do firewall {ip} em {iface} (possível ataque de falsificação ARP).', 'Das Gerät {mac} beansprucht die Firewall-IP {ip} auf {iface} (möglicher ARP-Spoofing-Angriff).', 'L\'appareil {mac} revendique l\'IP du pare-feu {ip} sur {iface} (attaque d\'usurpation ARP possible).'] },
+  rogue_dhcp: { sev: 'critical', cat: 'network', cooldown: 30 * MIN,
+    t: ['Rogue DHCP server detected', 'Servidor DHCP falso detectado', 'Servidor DHCP falso detectado', 'Falscher DHCP-Server erkannt', 'Faux serveur DHCP détecté'],
+    m: ['The device {ip} ({mac}) is handing out addresses ({offered}) on {iface}. It is not this firewall.', 'El equipo {ip} ({mac}) está repartiendo direcciones ({offered}) en {iface}. No es este firewall.', 'O equipamento {ip} ({mac}) está distribuindo endereços ({offered}) em {iface}. Não é este firewall.', 'Das Gerät {ip} ({mac}) vergibt Adressen ({offered}) auf {iface}. Es ist nicht diese Firewall.', 'L\'appareil {ip} ({mac}) distribue des adresses ({offered}) sur {iface}. Ce n\'est pas ce pare-feu.'] },
   test: { sev: 'info', cat: 'system', cooldown: 0,
     t: ['Test alert', 'Alerta de prueba', 'Alerta de teste', 'Testalarm', 'Alerte de test'],
     m: ['This is a test. If you can read it, notifications work.', 'Esto es una prueba. Si lo estás leyendo, las notificaciones funcionan.', 'Isto é um teste. Se você está lendo, as notificações funcionam.', 'Das ist ein Test. Wenn Sie das lesen, funktionieren die Benachrichtigungen.', 'Ceci est un test. Si vous lisez ceci, les notifications fonctionnent.'] }

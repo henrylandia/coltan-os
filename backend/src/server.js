@@ -100,6 +100,7 @@ fastify.register(require('./routes/language.routes'))
 fastify.register(require('./routes/https.routes'))
 fastify.register(require('./routes/alerts.routes'))
 fastify.register(require('./routes/panel-access.routes'))
+fastify.register(require('./routes/netguard.routes'))
   fastify.register(require('./routes/console.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
@@ -147,6 +148,9 @@ const start = async () => {
 
     // Lista de IPs permitidas: si quedó una confirmación pendiente, se respeta o se revierte
     try { panelAccess.recover() } catch(e) { console.error('[PanelAccess] recover:', e.message) }
+
+    // Vigilancia de red: IP duplicada, suplantación ARP y DHCP falso
+    try { require('./services/netguard.service').start() } catch(e) { console.error('[NetGuard] start:', e.message) }
 
     // Centro de alertas (campanita + Telegram/mail/webhook)
     try { require('./services/alerts.service').start() } catch(e) { console.error('[Alerts] start:', e.message) }

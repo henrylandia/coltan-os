@@ -64,7 +64,7 @@
 
       <!-- Module Selector Cards -->
       <div class="row g-3 mb-4">
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="module-card active" id="card-dns" onclick="switchModule('dns')">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
@@ -81,7 +81,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="module-card" id="card-ids" onclick="switchModule('ids')">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
@@ -101,7 +101,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
           <div class="module-card" id="card-access" onclick="switchModule('access')">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
@@ -114,6 +114,23 @@
               <div style="text-align:right">
                 <div><span class="badge-stopped" id="access-badge">Desactivado</span></div>
                 <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>IPs:</span> <strong style="color:var(--accent)" id="access-count">0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="module-card" id="card-guard" onclick="switchModule('guard')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:14px">
+                <span style="font-size:2rem">📡</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem">Vigilancia de red</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">IP duplicada y DHCP falso</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div><span class="badge-stopped" id="guard-badge">Desactivado</span></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Eventos:</span> <strong style="color:#f59e0b" id="guard-count">0</strong></div>
               </div>
             </div>
           </div>
@@ -247,6 +264,40 @@
           </div>
         </div>
       </div>
+
+      <!-- NETWORK GUARD MODULE -->
+      <div id="module-guard" class="module-section">
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-broadcast me-2"></i>Vigilancia de red</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Mira en silencio las redes locales y avisa por la campanita (y Telegram, si lo configuraste) cuando detecta dos equipos con la misma IP, alguien que se hace pasar por el firewall (ARP) o un servidor DHCP que no es este equipo.</div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="guard-enabled" checked><span>Activar la vigilancia de red</span></label>
+          <div style="font-size:0.85rem"><span>Redes vigiladas:</span> <strong id="guard-ifaces">-</strong></div>
+          <div class="d-flex" style="gap:24px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Servidores DHCP de confianza (uno por línea)</div>
+              <textarea class="form-control" id="guard-trusted" rows="3" placeholder="192.168.1.2" style="width:280px"></textarea>
+            </div>
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">IPs a ignorar (uno por línea)</div>
+              <textarea class="form-control" id="guard-ignore" rows="3" placeholder="192.168.1.30" style="width:280px"></textarea>
+            </div>
+          </div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap">
+            <button class="btn btn-accent" id="guard-save" onclick="saveGuard()"><i class="bi bi-check2 me-1"></i>Guardar</button>
+            <button class="btn btn-outline-secondary" onclick="probeGuard()"><i class="bi bi-radar me-1"></i>Buscar servidores DHCP ahora</button>
+          </div>
+          <div id="guard-msg" style="font-size:0.85rem"></div>
+          <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>El firewall pide una dirección DHCP de prueba cada 5 minutos para descubrir servidores falsos. No usa tu pool de forma permanente.</span></div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
+          <div class="d-flex align-items-center" style="justify-content:space-between">
+            <div class="section-title mb-0"><i class="bi bi-exclamation-diamond me-2"></i>Eventos detectados</div>
+            <button class="btn btn-sm btn-outline-secondary" onclick="clearGuardEvents()"><i class="bi bi-trash me-1"></i><span>Borrar</span></button>
+          </div>
+          <div id="guard-events" style="font-size:0.85rem"></div>
+        </div>
+      </div>
+
 
       <!-- PANEL ACCESS MODULE -->
       <div id="module-access" class="module-section">
@@ -480,9 +531,75 @@
       document.getElementById('module-access').className = 'module-section' + (mod === 'access' ? ' active' : '')
       document.getElementById('card-access').className = 'module-card' + (mod === 'access' ? ' active' : '')
       if (mod === 'access') loadAccess()
+      document.getElementById('module-guard').className = 'module-section' + (mod === 'guard' ? ' active' : '')
+      document.getElementById('card-guard').className = 'module-card' + (mod === 'guard' ? ' active' : '')
+      if (mod === 'guard') loadGuard()
       if (mod === 'ids') { loadThreatFilters(); loadSuricataAlerts(); loadSuricataConfig(); loadAutoBlock() }
     }
 
+
+
+    // ── VIGILANCIA DE RED ─────────────────────────────────────────────────────
+    function guardKindText(k) { return k === 'ip_conflict' ? 'IP duplicada' : (k === 'arp_spoof' ? 'Suplantación del firewall' : 'DHCP falso') }
+    function setGuardBadge(d) {
+      const b = document.getElementById('guard-badge')
+      b.textContent = d.enabled ? 'Activo' : 'Desactivado'
+      b.className = d.enabled ? 'badge-running' : 'badge-stopped'
+      document.getElementById('guard-count').textContent = (d.events || []).length
+    }
+    async function loadGuard() {
+      try {
+        const r = await fetch('/api/netguard', h)
+        if (!r.ok) return
+        const d = await r.json()
+        document.getElementById('guard-enabled').checked = !!d.enabled
+        document.getElementById('guard-trusted').value = (d.trustedDhcp || []).join('\n')
+        document.getElementById('guard-ignore').value = (d.ignoreIps || []).join('\n')
+        document.getElementById('guard-ifaces').textContent = (d.status || []).map(x => x.iface).join(', ') || '-'
+        setGuardBadge(d)
+        const box = document.getElementById('guard-events'); box.innerHTML = ''
+        if (!(d.events || []).length) { box.textContent = 'Sin eventos. La red está tranquila.'; box.style.color = 'var(--text-muted)'; return }
+        box.style.color = ''
+        d.events.forEach(ev => {
+          const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'; row.style.flexWrap = 'wrap'
+          const kind = document.createElement('strong'); kind.style.minWidth = '190px'; kind.style.color = ev.kind === 'ip_conflict' ? '#f59e0b' : '#ef4444'; kind.textContent = guardKindText(ev.kind)
+          const det = document.createElement('span'); det.style.flex = '1'
+          det.textContent = ev.kind === 'ip_conflict' ? ev.ip + ' — ' + ev.mac + ' / ' + ev.other
+            : (ev.kind === 'arp_spoof' ? ev.ip + ' ← ' + ev.mac : ev.ip + ' (' + ev.mac + ') → ' + (ev.offered || '-'))
+          const ifc = document.createElement('span'); ifc.style.color = 'var(--text-muted)'; ifc.textContent = ev.iface
+          const tm = document.createElement('span'); tm.style.color = 'var(--text-muted)'; tm.textContent = new Date(ev.ts).toLocaleString()
+          row.append(kind, det, ifc, tm)
+          if (ev.kind === 'rogue_dhcp') {
+            const b = document.createElement('button'); b.className = 'btn btn-sm btn-outline-secondary'; b.innerHTML = '<i class="bi bi-shield-check me-1"></i>'
+            const t = document.createElement('span'); t.textContent = 'Es de confianza'; b.appendChild(t)
+            b.onclick = () => { const ta = document.getElementById('guard-trusted'); if (!ta.value.split('\n').includes(ev.ip)) ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + ev.ip; showAlert('Agregado. Tocá Guardar para confirmar.') }
+            row.appendChild(b)
+          }
+          box.appendChild(row)
+        })
+      } catch (e) {}
+    }
+    async function saveGuard() {
+      const lines = id => document.getElementById(id).value.split('\n').map(x => x.trim()).filter(Boolean)
+      const out = document.getElementById('guard-msg'); out.textContent = ''
+      try {
+        const r = await fetch('/api/netguard', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('guard-enabled').checked, trustedDhcp: lines('guard-trusted'), ignoreIps: lines('guard-ignore') }) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { showAlert(d.error || 'Error', true); return }
+        showAlert('Guardado'); loadGuard()
+      } catch (e) { showAlert('Error', true) }
+    }
+    async function probeGuard() {
+      try {
+        await fetch('/api/netguard/probe', { method: 'POST', headers: h.headers, body: '{}' })
+        showAlert('Consulta enviada. Si hay un servidor falso, aparece en unos segundos.')
+        setTimeout(loadGuard, 6000)
+      } catch (e) { showAlert('Error', true) }
+    }
+    async function clearGuardEvents() {
+      try { await fetch('/api/netguard/events', { method: 'DELETE', headers: h.headers }); loadGuard() } catch (e) {}
+    }
+    fetch('/api/netguard', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setGuardBadge(d) }).catch(() => {})
 
     // ── ACCESO AL PANEL (lista de IPs permitidas) ─────────────────────────────
     let paEntries = [], paMyIp = '', paCountdown = null
