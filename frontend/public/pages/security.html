@@ -127,6 +127,7 @@
           <li class="nav-item"><a class="nav-link" href="#" onclick="showDnsTab('whitelist',this)"><i class="bi bi-check-circle me-2"></i>Whitelist</a></li>
           <li class="nav-item"><a class="nav-link" href="#" onclick="showDnsTab('blacklist',this)"><i class="bi bi-x-circle me-2"></i>Blacklist</a></li>
           <li class="nav-item"><a class="nav-link" href="#" onclick="showDnsTab('test',this)"><i class="bi bi-search me-2"></i>Test</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showDnsTab('forced',this)"><i class="bi bi-signpost-split me-2"></i>DNS forzado</a></li>
         </ul>
         <div id="dns-tab-config">
           <div class="settings-card">
@@ -215,6 +216,23 @@
               <input type="text" class="form-control" id="blacklist-input" placeholder="dominio.com" style="max-width:300px">
               <button class="btn btn-danger-soft" onclick="addBlacklist()"><i class="bi bi-plus me-1"></i>Agregar</button>
             </div>
+          </div>
+        </div>
+        <div id="dns-tab-forced" style="display:none">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-signpost-split me-2"></i>DNS forzado</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Obliga a todos los equipos de la red a usar el DNS del firewall. Aunque alguien configure 8.8.8.8 u otro DNS en su equipo, sus consultas se redirigen acá, así el bloqueador de DNS y los reportes no se pueden esquivar.</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="fdns-enabled"><span>Forzar el uso del DNS del firewall</span></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="fdns-dot" checked><span>Bloquear DNS sobre TLS (puerto 853)</span></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="fdns-doh" checked><span>Bloquear los servidores DNS sobre HTTPS más conocidos</span></label>
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Equipos exentos (uno por línea, IP o red). Siguen usando el DNS que quieran.</div>
+              <textarea class="form-control" id="fdns-exempt" rows="3" placeholder="192.168.1.20" style="max-width:320px"></textarea>
+            </div>
+            <div style="font-size:0.85rem"><span>Redes donde se aplica:</span> <strong id="fdns-nets">-</strong></div>
+            <div><button class="btn btn-accent" id="fdns-apply" onclick="applyForcedDns()"><i class="bi bi-check2 me-1"></i>Aplicar</button></div>
+            <div id="fdns-result" style="font-size:0.85rem"></div>
+            <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>Solo se activa en las redes donde el DNS del firewall responde. Se aplica con reversión automática si perdés el acceso.</span></div>
           </div>
         </div>
         <div id="dns-tab-test" style="display:none">
@@ -553,14 +571,49 @@
     }
     fetch('/api/panel-access', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setAccessBadge(d) }).catch(() => {})
 
+
+    // ── DNS FORZADO ───────────────────────────────────────────────────────────
+    async function loadForcedDns() {
+      try {
+        const r = await fetch('/api/forced-dns', h)
+        if (!r.ok) return
+        const d = await r.json()
+        document.getElementById('fdns-enabled').checked = !!d.enabled
+        document.getElementById('fdns-dot').checked = d.blockDot !== false
+        document.getElementById('fdns-doh').checked = d.blockDoh !== false
+        document.getElementById('fdns-exempt').value = (d.exempt || []).join('\n')
+        document.getElementById('fdns-nets').textContent = (d.lans || []).map(l => l.name + (l.ip ? ' (' + l.ip + ')' : '')).join(', ') || '-'
+      } catch (e) {}
+    }
+    async function applyForcedDns() {
+      const btn = document.getElementById('fdns-apply'); btn.disabled = true
+      const out = document.getElementById('fdns-result'); out.innerHTML = ''
+      const line = (color, icon, txt) => { const d = document.createElement('div'); d.style.cssText = 'margin-top:4px;color:' + color; d.innerHTML = '<i class="bi bi-' + icon + ' me-2"></i>'; const sp = document.createElement('span'); sp.textContent = txt; d.appendChild(sp); out.appendChild(d); return d }
+      try {
+        const body = { enabled: document.getElementById('fdns-enabled').checked, blockDot: document.getElementById('fdns-dot').checked, blockDoh: document.getElementById('fdns-doh').checked,
+          exempt: document.getElementById('fdns-exempt').value.split('\n').map(x => x.trim()).filter(Boolean) }
+        const r = await fetch('/api/forced-dns', { method: 'POST', headers: h.headers, body: JSON.stringify(body) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) {
+          line('#f87171', 'x-circle-fill', d.error || 'Error')
+          ;(d.failed || []).forEach(f => line('#f59e0b', 'exclamation-triangle-fill', f.name + (f.ip ? ' (' + f.ip + ')' : '')))
+          return
+        }
+        line('#22c55e', 'check-circle-fill', body.enabled ? 'DNS forzado activado en:' : 'DNS forzado desactivado')
+        if (body.enabled) { const l = out.lastChild; const sp = document.createElement('strong'); sp.style.marginLeft = '6px'; sp.textContent = (d.ifaces || []).join(', '); l.appendChild(sp) }
+        ;(d.skipped || []).forEach(f => { const l = line('#f59e0b', 'exclamation-triangle-fill', f.name + (f.ip ? ' (' + f.ip + ')' : '')); const rs = document.createElement('span'); rs.style.marginLeft = '8px'; rs.textContent = f.reason === 'no_ip' ? 'sin IP' : 'el DNS del firewall no responde en esta red'; l.appendChild(rs) })
+      } catch (e) { line('#f87171', 'x-circle-fill', 'Error') } finally { btn.disabled = false }
+    }
+
     // ── DNS TABS ──────────────────────────────────────────────────────────────
     function showDnsTab(tab, el) {
-      ['config','whitelist','blacklist','test'].forEach(t => {
+      ['config','whitelist','blacklist','test','forced'].forEach(t => {
         document.getElementById('dns-tab-' + t).style.display = t === tab ? 'block' : 'none'
       })
       document.querySelectorAll('#dns-tabs .nav-link').forEach(e => e.classList.remove('active'))
       if (el) el.classList.add('active')
       if (tab === 'whitelist' || tab === 'blacklist') loadLists()
+      if (tab === 'forced') loadForcedDns()
     }
 
     // ── IDS TABS ──────────────────────────────────────────────────────────────

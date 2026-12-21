@@ -9,6 +9,7 @@ const {
 } = require('../services/firewall.service')
 const rb = require('../services/rollback.service')
 const geo = require('../services/geoblock.service')
+const fdns = require('../services/forcedns.service')
 
 // Aplica un cambio de firewall con red de seguridad: si despues del cambio el panel deja de ser alcanzable
 // desde el equipo del administrador, se restaura la configuracion anterior (ver rollback.service.js)
@@ -61,6 +62,35 @@ async function firewallRoutes(fastify, options) {
     const failed = await geo.ensureZones(cfg.countries, true)
     if (cfg.enabled) await generateAndReload()
     return { success: failed.length === 0, failed, ...geo.summary() }
+  })
+
+  // ── DNS forzado ───────────────────────────────────────────────────────────
+  fastify.get('/api/forced-dns', { onRequest: [fastify.authenticate] }, async () => {
+    const lans = await require('../services/firewall.service').getLanIfaces()
+    const list = []
+    for (const n of lans) list.push({ name: n, ip: await fdns.ifaceIp(n) })
+    return { ...fdns.getConfig(), lans: list, dohCount: fdns.DOH_SERVERS.length }
+  })
+
+  fastify.post('/api/forced-dns', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    let cfg
+    try { cfg = fdns.validate(req.body || {}) } catch (e) { return reply.code(400).send({ success: false, error: 'Invalid IP or network' }) }
+    const prev = fdns.getConfig()
+    let skipped = []
+    if (cfg.enabled) {
+      // solo se redirige en las interfaces donde el DNS del firewall realmente responde
+      const lans = await require('../services/firewall.service').getLanIfaces()
+      const v = await fdns.verifyLans(lans)
+      if (!v.ok.length) return { success: false, error: 'The firewall DNS (Unbound) does not answer on any local network', failed: v.failed }
+      cfg.ifaces = v.ok; skipped = v.failed
+    } else cfg.ifaces = []
+    return await guarded(req, 'rules', async () => {
+      fdns.saveConfig(cfg)
+      let r
+      try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
+      if (r && r.success === false) { fdns.saveConfig(prev); try { await generateAndReload() } catch (e2) {} return r }
+      return { success: true, ifaces: cfg.ifaces, skipped }
+    })
   })
 
   // Status

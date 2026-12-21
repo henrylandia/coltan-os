@@ -73,6 +73,10 @@ body { transition: background-color .25s ease, color .25s ease; -webkit-font-smo
 .btn-accent, .btn-speedtest, .btn-report { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease; }
 .btn-accent:hover, .btn-report:hover { transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); opacity: 1 !important; }
 .btn-speedtest:hover { transform: translateY(-1px); }
+/* Bootstrap deja el fondo transparente en :hover de .btn sin variante; se mantiene el color de acento */
+.btn-accent:hover, .btn-accent:focus, .btn-accent:active, .btn-accent:focus-visible,
+.btn-report:hover, .btn-report:focus, .btn-report:active { background: var(--accent); color: #fff; border-color: transparent; }
+.btn-accent:disabled, .btn-report:disabled { background: var(--accent); color: #fff; opacity: .6; }
 .btn-accent:active, .btn-report:active, .btn-speedtest:active { transform: translateY(0); box-shadow: none; }
 .form-control, .form-select { transition: border-color .2s ease, box-shadow .2s ease; }
 .form-control:focus, .form-select:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important; }

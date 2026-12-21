@@ -17,6 +17,7 @@ const FILES = {   // nombre de copia -> archivo real
   'blocked-ips.json': path.join(CONF, 'blocked-ips.json'),
   'port-forwards.json': path.join(CONF, 'port-forwards.json'),
   'geoblock.json': path.join(CONF, 'geoblock.json'),
+  'forced-dns.json': path.join(CONF, 'forced-dns.json'),
   'pf.conf': PF_CONF
 }
 

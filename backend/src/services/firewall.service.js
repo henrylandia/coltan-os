@@ -293,6 +293,8 @@ async function generatePFConf() {
   const enabledForwards = portForwards.filter(p => p.enabled)
   let geo = { options: '', rules: '' }
   try { geo = require('./geoblock.service').pfSnippets() } catch (e) { console.error('[GeoBlock] pf:', e.message) }
+  let fdns = { rdr: '', filter: '' }
+  try { fdns = await require('./forcedns.service').pfSnippets(lans) } catch (e) { console.error('[ForcedDNS] pf:', e.message) }
 
   let conf = `# Coltan OS — PF Firewall (auto-generated)
 # DO NOT EDIT MANUALLY — use the Coltan OS dashboard
@@ -366,6 +368,8 @@ rdr-anchor "coltan/rdr"
     }
   } catch(e) {}
 
+  conf += fdns.rdr
+
   conf += `\n# Sites blocking anchor\nanchor "coltan/sites"\n`
 
   // ── Multi-WAN Load Balance ──────────────────────────────────────────────
@@ -413,6 +417,7 @@ rdr-anchor "coltan/rdr"
   }
 
   conf += geo.rules
+  conf += fdns.filter
 
   // ── 4. Port forward pass rules ────────────────────────────────────────────
   if (enabledForwards.length > 0) {
@@ -542,6 +547,7 @@ async function getPFRules() {
 }
 
 module.exports = {
+  getLanIfaces,
   getStatus, getConfig, saveConfig, enablePF, disablePF, getPFRules,
   getRules, addRule, updateRule, deleteRule, toggleRule, reorderRules,
   getBlockedIPs, blockIP, unblockIP, unblockMultiple, getIPGeo,
