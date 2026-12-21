@@ -170,15 +170,8 @@
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label">Timezone</label>
-              <select class="form-select" id="sys-timezone">
-                <option value="America/Argentina/Buenos_Aires">America/Argentina/Buenos_Aires</option>
-                <option value="America/New_York">America/New_York</option>
-                <option value="America/Chicago">America/Chicago</option>
-                <option value="America/Los_Angeles">America/Los_Angeles</option>
-                <option value="Europe/London">Europe/London</option>
-                <option value="Europe/Madrid">Europe/Madrid</option>
-                <option value="UTC">UTC</option>
-              </select>
+              <select class="form-select" id="sys-timezone"></select>
+              <div id="tz-notice" style="font-size:0.8rem;color:var(--text-muted);margin-top:6px"></div>
             </div>
           </div>
           <button class="btn btn-accent" onclick="saveSystemSettings()">
@@ -654,12 +647,14 @@
       const res = await fetch('/api/settings/sysinfo', { headers: h.headers })
       const data = await res.json()
       document.getElementById('sys-hostname').value = data.hostname || ''
+      try { await tzLoad(data) } catch (e) {}
       document.getElementById('sysinfo-container').innerHTML = `
         <div class="sysinfo-row"><span class="sysinfo-label">Coltan OS Version</span><span class="sysinfo-value">v${data.coltanVersion}</span></div>
         <div class="sysinfo-row"><span class="sysinfo-label">FreeBSD Version</span><span class="sysinfo-value">${data.freebsdVersion}</span></div>
         <div class="sysinfo-row"><span class="sysinfo-label">Node.js Version</span><span class="sysinfo-value">${data.nodeVersion}</span></div>
         <div class="sysinfo-row"><span class="sysinfo-label">Hostname</span><span class="sysinfo-value">${data.hostname}</span></div>
-        <div class="sysinfo-row"><span class="sysinfo-label">Timezone</span><span class="sysinfo-value">${data.timezone}</span></div>
+        <div class="sysinfo-row"><span class="sysinfo-label">Timezone</span><span class="sysinfo-value">${data.timezoneName || data.timezone}</span></div>
+        <div class="sysinfo-row"><span class="sysinfo-label">Server time</span><span class="sysinfo-value">${data.serverTime || ''}</span></div>
         <div class="sysinfo-row"><span class="sysinfo-label">System Uptime</span><span class="sysinfo-value">${data.uptime}</span></div>
       `
     }
@@ -698,6 +693,33 @@
         </div>`
     }
 
+    // Zona horaria: lista completa del sistema y aviso si el navegador usa otra
+    async function tzLoad(info) {
+      const sel = document.getElementById('sys-timezone')
+      const list = (await (await fetch('/api/settings/timezones', { headers: h.headers })).json()).timezones || []
+      sel.textContent = ''
+      list.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o) })
+      const cur = info.timezoneName
+      if (cur && list.includes(cur)) sel.value = cur
+      const box = document.getElementById('tz-notice'); box.textContent = ''
+      let browser = ''; try { browser = Intl.DateTimeFormat().resolvedOptions().timeZone } catch (e) {}
+      if (browser) {   // algunos navegadores devuelven el nombre viejo (America/Buenos_Aires): se usa el nombre completo
+        const last = browser.split('/').pop()
+        browser = list.filter(z => z === browser || z.endsWith('/' + last)).sort((x, y) => y.length - x.length)[0] || ''
+      }
+      if (browser && browser !== cur) {
+        const a = document.createElement('span'); a.textContent = "Your browser's timezone is"
+        const b = document.createElement('b'); b.textContent = browser
+        const c = document.createElement('span'); c.textContent = 'but the server uses'
+        const d = document.createElement('b'); d.textContent = cur || '?'
+        box.appendChild(a); box.appendChild(document.createTextNode(' ')); box.appendChild(b); box.appendChild(document.createTextNode(' '))
+        box.appendChild(c); box.appendChild(document.createTextNode(' ')); box.appendChild(d); box.appendChild(document.createTextNode('. '))
+        const btn = document.createElement('button'); btn.className = 'btn btn-primary-soft btn-sm'; btn.textContent = "Use my browser's timezone"
+        btn.onclick = async () => { sel.value = browser; await saveSystemSettings() }
+        box.appendChild(btn)
+      }
+    }
+
     async function saveSystemSettings() {
       const hostname = document.getElementById('sys-hostname').value.trim()
       const timezone = document.getElementById('sys-timezone').value
@@ -705,8 +727,9 @@
         fetch('/api/settings/hostname', { method: 'POST', ...h, body: JSON.stringify({ hostname }) }),
         fetch('/api/settings/timezone', { method: 'POST', ...h, body: JSON.stringify({ timezone }) })
       ])
-      if (hRes.ok && tRes.ok) showAlert('System settings saved')
-      else showAlert('Error saving settings', true)
+      const hd = await hRes.json().catch(() => ({})), td = await tRes.json().catch(() => ({}))
+      if (hRes.ok && tRes.ok && hd.success !== false && td.success !== false) { showAlert('System settings saved'); loadSysInfo() }
+      else showAlert(hd.success === false ? hd.error : (td.error || 'Error saving settings'), true)
     }
 
     async function changePassword() {

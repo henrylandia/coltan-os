@@ -131,7 +131,7 @@ function clearAll() { load(); items.length = 0; lastByKey.clear(); persistSoon()
 // ── canales externos ────────────────────────────────────────────────────────
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
 const ICON = { info: 'ℹ️', warning: '⚠️', critical: '🚨' }
-function stamp(ts) { try { return new Date(ts).toLocaleString(lang() === 'es' ? 'es-AR' : lang()) } catch (e) { return new Date(ts).toISOString() } }
+function stamp(ts) { try { return new Date(ts).toLocaleString(lang() === 'es' ? 'es-AR' : lang(), { timeZoneName: 'short' }) } catch (e) { return new Date(ts).toISOString() } }
 
 function redact(msg, token) { return token ? String(msg).split(token).join('***') : String(msg) }
 

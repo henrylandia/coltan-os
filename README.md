@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0043** | Timezone fix: alerts, emails and logs use the server timezone (full zone list, browser suggestion, validation); hostname/timezone inputs validated |
 | **v1.0042** | Time Machine: automatic configuration history with "what changed" view, safety snapshot before restores, encrypted email copies; backups now include users/2FA, DHCP, DNS, VPN keys and HTTPS certificate |
 | **v1.0040** | Alert center: bell with a floating panel, Telegram / email / webhook notifications, queued retries, per-category switches; health watch for disk, ZFS and certificate expiry |
 | **v1.0039** | Automatic firewall rollback: if a change cuts your access, the previous configuration is restored by itself |

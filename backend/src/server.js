@@ -1,4 +1,6 @@
 'use strict'
+// La zona horaria del sistema se aplica al proceso (Node la lee una sola vez al arrancar)
+try { require('./services/settings.service').applyTimezoneEnv() } catch (e) {}
 // HTTPS opcional (certificado en /usr/local/etc/coltan/https). Si falla, arranca en HTTP.
 const httpsSvc = require('./services/https.service')
 const httpsOpts = httpsSvc.loadOptions()

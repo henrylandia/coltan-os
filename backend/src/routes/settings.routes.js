@@ -5,7 +5,7 @@ const {
   getSettings, saveSettings, getSystemInfo,
   setHostname, setTimezone, getDNS, setDNS,
   getInterfaces, getNetworkConfig, setInterfaceConfig,
-  updatePackages, getUpdateLog
+  updatePackages, getUpdateLog, listTimezones
 } = require('../services/settings.service')
 
 async function settingsRoutes(fastify, options) {
@@ -21,6 +21,8 @@ async function settingsRoutes(fastify, options) {
   fastify.get('/api/settings/sysinfo', { onRequest: [fastify.authenticate] }, async (request, reply) => {
     return await getSystemInfo()
   })
+
+  fastify.get('/api/settings/timezones', { onRequest: [fastify.authenticate] }, async () => ({ timezones: listTimezones() }))
 
   fastify.post('/api/settings/hostname', { onRequest: [fastify.authenticate] }, async (request, reply) => {
     const { hostname } = request.body
