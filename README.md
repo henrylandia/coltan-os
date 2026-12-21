@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0052** | Fix: forced DNS redirect rules were written after the WireGuard pass rules, so PF rejected pf.conf ("Rules must be in order"); they now go right after the rdr-anchor. |
 | **v1.0051** | Forced DNS (Security → DNS Blocker → Forced DNS): every port-53 query from the LAN/VLANs is redirected to the firewall resolver (only on networks where Unbound answers), optional block of DNS-over-TLS and well-known DNS-over-HTTPS servers, exempt devices, applied with automatic rollback. Fix: accent buttons turned white on hover in the light theme. |
 | **v1.0050** | Panel access allow-list (Security → Panel access): only the listed IPs/networks (plus the local LAN/VLAN/VPN) can open the panel, others get 403 before the login. Your current IP is added automatically, 60-second confirmation with automatic rollback, list of rejected attempts, and a physical-console menu option to disable it. |
 | **v1.0049** | Country blocking now uses real geolocation (DB-IP) in addition to the official registry lists, so VPN/proxy exits located in a blocked country are blocked too; "Test an IP" tool; the panel reports an error if the firewall does not load the country list. |

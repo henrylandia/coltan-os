@@ -317,7 +317,7 @@ scrub in all
 
 # RDR anchor — MUST be before nat
 rdr-anchor "coltan/rdr"
-
+${fdns.rdr}
 `
 
   // ── 1. NAT ────────────────────────────────────────────────────────────────
@@ -367,8 +367,6 @@ rdr-anchor "coltan/rdr"
       }
     }
   } catch(e) {}
-
-  conf += fdns.rdr
 
   conf += `\n# Sites blocking anchor\nanchor "coltan/sites"\n`
 
