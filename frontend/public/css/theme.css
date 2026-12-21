@@ -107,3 +107,4 @@ body { transition: background-color .25s ease, color .25s ease; -webkit-font-smo
 .pg-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; min-width: 32px; height: 30px; cursor: pointer; transition: all .15s ease; }
 .pg-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .pg-btn:disabled { opacity: .4; cursor: default; }
+.pulse { animation: coltanPulse 1.4s ease infinite; } @keyframes coltanPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,111,245,.5) } 50% { box-shadow: 0 0 0 7px rgba(59,111,245,0) } }

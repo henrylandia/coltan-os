@@ -291,6 +291,8 @@ async function generatePFConf() {
   const blockedIPs = await getBlockedIPs()
   const portForwards = await getPortForwards()
   const enabledForwards = portForwards.filter(p => p.enabled)
+  let geo = { options: '', rules: '' }
+  try { geo = require('./geoblock.service').pfSnippets() } catch (e) { console.error('[GeoBlock] pf:', e.message) }
 
   let conf = `# Coltan OS — PF Firewall (auto-generated)
 # DO NOT EDIT MANUALLY — use the Coltan OS dashboard
@@ -305,7 +307,7 @@ ext_if = "${wan}"
   conf += `
 # Options
 set block-policy drop
-set skip on lo0
+${geo.options}set skip on lo0
 set skip on wg0
 
 # Scrub
@@ -409,6 +411,8 @@ rdr-anchor "coltan/rdr"
   if (blockedIPs.length > 0) {
     conf += `\n# Blocked IPs\ntable <blocked> { ${blockedIPs.map(i => i.ip).join(', ')} }\nblock in quick from <blocked> to any\nblock out quick from any to <blocked>\n`
   }
+
+  conf += geo.rules
 
   // ── 4. Port forward pass rules ────────────────────────────────────────────
   if (enabledForwards.length > 0) {

@@ -8,6 +8,7 @@ const {
   generateAndReload
 } = require('../services/firewall.service')
 const rb = require('../services/rollback.service')
+const geo = require('../services/geoblock.service')
 
 // Aplica un cambio de firewall con red de seguridad: si despues del cambio el panel deja de ser alcanzable
 // desde el equipo del administrador, se restaura la configuracion anterior (ver rollback.service.js)
@@ -25,6 +26,32 @@ async function guarded(req, kind, fn) {
 }
 
 async function firewallRoutes(fastify, options) {
+
+  // ── Bloqueo por país ──────────────────────────────────────────────────────
+  fastify.get('/api/geoblock', { onRequest: [fastify.authenticate] }, async () => ({ ...geo.summary(), homeCountry: await geo.homeCountry() }))
+
+  fastify.post('/api/geoblock', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    let cfg
+    try { cfg = geo.validate(req.body || {}) } catch (e) { return reply.code(400).send({ success: false, error: 'Invalid countries' }) }
+    const failed = cfg.enabled ? await geo.ensureZones(cfg.countries, false) : []
+    if (failed.length) return { success: false, error: 'Could not download the IP lists for: ' + failed.join(', '), failed }
+    const prev = geo.getConfig()
+    return await guarded(req, 'rules', async () => {
+      geo.saveConfig({ ...prev, ...cfg })
+      let r
+      try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
+      if (r && r.success === false) { geo.saveConfig(prev); try { await generateAndReload() } catch (e2) {} return r }
+      return { success: true, ...geo.summary() }
+    })
+  })
+
+  fastify.post('/api/geoblock/refresh', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const cfg = geo.getConfig()
+    if (!cfg.countries.length) return { success: true }
+    const failed = await geo.ensureZones(cfg.countries, true)
+    if (cfg.enabled) await generateAndReload()
+    return { success: failed.length === 0, failed, ...geo.summary() }
+  })
 
   // Status
   fastify.get('/api/firewall/status', { onRequest: [fastify.authenticate] }, async (req, reply) => {

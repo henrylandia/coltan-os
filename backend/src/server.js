@@ -201,6 +201,7 @@ const start = async () => {
       } catch(e) {}
     })
     mwan.startMonitor()
+    try { require('./services/geoblock.service').startAutoRefresh(() => require('./services/firewall.service').generateAndReload()) } catch(e) {}
 
     // DNS Blocker: scheduler de actualizacion automatica cada 24hs
     const { startAutoUpdateScheduler } = require('./services/security.service')

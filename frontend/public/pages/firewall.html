@@ -44,6 +44,16 @@
     .badge-disabled { background: rgba(100,116,139,0.15); color: #64748b; border: 1px solid rgba(100,116,139,0.3); padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; }
     .config-editor { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 12px; color: var(--text-primary); font-family: monospace; font-size: 0.82rem; padding: 16px; width: 100%; min-height: 400px; resize: vertical; }
     .config-editor:focus { outline: none; border-color: var(--accent); }
+    .geo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .geo-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all .15s ease; position: relative; }
+    .geo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .geo-card.sel { border-color: #ef4444; background: rgba(239,68,68,0.08); }
+    .geo-card .geo-ban { position: absolute; top: 6px; right: 8px; color: #ef4444; display: none; }
+    .geo-card.sel .geo-ban { display: block; }
+    .geo-item { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 0.88rem; }
+    .geo-item:hover { background: var(--hover); }
+    .geo-item.sel { background: rgba(239,68,68,0.08); }
+    .geo-flag { width: 28px; height: 21px; border-radius: 3px; box-shadow: 0 0 0 1px var(--border); object-fit: cover; flex: none; }
     .active-rule { font-family: monospace; font-size: 0.78rem; color: var(--text-muted); padding: 4px 8px; border-bottom: 1px solid var(--border); }
     .active-rule:last-child { border-bottom: none; }
     .active-rules-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; max-height: 300px; overflow-y: auto; }
@@ -84,6 +94,7 @@
       <ul class="nav nav-tabs mb-4">
         <li class="nav-item"><a class="nav-link active" href="#" onclick="showTab('rules', this)"><i class="bi bi-list-check me-2"></i>Rules</a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('blocked', this)"><i class="bi bi-ban me-2"></i>Blocked IPs</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('geo', this)"><i class="bi bi-globe-americas me-2"></i>Country blocking</a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('portfw', this)"><i class="bi bi-arrow-left-right me-2"></i>Port Forwarding</a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('active', this)"><i class="bi bi-terminal me-2"></i>Active Rules</a></li>
         <li class="nav-item"><a class="nav-link" href="#" onclick="showTab('editor', this)"><i class="bi bi-code-slash me-2"></i>Editor</a></li>
@@ -130,6 +141,32 @@
           </table>
         </div>
         <div id="blocked-pagination" style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:16px"></div>
+      </div>
+
+      <!-- Country blocking Tab -->
+      <div id="tab-geo" style="display:none">
+        <div class="status-card" style="flex-wrap:wrap;gap:16px">
+          <div>
+            <div class="section-title mb-1"><i class="bi bi-globe-americas me-2"></i>Country blocking</div>
+            <div id="geo-state" class="text-muted" style="font-size:0.82rem"></div>
+          </div>
+          <div class="ms-auto d-flex align-items-center flex-wrap" style="gap:18px">
+            <label class="d-flex align-items-center" style="gap:8px;cursor:pointer"><input type="checkbox" class="form-check-input mt-0" id="geo-enabled" onchange="geoDirty();geoSync()"><span>Block the selected countries</span></label>
+            <label class="d-flex align-items-center" style="gap:8px;cursor:pointer"><input type="checkbox" class="form-check-input mt-0" id="geo-outbound" onchange="geoDirty()"><span>Also block connections to them</span></label>
+            <button class="btn btn-primary-soft" onclick="refreshGeo()"><i class="bi bi-arrow-repeat me-1"></i>Update IP lists</button>
+            <button class="btn btn-accent" id="geo-apply" onclick="applyGeo()"><i class="bi bi-check2 me-1"></i>Apply</button>
+          </div>
+        </div>
+        <div id="geo-warn" style="display:none;margin-bottom:16px;padding:10px 14px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#f59e0b;font-size:0.85rem"><i class="bi bi-exclamation-triangle me-2"></i><span>You selected your own country:</span> <b id="geo-warn-name"></b>. <span>You could lose access to this panel. If that happens the change is reverted automatically.</span></div>
+        <div class="section-title"><i class="bi bi-bullseye me-2"></i>Top attacking countries</div>
+        <div id="geo-top" class="geo-grid"></div>
+        <div class="d-flex align-items-center flex-wrap" style="gap:12px;margin:24px 0 12px">
+          <div class="section-title mb-0"><i class="bi bi-list-ul me-2"></i>All countries</div>
+          <input type="text" class="form-control" id="geo-search" placeholder="Search country..." oninput="filterGeo()" style="max-width:260px">
+          <span class="ms-auto" style="font-size:0.85rem;color:var(--text-muted)"><b id="geo-count" style="color:var(--text-primary)">0</b> <span>selected</span></span>
+          <button class="btn btn-danger-soft" onclick="geoClear()"><i class="bi bi-x-lg me-1"></i>Clear selection</button>
+        </div>
+        <div id="geo-list" class="data-table"></div>
       </div>
 
       <!-- IP Geo Detail Modal -->
@@ -350,15 +387,102 @@
     const h = { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } }
 
     function showTab(tab, el) {
-      ['rules','blocked','portfw','active','editor'].forEach(t => {
+      ['rules','blocked','geo','portfw','active','editor'].forEach(t => {
         document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none'
       })
       document.querySelectorAll('.nav-tabs .nav-link').forEach(e => e.classList.remove('active'))
       if (el) el.classList.add('active')
       if (tab === 'blocked') loadBlockedIPs()
+      if (tab === 'geo') loadGeo()
       if (tab === 'portfw') loadPortForwards()
       if (tab === 'active') loadActiveRules()
       if (tab === 'editor') loadConfig()
+    }
+
+    // ── Country blocking ─────────────────────────────────────────────────────
+    const GEO_CODES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PC PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ')
+    const geo = { selected: new Set(), loaded: false, home: null, dn: null }
+    const geoLang = () => (window.ColtanI18n && ColtanI18n.lang) || 'en'
+    function cname(cc) {
+      try { geo.dn = geo.dn || new Intl.DisplayNames([geoLang()], { type: 'region' }); return geo.dn.of(cc) || cc } catch (e) { return cc }
+    }
+    function flagImg(cc) { return `<img class="geo-flag" src="/vendor/flags/${cc.toLowerCase()}.svg" alt="" onerror="this.style.visibility='hidden'">` }
+    function geoDirty() { document.getElementById('geo-apply').classList.add('pulse') }
+    function geoSync() {
+      document.getElementById('geo-count').textContent = geo.selected.size
+      document.querySelectorAll('[data-cc]').forEach(el => {
+        const on = geo.selected.has(el.dataset.cc)
+        el.classList.toggle('sel', on)
+        const cb = el.querySelector('input'); if (cb) cb.checked = on
+      })
+      const w = geo.home && geo.selected.has(geo.home) && document.getElementById('geo-enabled').checked
+      document.getElementById('geo-warn').style.display = w ? 'block' : 'none'
+      if (w) document.getElementById('geo-warn-name').textContent = cname(geo.home)
+    }
+    function geoToggle(cc) { geo.selected.has(cc) ? geo.selected.delete(cc) : geo.selected.add(cc); geoDirty(); geoSync() }
+    function geoClear() { geo.selected.clear(); geoDirty(); geoSync() }
+    function filterGeo() {
+      const q = document.getElementById('geo-search').value.trim().toLowerCase()
+      document.querySelectorAll('#geo-list .geo-item').forEach(el => { el.style.display = !q || el.dataset.name.includes(q) || el.dataset.cc.toLowerCase() === q ? '' : 'none' })
+    }
+    function renderGeoList() {
+      const items = GEO_CODES.map(cc => ({ cc, name: cname(cc) })).sort((a, b) => a.name.localeCompare(b.name, geoLang()))
+      document.getElementById('geo-list').innerHTML = items.map(i => `
+        <div class="geo-item" data-cc="${i.cc}" data-name="${i.name.toLowerCase().replace(/"/g, '')}" onclick="geoToggle('${i.cc}')">
+          <input type="checkbox" class="form-check-input mt-0" onclick="event.stopPropagation();geoToggle('${i.cc}')">
+          ${flagImg(i.cc)}<span style="flex:1">${i.name}</span><span class="text-muted" style="font-family:monospace">${i.cc}</span>
+        </div>`).join('')
+    }
+    async function loadGeo() {
+      try {
+        const [g, t] = await Promise.all([
+          fetch('/api/geoblock', h).then(r => r.json()),
+          fetch('/api/reports/attacks/by-country?from=2000-01-01T00:00:00&to=2100-01-01T00:00:00&limit=12', h).then(r => r.json()).catch(() => ({}))
+        ])
+        geo.home = g.homeCountry || null
+        if (!geo.loaded) {
+          geo.selected = new Set(g.countries || [])
+          document.getElementById('geo-enabled').checked = !!g.enabled
+          document.getElementById('geo-outbound').checked = !!g.outbound
+          renderGeoList(); geo.loaded = true
+        }
+        const st = document.getElementById('geo-state')
+        st.innerHTML = ''
+        if (g.enabled) {
+          const b = document.createElement('b'); b.textContent = (g.totalRanges || 0).toLocaleString()
+          st.appendChild(b); st.appendChild(document.createTextNode(' '))
+        }
+        const sp = document.createElement('span'); sp.textContent = g.enabled ? 'IP ranges blocked' : 'Country blocking is off'
+        st.appendChild(sp)
+        const top = (t.countries || []).filter(c => /^[A-Z]{2}$/.test(c.country_code || ''))
+        document.getElementById('geo-top').innerHTML = top.map(c => `
+          <div class="geo-card" data-cc="${c.country_code}" onclick="geoToggle('${c.country_code}')">
+            <i class="bi bi-slash-circle-fill geo-ban"></i>${flagImg(c.country_code)}
+            <div style="min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cname(c.country_code)}</div>
+            <div class="text-muted" style="font-size:0.78rem"><b style="color:#f87171">${c.total}</b> <span>attacks</span></div></div>
+          </div>`).join('') || '<div class="text-muted" style="font-size:0.85rem">No attacks recorded yet</div>'
+        geoSync()
+      } catch (e) { showAlert('Error loading country blocking', true) }
+    }
+    async function applyGeo() {
+      const btn = document.getElementById('geo-apply'); btn.disabled = true
+      const label = btn.innerHTML; btn.innerHTML = '<span>Applying...</span>'
+      try {
+        const r = await fetch('/api/geoblock', { method: 'POST', headers: h.headers, body: JSON.stringify({
+          enabled: document.getElementById('geo-enabled').checked, outbound: document.getElementById('geo-outbound').checked, countries: [...geo.selected] }) })
+        const d = await r.json()
+        if (d.success === false) showAlert(d.error || 'Error', true)
+        else { showAlert('Country blocking updated'); btn.classList.remove('pulse'); geo.loaded = false; loadGeo() }
+      } catch (e) { showAlert('Error applying country blocking', true) }
+      btn.disabled = false; btn.innerHTML = label
+    }
+    async function refreshGeo() {
+      try {
+        const r = await fetch('/api/geoblock/refresh', { method: 'POST', headers: h.headers, body: '{}' })
+        const d = await r.json()
+        showAlert(d.success === false ? 'Could not update some lists' : 'IP lists updated', d.success === false)
+        loadGeo()
+      } catch (e) { showAlert('Error updating lists', true) }
     }
 
     function showAlert(msg, isError = false) {
