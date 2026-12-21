@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <script src="../js/theme.js"></script>
+  <script src="../js/paginate.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -321,9 +322,9 @@
         fetch('/api/reports/attacks/by-country?' + params, h).then(r => r.json()),
         fetch('/api/reports/attacks/by-type?' + params, h).then(r => r.json()),
         fetch('/api/reports/attacks/timeline?' + params, h).then(r => r.json()),
-        fetch('/api/reports/attacks/top-ips?' + params, h).then(r => r.json()),
-        fetch('/api/reports/dns/top-domains?' + params, h).then(r => r.json()),
-        fetch('/api/reports/panel/access?' + params + '&limit=200', h).then(r => r.json()),
+        fetch('/api/reports/attacks/top-ips?' + params + '&limit=200', h).then(r => r.json()),
+        fetch('/api/reports/dns/top-domains?' + params + '&limit=200', h).then(r => r.json()),
+        fetch('/api/reports/panel/access?' + params + '&limit=1000', h).then(r => r.json()),
         fetch('/api/reports/usage?' + params, h).then(r => r.json()).catch(() => ({})),
         fetch('/api/reports/outages?' + params, h).then(r => r.json()).catch(() => ({}))
       ])
@@ -651,7 +652,7 @@
       const params = new URLSearchParams({ from: f.from + 'T00:00:00', to: f.to + 'T23:59:59' })
       const c = document.getElementById('dns-client').value
       if (c) params.set('client', c)
-      const d = await fetch('/api/reports/dns/top-domains?' + params, h).then(r => r.json()).catch(() => ({}))
+      const d = await fetch('/api/reports/dns/top-domains?' + params + '&limit=200', h).then(r => r.json()).catch(() => ({}))
       renderDNS(d.domains || [])
     }
 

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="../js/theme.js"></script>
+  <script src="../js/paginate.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -378,7 +379,7 @@
             </div>
           </div>
           <div class="group-body" id="gc-${g.id}">
-            ${g.entries.slice(0,20).map(e => `
+            ${g.entries.map(e => `
               <div class="entry-row">
                 <div>
                   <span class="badge-${e.type}">${e.type}</span>
@@ -386,7 +387,6 @@
                   ${e.resolvedIPs && e.resolvedIPs.length > 0 ? '<span class="entry-ips ms-2">→ ' + e.resolvedIPs.slice(0,3).join(', ') + (e.resolvedIPs.length > 3 ? '...' : '') + '</span>' : ''}
                 </div>
               </div>`).join('')}
-            ${g.entries.length > 20 ? `<div style="color:var(--text-muted);font-size:0.78rem;padding:8px 0">... y ${g.entries.length - 20} más</div>` : ''}
           </div>
         </div>`).join('')
     }

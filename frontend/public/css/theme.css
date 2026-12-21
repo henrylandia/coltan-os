@@ -98,3 +98,12 @@ body { transition: background-color .25s ease, color .25s ease; -webkit-font-smo
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .login-box { animation: coltanPop .35s ease both; box-shadow: var(--shadow); }
+
+/* ── Paginación automática ─────────────────────────────────────────── */
+.pg-hide { display: none !important; }
+.pg-bar { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 0 4px; font-size: .8rem; color: var(--text-muted); flex-wrap: wrap; }
+.pg-info { margin: 0 8px; }
+.pg-info b { color: var(--text-primary); }
+.pg-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; min-width: 32px; height: 30px; cursor: pointer; transition: all .15s ease; }
+.pg-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pg-btn:disabled { opacity: .4; cursor: default; }

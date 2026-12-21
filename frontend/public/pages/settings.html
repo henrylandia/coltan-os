@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="../js/theme.js"></script>
+  <script src="../js/paginate.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -1006,7 +1007,7 @@
         return
       }
 
-      document.getElementById('diag-errors-list').innerHTML = filtered.slice(0, 100).map(err => `
+      document.getElementById('diag-errors-list').innerHTML = filtered.slice(0, 1000).map(err => `
         <div class="error-row">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <span class="error-source-badge">${diagSourceLabel(err.source)}</span>
