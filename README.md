@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0054** | Quarantine mode (Security → Network watch): isolate a device (no Internet, no LAN, no access to the firewall/panel) with an optional list of allowed destinations; it follows the device by MAC when DHCP changes its IP; one-click quarantine from rogue-DHCP/ARP events; alerts and automatic rollback. Fix: Captive Portal rdr rules were emitted after filter rules (PF "Rules must be in order"). |
 | **v1.0053** | Network watch (Security → Network watch): detects duplicate IPs, someone impersonating the firewall (ARP spoofing) and rogue DHCP servers on every LAN/VLAN (passive capture + a test DHCP probe every 5 min). Alerts through the bell/Telegram, event list, trusted DHCP servers and ignored IPs. |
 | **v1.0052** | Fix: forced DNS redirect rules were written after the WireGuard pass rules, so PF rejected pf.conf ("Rules must be in order"); they now go right after the rdr-anchor. |
 | **v1.0051** | Forced DNS (Security → DNS Blocker → Forced DNS): every port-53 query from the LAN/VLANs is redirected to the firewall resolver (only on networks where Unbound answers), optional block of DNS-over-TLS and well-known DNS-over-HTTPS servers, exempt devices, applied with automatic rollback. Fix: accent buttons turned white on hover in the light theme. |

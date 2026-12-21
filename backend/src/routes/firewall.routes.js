@@ -10,6 +10,7 @@ const {
 const rb = require('../services/rollback.service')
 const geo = require('../services/geoblock.service')
 const fdns = require('../services/forcedns.service')
+const quar = require('../services/quarantine.service')
 
 // Aplica un cambio de firewall con red de seguridad: si despues del cambio el panel deja de ser alcanzable
 // desde el equipo del administrador, se restaura la configuracion anterior (ver rollback.service.js)
@@ -62,6 +63,34 @@ async function firewallRoutes(fastify, options) {
     const failed = await geo.ensureZones(cfg.countries, true)
     if (cfg.enabled) await generateAndReload()
     return { success: failed.length === 0, failed, ...geo.summary() }
+  })
+
+  // ── Cuarentena de equipos ─────────────────────────────────────────────────
+  fastify.get('/api/quarantine', { onRequest: [fastify.authenticate] }, async () => ({ entries: quar.getEntries(), devices: await quar.devices() }))
+
+  fastify.post('/api/quarantine', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const messages = { need_target: 'Choose a device', invalid_ip: 'Invalid IP address', invalid_mac: 'Invalid MAC address', invalid_allow: 'Invalid IP or network', not_found: 'The device was not found on the network', self_firewall: 'You cannot isolate the firewall itself', self_admin: 'You cannot isolate the device you are using', already: 'That device is already in quarantine', too_many: 'Too many devices in quarantine' }
+    return await guarded(req, 'rules', async () => {
+      let entry
+      try { entry = await quar.add(req.body || {}, req.user && req.user.username, req.ip) }
+      catch (e) { return reply.code(400).send({ success: false, error: messages[e.message] || 'Error' }) }
+      let r
+      try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
+      if (r && r.success === false) { quar.remove(entry.id); try { await generateAndReload() } catch (e2) {} return r }
+      try { require('../services/alerts.service').emit('quarantine_on', { name: entry.name || entry.mac || entry.ips[0], ip: entry.ips[0], user: req.user && req.user.username }, { key: 'q:' + entry.id }) } catch (e) {}
+      return { success: true, entry }
+    })
+  })
+
+  fastify.delete('/api/quarantine/:id', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    return await guarded(req, 'rules', async () => {
+      const e = quar.remove(String(req.params.id))
+      if (!e) return reply.code(404).send({ success: false, error: 'Not found' })
+      let r
+      try { r = await generateAndReload() } catch (er) { r = { success: false, error: String(er.message || er).slice(0, 200) } }
+      try { require('../services/alerts.service').emit('quarantine_off', { name: e.name || e.mac || e.ips[0], ip: e.ips[0], user: req.user && req.user.username }, { key: 'q:off:' + e.id }) } catch (er) {}
+      return r && r.success === false ? r : { success: true }
+    })
   })
 
   // ── DNS forzado ───────────────────────────────────────────────────────────

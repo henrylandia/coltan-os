@@ -67,6 +67,12 @@ const CODES = {
   rogue_dhcp: { sev: 'critical', cat: 'network', cooldown: 30 * MIN,
     t: ['Rogue DHCP server detected', 'Servidor DHCP falso detectado', 'Servidor DHCP falso detectado', 'Falscher DHCP-Server erkannt', 'Faux serveur DHCP détecté'],
     m: ['The device {ip} ({mac}) is handing out addresses ({offered}) on {iface}. It is not this firewall.', 'El equipo {ip} ({mac}) está repartiendo direcciones ({offered}) en {iface}. No es este firewall.', 'O equipamento {ip} ({mac}) está distribuindo endereços ({offered}) em {iface}. Não é este firewall.', 'Das Gerät {ip} ({mac}) vergibt Adressen ({offered}) auf {iface}. Es ist nicht diese Firewall.', 'L\'appareil {ip} ({mac}) distribue des adresses ({offered}) sur {iface}. Ce n\'est pas ce pare-feu.'] },
+  quarantine_on: { sev: 'warning', cat: 'network', cooldown: 0,
+    t: ['Device put in quarantine', 'Equipo puesto en cuarentena', 'Equipamento colocado em quarentena', 'Gerät unter Quarantäne gestellt', 'Appareil mis en quarantaine'],
+    m: ['"{user}" isolated {name} ({ip}).', '"{user}" aisló a {name} ({ip}).', '"{user}" isolou {name} ({ip}).', '"{user}" hat {name} ({ip}) isoliert.', '"{user}" a isolé {name} ({ip}).'] },
+  quarantine_off: { sev: 'info', cat: 'network', cooldown: 0,
+    t: ['Device released from quarantine', 'Equipo liberado de la cuarentena', 'Equipamento liberado da quarentena', 'Gerät aus der Quarantäne entlassen', 'Appareil libéré de la quarantaine'],
+    m: ['"{user}" released {name} ({ip}).', '"{user}" liberó a {name} ({ip}).', '"{user}" liberou {name} ({ip}).', '"{user}" hat {name} ({ip}) freigegeben.', '"{user}" a libéré {name} ({ip}).'] },
   test: { sev: 'info', cat: 'system', cooldown: 0,
     t: ['Test alert', 'Alerta de prueba', 'Alerta de teste', 'Testalarm', 'Alerte de test'],
     m: ['This is a test. If you can read it, notifications work.', 'Esto es una prueba. Si lo estás leyendo, las notificaciones funcionan.', 'Isto é um teste. Se você está lendo, as notificações funcionam.', 'Das ist ein Test. Wenn Sie das lesen, funktionieren die Benachrichtigungen.', 'Ceci est un test. Si vous lisez ceci, les notifications fonctionnent.'] }

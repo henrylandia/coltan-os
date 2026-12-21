@@ -216,6 +216,7 @@ const start = async () => {
       } catch(e) {}
     })
     mwan.startMonitor()
+    try { require('./services/quarantine.service').startSync(() => require('./services/firewall.service').generateAndReload()) } catch(e) {}
     try { require('./services/geoblock.service').startAutoRefresh(() => require('./services/firewall.service').generateAndReload()) } catch(e) {}
 
     // DNS Blocker: scheduler de actualizacion automatica cada 24hs

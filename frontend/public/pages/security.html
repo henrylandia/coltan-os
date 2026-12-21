@@ -289,6 +289,27 @@
           <div id="guard-msg" style="font-size:0.85rem"></div>
           <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>El firewall pide una dirección DHCP de prueba cada 5 minutos para descubrir servidores falsos. No usa tu pool de forma permanente.</span></div>
         </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-slash-circle me-2"></i>Equipos en cuarentena</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Un equipo en cuarentena queda aislado: no sale a Internet, no ve a los demás equipos y no puede entrar al firewall ni al panel. Si el DHCP le cambia la IP, la cuarentena lo sigue por su MAC.</div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Equipo</div>
+              <select class="form-select" id="q-device" style="min-width:320px"></select>
+            </div>
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Motivo (opcional)</div>
+              <input type="text" class="form-control" id="q-reason" style="width:240px" placeholder="Equipo sospechoso">
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.85rem;margin-bottom:4px">Destinos permitidos (opcional, uno por línea, IP o red)</div>
+            <textarea class="form-control" id="q-allow" rows="2" placeholder="203.0.113.10" style="max-width:320px"></textarea>
+          </div>
+          <div><button class="btn btn-accent" id="q-add" onclick="quarantineAdd()"><i class="bi bi-slash-circle me-1"></i>Aislar equipo</button></div>
+          <div id="q-msg" style="font-size:0.85rem"></div>
+          <div id="q-list"></div>
+        </div>
         <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
           <div class="d-flex align-items-center" style="justify-content:space-between">
             <div class="section-title mb-0"><i class="bi bi-exclamation-diamond me-2"></i>Eventos detectados</div>
@@ -539,6 +560,64 @@
 
 
 
+
+    // ── CUARENTENA ────────────────────────────────────────────────────────────
+    const qErr = (m) => { const o = document.getElementById('q-msg'); o.style.color = '#f87171'; o.textContent = m }
+    async function loadQuarantine() {
+      try {
+        const r = await fetch('/api/quarantine', h)
+        if (!r.ok) return
+        const d = await r.json()
+        const sel = document.getElementById('q-device'); const keep = sel.value
+        sel.innerHTML = ''
+        const first = document.createElement('option'); first.value = ''; first.textContent = 'Elegí un equipo de la red'; sel.appendChild(first)
+        ;(d.devices || []).filter(x => !x.quarantined).forEach(x => {
+          const o = document.createElement('option'); o.value = x.ip + '|' + x.mac
+          o.textContent = x.ip + (x.name ? ' — ' + x.name : '') + ' — ' + x.mac
+          sel.appendChild(o)
+        })
+        sel.value = keep
+        const box = document.getElementById('q-list'); box.innerHTML = ''
+        if (!(d.entries || []).length) { const e = document.createElement('div'); e.style.cssText = 'color:var(--text-muted);font-size:0.85rem'; e.textContent = 'No hay equipos en cuarentena.'; box.appendChild(e); return }
+        d.entries.forEach(en => {
+          const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'; row.style.flexWrap = 'wrap'
+          const nm = document.createElement('strong'); nm.style.minWidth = '170px'; nm.textContent = en.name || en.mac || en.ips[0]
+          const dt = document.createElement('span'); dt.style.cssText = 'flex:1;color:var(--text-muted)'; dt.textContent = en.ips.join(', ') + (en.mac ? ' — ' + en.mac : '') + (en.reason ? ' — ' + en.reason : '')
+          const b = document.createElement('button'); b.className = 'btn btn-sm btn-outline-secondary'; b.innerHTML = '<i class="bi bi-unlock me-1"></i>'
+          const t = document.createElement('span'); t.textContent = 'Liberar'; b.appendChild(t)
+          b.onclick = async () => {
+            try {
+              const rr = await fetch('/api/quarantine/' + encodeURIComponent(en.id), { method: 'DELETE', headers: h.headers })
+              const dd = await rr.json()
+              if (!rr.ok || dd.success === false) { qErr(dd.error || 'Error'); return }
+              loadQuarantine()
+            } catch (e) { qErr('Error') }
+          }
+          row.append(nm, dt, b); box.appendChild(row)
+        })
+      } catch (e) {}
+    }
+    async function quarantinePost(body) {
+      const o = document.getElementById('q-msg'); o.textContent = ''
+      try {
+        const r = await fetch('/api/quarantine', { method: 'POST', headers: h.headers, body: JSON.stringify(body) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { qErr(d.error || 'Error'); return false }
+        showAlert('Equipo aislado'); loadQuarantine(); return true
+      } catch (e) { qErr('Error'); return false }
+    }
+    async function quarantineAdd() {
+      const v = document.getElementById('q-device').value
+      if (!v) { qErr('Elegí un equipo de la red'); return }
+      const [ip, mac] = v.split('|')
+      const btn = document.getElementById('q-add'); btn.disabled = true
+      await quarantinePost({ ip, mac, reason: document.getElementById('q-reason').value, allow: document.getElementById('q-allow').value.split('\n').map(x => x.trim()).filter(Boolean) })
+      btn.disabled = false
+    }
+    async function quarantineEvent(ev) {
+      await quarantinePost({ ip: ev.kind === 'arp_spoof' ? undefined : ev.ip, mac: ev.mac, reason: ev.kind === 'rogue_dhcp' ? 'DHCP falso' : 'Suplantación ARP' })
+    }
+
     // ── VIGILANCIA DE RED ─────────────────────────────────────────────────────
     function guardKindText(k) { return k === 'ip_conflict' ? 'IP duplicada' : (k === 'arp_spoof' ? 'Suplantación del firewall' : 'DHCP falso') }
     function setGuardBadge(d) {
@@ -557,6 +636,7 @@
         document.getElementById('guard-ignore').value = (d.ignoreIps || []).join('\n')
         document.getElementById('guard-ifaces').textContent = (d.status || []).map(x => x.iface).join(', ') || '-'
         setGuardBadge(d)
+        loadQuarantine()
         const box = document.getElementById('guard-events'); box.innerHTML = ''
         if (!(d.events || []).length) { box.textContent = 'Sin eventos. La red está tranquila.'; box.style.color = 'var(--text-muted)'; return }
         box.style.color = ''
@@ -569,6 +649,12 @@
           const ifc = document.createElement('span'); ifc.style.color = 'var(--text-muted)'; ifc.textContent = ev.iface
           const tm = document.createElement('span'); tm.style.color = 'var(--text-muted)'; tm.textContent = new Date(ev.ts).toLocaleString()
           row.append(kind, det, ifc, tm)
+          if (ev.kind === 'rogue_dhcp' || ev.kind === 'arp_spoof') {
+            const qb = document.createElement('button'); qb.className = 'btn btn-sm btn-outline-danger'; qb.innerHTML = '<i class="bi bi-slash-circle me-1"></i>'
+            const qt = document.createElement('span'); qt.textContent = 'Poner en cuarentena'; qb.appendChild(qt)
+            qb.onclick = () => quarantineEvent(ev)
+            row.appendChild(qb)
+          }
           if (ev.kind === 'rogue_dhcp') {
             const b = document.createElement('button'); b.className = 'btn btn-sm btn-outline-secondary'; b.innerHTML = '<i class="bi bi-shield-check me-1"></i>'
             const t = document.createElement('span'); t.textContent = 'Es de confianza'; b.appendChild(t)

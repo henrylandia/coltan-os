@@ -306,6 +306,19 @@ ext_if = "${wan}"
     conf += `lan_if${i === 0 ? '' : i} = "${lan}"\n`
   })
 
+  // Portal cautivo: sus reglas rdr van en la sección de traducción (antes de cualquier regla de filtrado)
+  let captiveRdr = ''
+  try {
+    const portals = JSON.parse(fsSync.readFileSync('/usr/local/etc/coltan/captive/portals.json', 'utf8'))
+    const enabledPortals = portals.filter(p => p.enabled)
+    if (enabledPortals.length > 0) {
+      captiveRdr += `\n# Captive Portal\ntable <captive_allowed> persist\n`
+      for (const portal of enabledPortals) {
+        captiveRdr += `rdr pass on ${portal.interface} proto tcp from any to any port 80 -> 127.0.0.1 port 4080\n`
+      }
+    }
+  } catch(e) {}
+
   conf += `
 # Options
 set block-policy drop
@@ -317,7 +330,7 @@ scrub in all
 
 # RDR anchor — MUST be before nat
 rdr-anchor "coltan/rdr"
-${fdns.rdr}
+${fdns.rdr}${captiveRdr}
 `
 
   // ── 1. NAT ────────────────────────────────────────────────────────────────
@@ -355,18 +368,6 @@ ${fdns.rdr}
     conf += `pass in on wg0 all keep state\n`
     conf += `pass out on wg0 all keep state\n`
   }
-
-  // ── 2. Captive Portal rdr ─────────────────────────────────────────────────
-  try {
-    const portals = JSON.parse(fsSync.readFileSync('/usr/local/etc/coltan/captive/portals.json', 'utf8'))
-    const enabledPortals = portals.filter(p => p.enabled)
-    if (enabledPortals.length > 0) {
-      conf += `\n# Captive Portal\ntable <captive_allowed> persist\n`
-      for (const portal of enabledPortals) {
-        conf += `rdr pass on ${portal.interface} proto tcp from any to any port 80 -> 127.0.0.1 port 4080\n`
-      }
-    }
-  } catch(e) {}
 
   conf += `\n# Sites blocking anchor\nanchor "coltan/sites"\n`
 
@@ -414,6 +415,7 @@ ${fdns.rdr}
     conf += `\n# Blocked IPs\ntable <blocked> { ${blockedIPs.map(i => i.ip).join(', ')} }\nblock in quick from <blocked> to any\nblock out quick from any to <blocked>\n`
   }
 
+  try { conf += require('./quarantine.service').pfRules() } catch (e) { console.error('[Quarantine] pf:', e.message) }
   conf += geo.rules
   conf += fdns.filter
 
