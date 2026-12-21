@@ -1,0 +1,100 @@
+/* ── Temas ─────────────────────────────────────────────────────────── */
+:root, [data-theme="light"] {
+  --bg-dark: #f1f4f9;
+  --bg-card: #ffffff;
+  --bg-sidebar: #ffffff;
+  --accent: #3b6ff5;
+  --text-primary: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --hover: rgba(15, 23, 42, 0.04);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.06);
+  --shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 26px rgba(59, 111, 245, 0.14);
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+  --overlay: rgba(15, 23, 42, 0.45);
+}
+[data-theme="dark"] {
+  --bg-dark: #0f1117;
+  --bg-card: #1a1d27;
+  --bg-sidebar: #13151f;
+  --accent: #4f8ef7;
+  --text-primary: #e2e8f0;
+  --text-muted: #64748b;
+  --border: #2d3148;
+  --hover: rgba(255, 255, 255, 0.05);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 10px 26px rgba(79, 142, 247, 0.18);
+  --topbar-bg: rgba(26, 29, 39, 0.85);
+  --overlay: rgba(0, 0, 0, 0.6);
+}
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+
+body { transition: background-color .25s ease, color .25s ease; -webkit-font-smoothing: antialiased; }
+.float-modal { background: var(--overlay) !important; backdrop-filter: blur(3px); }
+.modal-backdrop { --bs-backdrop-bg: #0f172a; }
+
+/* ── Estructura ────────────────────────────────────────────────────── */
+.sidebar { box-shadow: 1px 0 0 var(--border), 4px 0 24px rgba(15, 23, 42, 0.03); transition: background-color .25s ease; }
+.sidebar-brand { letter-spacing: .02em; }
+.nav-item { border-left: 3px solid transparent; border-radius: 0 10px 10px 0; margin: 1px 10px 1px 0; }
+.nav-item:hover { background: var(--hover); color: var(--text-primary); border-left-color: transparent; transform: translateX(2px); }
+.nav-item.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
+.nav-item i { transition: transform .2s ease; }
+.nav-item:hover i { transform: scale(1.12); }
+
+.topbar { background: var(--topbar-bg); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--border); }
+.topbar-title { letter-spacing: .01em; }
+.topbar-btn {
+  background: var(--hover); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 4px 12px; font-size: .8rem; cursor: pointer; transition: all .2s ease;
+}
+.topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+#theme-toggle { cursor: pointer; margin-right: 14px; display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 50%; transition: background .2s ease, transform .35s ease; }
+#theme-toggle:hover { background: var(--hover); transform: rotate(18deg); }
+#theme-toggle i { font-size: 1.1rem; }
+
+/* ── Tarjetas ──────────────────────────────────────────────────────── */
+.panel, .widget, .stat-card, .status-card, .settings-card, .wan-card, .vlan-card, .subnet-card,
+.stat-box, .server-card, .report-card, .portal-card, .module-card, .iface-card, .group-card,
+.config-card, .category-card {
+  box-shadow: var(--shadow);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .25s ease;
+}
+.panel:hover, .widget:hover, .stat-card:hover, .status-card:hover, .wan-card:hover, .vlan-card:hover,
+.server-card:hover, .module-card:hover, .iface-card:hover, .report-card:hover {
+  transform: translateY(-2px); box-shadow: var(--shadow-hover);
+}
+.data-table, .modal-content, .float-modal-inner { box-shadow: var(--shadow); }
+.float-modal-inner { animation: coltanPop .22s ease both; }
+.modal.fade .modal-dialog { transition: transform .25s ease, opacity .2s ease; }
+
+/* ── Botones y formularios ─────────────────────────────────────────── */
+.btn-accent, .btn-speedtest, .btn-report { transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease; }
+.btn-accent:hover, .btn-report:hover { transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); opacity: 1 !important; }
+.btn-speedtest:hover { transform: translateY(-1px); }
+.btn-accent:active, .btn-report:active, .btn-speedtest:active { transform: translateY(0); box-shadow: none; }
+.form-control, .form-select { transition: border-color .2s ease, box-shadow .2s ease; }
+.form-control:focus, .form-select:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important; }
+.table { --bs-table-bg: transparent; --bs-table-color: var(--text-primary); --bs-table-border-color: var(--border); }
+.table tbody tr { transition: background-color .15s ease; }
+.table tbody tr:hover { background: var(--hover); }
+
+/* ── Entrada animada ───────────────────────────────────────────────── */
+@keyframes coltanFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes coltanPop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+.main-content > *:not(.topbar) { animation: coltanFadeUp .4s ease both; }
+#panels-grid > .panel { animation: coltanFadeUp .45s ease both; }
+#panels-grid > .panel:nth-child(2) { animation-delay: .04s; } #panels-grid > .panel:nth-child(3) { animation-delay: .08s; }
+#panels-grid > .panel:nth-child(4) { animation-delay: .12s; } #panels-grid > .panel:nth-child(5) { animation-delay: .16s; }
+#panels-grid > .panel:nth-child(6) { animation-delay: .2s; } #panels-grid > .panel:nth-child(7) { animation-delay: .24s; }
+
+/* ── Detalles ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 40%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-muted) 65%, transparent); background-clip: padding-box; border: 2px solid transparent; }
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.login-box { animation: coltanPop .35s ease both; box-shadow: var(--shadow); }

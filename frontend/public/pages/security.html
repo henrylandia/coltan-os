@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="../js/theme.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -9,6 +10,7 @@
   <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="../vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="../css/main.css" rel="stylesheet">
+  <link href="../css/theme.css" rel="stylesheet">
   <style>
     .nav-tabs { border-color: var(--border); }
     .nav-tabs .nav-link { color: var(--text-muted); border: none; padding: 10px 20px; }
@@ -496,7 +498,7 @@
             <div style="font-size:0.9rem;color:var(--text-primary)">${categoryEmoji(l.category)} ${l.name} ${ramWarn} ${!l.builtin ? '<span style="font-size:0.7rem;color:var(--text-muted)">(personalizada)</span>' : ''}</div>
             <div style="font-size:0.76rem;color:var(--text-muted)">${l.desc || l.url}</div>
             <div style="margin-top:4px">${healthBadge}
-              <button class="btn btn-sm" style="padding:1px 8px;font-size:0.7rem;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-muted)" onclick="checkSingleList('${l.id}', this)">Verificar</button>
+              <button class="btn btn-sm" style="padding:1px 8px;font-size:0.7rem;background:var(--hover);border:1px solid var(--border);color:var(--text-muted)" onclick="checkSingleList('${l.id}', this)">Verificar</button>
               ${!l.builtin ? `<button class="btn btn-sm" style="padding:1px 8px;font-size:0.7rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171" onclick="removeCustomList('${l.id}')">Eliminar</button>` : ''}
             </div>
           </div>
@@ -683,11 +685,11 @@
 
       const totalAll = (data.types || []).reduce((sum, t) => sum + t.total, 0)
       const chips = [
-        `<button class="btn btn-sm" style="padding:4px 12px;font-size:0.78rem;background:${currentThreatFilter==='all'?'rgba(79,142,247,0.15)':'rgba(255,255,255,0.05)'};border:1px solid ${currentThreatFilter==='all'?'var(--accent)':'var(--border)'};color:${currentThreatFilter==='all'?'var(--accent)':'var(--text-muted)'}" onclick="setThreatFilter('all')">Todas (${totalAll})</button>`
+        `<button class="btn btn-sm" style="padding:4px 12px;font-size:0.78rem;background:${currentThreatFilter==='all'?'rgba(79,142,247,0.15)':'var(--hover)'};border:1px solid ${currentThreatFilter==='all'?'var(--accent)':'var(--border)'};color:${currentThreatFilter==='all'?'var(--accent)':'var(--text-muted)'}" onclick="setThreatFilter('all')">Todas (${totalAll})</button>`
       ]
       ;(data.types || []).forEach(t => {
         const active = currentThreatFilter === t.threat_key
-        chips.push(`<button class="btn btn-sm" style="padding:4px 12px;font-size:0.78rem;background:${active?'rgba(79,142,247,0.15)':'rgba(255,255,255,0.05)'};border:1px solid ${active?'var(--accent)':'var(--border)'};color:${active?'var(--accent)':'var(--text-muted)'}" onclick="setThreatFilter('${t.threat_key}')">${t.threat_icon} ${t.threat_label} (${t.total})</button>`)
+        chips.push(`<button class="btn btn-sm" style="padding:4px 12px;font-size:0.78rem;background:${active?'rgba(79,142,247,0.15)':'var(--hover)'};border:1px solid ${active?'var(--accent)':'var(--border)'};color:${active?'var(--accent)':'var(--text-muted)'}" onclick="setThreatFilter('${t.threat_key}')">${t.threat_icon} ${t.threat_label} (${t.total})</button>`)
       })
       container.innerHTML = totalAll === 0
         ? '<span style="font-size:0.8rem;color:var(--text-muted)">Sin alertas registradas</span>'

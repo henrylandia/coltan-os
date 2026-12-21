@@ -71,17 +71,19 @@ function loadTopbar(title) {
     <div class="topbar">
       <div class="topbar-title">${title}</div>
       <div class="topbar-info">
+        <span id="theme-toggle" title="Theme" onclick="toggleTheme()"><i id="theme-icon" class="bi bi-moon-stars"></i></span>
         <span id="alert-bell" title="Alerts" style="position:relative;cursor:pointer;margin-right:18px" onclick="toggleAlerts(event)"><i class="bi bi-bell" style="font-size:1.15rem"></i><span id="alert-badge" style="display:none;position:absolute;top:-7px;right:-9px;background:#dc2626;color:#fff;border-radius:10px;font-size:0.62rem;padding:1px 5px;min-width:16px;text-align:center"></span></span>
         <span class="status-dot online"></span>
         <span id="username">${user.username || 'admin'}</span>
         <span class="ms-3" id="clock"></span>
-        <button onclick="logout()" class="ms-3 btn btn-sm" style="background:#2d3148;color:#e2e8f0;border:none;border-radius:6px;padding:4px 12px;font-size:0.8rem;">
+        <button onclick="logout()" class="ms-3 topbar-btn">
           <i class="bi bi-box-arrow-right"></i> Logout
         </button>
       </div>
     </div>
   `
   document.querySelector('.main-content').insertAdjacentHTML('afterbegin', topbar)
+  if (window.coltanSetTheme) coltanSetTheme(document.documentElement.getAttribute('data-theme'))
 }
 function logout() {
   localStorage.removeItem('coltan_token')
@@ -111,7 +113,7 @@ function startClock() {
   function hide() { if (box) { box.remove(); box = null } if (tick) { clearInterval(tick); tick = null } }
   function show(color) {
     hide()
-    box = el('div', 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#1a1d2e;border:1px solid ' + color + ';border-radius:10px;padding:12px 18px;color:#e2e8f0;font-size:0.9rem;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw')
+    box = el('div', 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:var(--bg-card);border:1px solid ' + color + ';border-radius:10px;padding:12px 18px;color:var(--text-primary);font-size:0.9rem;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:92vw')
     document.body.appendChild(box)
     return box
   }
@@ -170,7 +172,7 @@ function startClock() {
   function render() {
     if (!pop) return
     pop.textContent = ''
-    var head = el('div', 'display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #2d3148')
+    var head = el('div', 'display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)')
     head.appendChild(el('b', 'flex:1', 'Alerts'))
     head.appendChild(btn('Mark all as read', function () { api('/read', 'POST', { ids: 'all' }).then(refresh) }))
     head.appendChild(btn('Clear all', function () { api('/clear', 'POST').then(refresh) }))
@@ -179,15 +181,15 @@ function startClock() {
     if (!data.items.length) body.appendChild(el('div', 'padding:28px;text-align:center;color:#64748b;font-size:0.9rem', 'No alerts'))
     data.items.forEach(function (a) {
       var s = SEV[a.sev] || SEV.info
-      var row = el('div', 'display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid #23263a;' + (a.read ? 'opacity:.6' : 'background:rgba(96,165,250,.06);border-left:3px solid ' + s[1]))
+      var row = el('div', 'display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);' + (a.read ? 'opacity:.6' : 'background:rgba(96,165,250,.06);border-left:3px solid ' + s[1]))
       var ic = el('i', 'color:' + s[1] + ';font-size:1.1rem;margin-top:2px'); ic.className = 'bi ' + s[0]
       var tx = el('div', 'flex:1;min-width:0')
-      var t = el('div', 'font-weight:600;font-size:0.85rem', a.title); if (a.count > 1) t.appendChild(el('span', 'color:#94a3b8;font-weight:400', '  ×' + a.count))
-      tx.appendChild(t); tx.appendChild(el('div', 'font-size:0.8rem;color:#cbd5e1;word-break:break-word', a.text)); tx.appendChild(el('div', 'font-size:0.7rem;color:#64748b;margin-top:2px', fmt(a.ts)))
+      var t = el('div', 'font-weight:600;font-size:0.85rem', a.title); if (a.count > 1) t.appendChild(el('span', 'color:var(--text-muted);font-weight:400', '  ×' + a.count))
+      tx.appendChild(t); tx.appendChild(el('div', 'font-size:0.8rem;color:var(--text-primary);word-break:break-word', a.text)); tx.appendChild(el('div', 'font-size:0.7rem;color:#64748b;margin-top:2px', fmt(a.ts)))
       row.appendChild(ic); row.appendChild(tx); body.appendChild(row)
     })
     pop.appendChild(body)
-    var foot = el('div', 'padding:8px 14px;border-top:1px solid #2d3148;text-align:right')
+    var foot = el('div', 'padding:8px 14px;border-top:1px solid var(--border);text-align:right')
     var cfg = el('a', 'color:#60a5fa;font-size:0.78rem;text-decoration:none', 'Notification settings'); cfg.href = '/pages/settings.html#notifications'
     foot.appendChild(cfg); pop.appendChild(foot)
   }
@@ -207,7 +209,7 @@ function startClock() {
   window.toggleAlerts = function (ev) {
     if (ev) ev.stopPropagation()
     if (pop) { closePop(); return }
-    pop = el('div', 'position:fixed;top:56px;right:16px;width:390px;max-width:94vw;z-index:99998;background:#1a1d2e;border:1px solid #2d3148;border-radius:12px;color:#e2e8f0;box-shadow:0 10px 36px rgba(0,0,0,.55)')
+    pop = el('div', 'position:fixed;top:56px;right:16px;width:390px;max-width:94vw;z-index:99998;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;color:var(--text-primary);box-shadow:0 10px 36px rgba(15,23,42,.25)')
     pop.onclick = function (e) { e.stopPropagation() }
     document.body.appendChild(pop); render(); refresh()
   }

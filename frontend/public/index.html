@@ -2,6 +2,7 @@
 <html lang="en">
 <script>if(!localStorage.getItem("coltan_token")){window.location.replace("/login.html")}</script>
 <head>
+  <script src="/js/theme.js"></script>
   <script src="/js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -10,6 +11,7 @@
   <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="/css/main.css" rel="stylesheet">
+  <link href="/css/theme.css" rel="stylesheet">
   <script src="vendor/chartjs/chart.umd.min.js"></script>
   <style>
     .stat-card {
@@ -406,7 +408,7 @@
       plugins: { legend: { display: false } },
       scales: {
         x: { display: false },
-        y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + '%' } }
+        y: { min: 0, max: 100, grid: { color: 'rgba(128,128,128,0.18)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + '%' } }
       },
       elements: { point: { radius: 0 }, line: { tension: 0.4, borderWidth: 2 } }
     }
@@ -666,7 +668,7 @@
             x: { display: false },
             y: {
               grid: {
-                color: (ctx) => ctx.tick.value === 0 ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.05)'
+                color: (ctx) => ctx.tick.value === 0 ? 'rgba(128,128,128,0.5)' : 'rgba(128,128,128,0.18)'
               },
               ticks: {
                 color: '#64748b', font: { size: 10 },

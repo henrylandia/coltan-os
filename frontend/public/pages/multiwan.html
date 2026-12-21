@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="../js/theme.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -9,6 +10,7 @@
   <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="../vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="../css/main.css" rel="stylesheet">
+  <link href="../css/theme.css" rel="stylesheet">
   <style>
     .wan-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 12px; transition: border-color 0.2s; }
     .wan-card.up { border-left: 4px solid #22c55e; }
@@ -18,7 +20,7 @@
     .wan-badge.up { background: rgba(34,197,94,0.12); color: #22c55e; }
     .wan-badge.down { background: rgba(248,113,113,0.1); color: #f87171; }
     .wan-badge.unknown { background: rgba(100,116,139,0.1); color: #64748b; }
-    .mode-btn { background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+    .mode-btn { background: var(--hover); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
     .mode-btn.active { background: rgba(79,142,247,0.15); border-color: rgba(79,142,247,0.4); color: var(--accent); }
     .config-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
     .form-control, .form-select { background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-primary); font-size: 0.875rem; }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="../js/theme.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -9,6 +10,7 @@
   <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="../vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="../css/main.css" rel="stylesheet">
+  <link href="../css/theme.css" rel="stylesheet">
   <script src="../vendor/chartjs/chart.umd.min.js"></script>
   <script src="../vendor/jspdf/jspdf.umd.min.js"></script>
   <script src="../vendor/jspdf/jspdf.plugin.autotable.min.js"></script>
@@ -271,8 +273,8 @@
           responsive: true, animation: false,
           plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
           scales: {
-            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#64748b', callback: v => v + ' KB' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,0.18)' } },
+            y: { ticks: { color: '#64748b', callback: v => v + ' KB' }, grid: { color: 'rgba(128,128,128,0.18)' } }
           }
         }
       })
@@ -379,8 +381,8 @@
           responsive: true, animation: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,0.18)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(128,128,128,0.18)' } }
           }
         }
       })

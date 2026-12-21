@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="../js/theme.js"></script>
   <script src="../js/i18n.js"></script>
 
   <meta charset="UTF-8">
@@ -9,6 +10,7 @@
   <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="../vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="../css/main.css" rel="stylesheet">
+  <link href="../css/theme.css" rel="stylesheet">
   <style>
     .nav-tabs { border-color: var(--border); }
     .nav-tabs .nav-link { color: var(--text-muted); border: none; padding: 10px 20px; }
@@ -19,12 +21,12 @@
     .stat-label { font-size: 0.82rem; color: var(--text-muted); }
     .group-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
     .group-header { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-    .group-header:hover { background: rgba(255,255,255,0.02); }
+    .group-header:hover { background: var(--hover); }
     .group-body { display: none; border-top: 1px solid var(--border); padding: 16px 18px; }
     .group-body.open { display: block; }
     .group-name { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
     .group-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-    .entry-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .entry-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--hover); }
     .entry-row:last-child { border-bottom: none; }
     .entry-value { font-family: monospace; font-size: 0.82rem; color: var(--text-primary); }
     .entry-ips { font-size: 0.72rem; color: var(--text-muted); }
@@ -56,7 +58,7 @@
     .apply-detail { display: none; }
     .domain-list { max-height: 300px; overflow-y: auto; }
     .domain-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 6px; margin-bottom: 4px; background: var(--bg-dark); }
-    .domain-item:hover { background: rgba(255,255,255,0.04); }
+    .domain-item:hover { background: var(--hover); }
   </style>
 </head>
 <body>
