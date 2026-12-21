@@ -41,8 +41,18 @@ async function firewallRoutes(fastify, options) {
       let r
       try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
       if (r && r.success === false) { geo.saveConfig(prev); try { await generateAndReload() } catch (e2) {} return r }
+      // verificar que el firewall realmente cargó la tabla (pfctl -f falla en silencio)
+      if (cfg.enabled && cfg.countries.length && geo.summary().totalRanges > 0) {
+        const n = await geo.loadedCount()
+        if (!n) { geo.saveConfig(prev); try { await generateAndReload() } catch (e2) {} return { success: false, error: 'The firewall did not load the country list' } }
+      }
       return { success: true, ...geo.summary() }
     })
+  })
+
+  fastify.get('/api/geoblock/check', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    try { return await geo.checkIp(String(req.query.ip || '').trim()) }
+    catch (e) { return reply.code(400).send({ error: 'Invalid IP' }) }
   })
 
   fastify.post('/api/geoblock/refresh', { onRequest: [fastify.authenticate] }, async (req, reply) => {

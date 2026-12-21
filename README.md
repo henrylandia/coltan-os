@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0049** | Country blocking now uses real geolocation (DB-IP) in addition to the official registry lists, so VPN/proxy exits located in a blocked country are blocked too; "Test an IP" tool; the panel reports an error if the firewall does not load the country list. |
 | **v1.0048** | Country blocking (Firewall tab): flags, top attacking countries first, all countries alphabetical with search and pagination, block inbound (optionally outbound) via PF table fed by ipdeny lists, weekly auto-refresh, self-lockout warning and automatic rollback protection. |
 | **v1.0047** | Automatic pagination: every list in the panel with more than 50 items is shown 50 per page with a page navigator (tables, rows and cards); Reports lists load more rows. |
 | **v1.0046** | Reports: usage per device (IP/MAC/name, internet vs local network, per-client hourly chart and top sites), internet/link/power outage history with availability %, DNS query recording (visited sites, filter by device) and configurable data retention. |

@@ -1,5 +1,7 @@
 'use strict'
-// Bloqueo por país: baja los rangos IP de cada país (ipdeny.com, agregados) y los carga en una tabla de PF.
+// Bloqueo por país: baja los rangos IP de cada país y los carga en una tabla de PF.
+// Dos fuentes, se SUMAN: (1) ipdeny.com (registros oficiales RIR) y (2) DB-IP Lite country (geolocalización real,
+// la que ve un VPN/proxy en otro país). Así se bloquea tanto por registro como por ubicación geográfica.
 const fs = require('fs')
 const path = require('path')
 const https = require('https')
@@ -29,18 +31,82 @@ function saveConfig(c) {
 }
 
 function zoneFile(cc) { return path.join(DIR, cc.toLowerCase() + '.zone') }
-function readZone(cc) {
+function readIpdeny(cc) {
   try {
     return fs.readFileSync(zoneFile(cc), 'utf8').split('\n').map(s => s.trim()).filter(s => /^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(s))
   } catch (e) { return null }
 }
 
-function fetchText(url, timeout = 30000) {
+// ---- DB-IP (geolocalización): CSV "inicio,fin,PAÍS" → rangos → CIDR ----
+const DBIP_FILE = path.join(DIR, 'dbip-country-ipv4.csv')
+const DBIP_URLS = [
+  'https://cdn.jsdelivr.net/npm/@ip-location-db/dbip-country/dbip-country-ipv4.csv',
+  'https://raw.githubusercontent.com/sapics/ip-location-db/main/dbip-country/dbip-country-ipv4.csv'
+]
+let dbipCache = { mtime: 0, map: null }
+function ip2n(ip) { const p = ip.split('.'); return ((+p[0]) * 16777216) + ((+p[1]) << 16) + ((+p[2]) << 8) + (+p[3]) }
+function n2ip(n) { return [Math.floor(n / 16777216) % 256, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.') }
+function rangeToCidrs(a, b) {
+  const out = []
+  while (a <= b) {
+    let size = 1
+    while (size < 4294967296 && a % (size * 2) === 0 && a + size * 2 - 1 <= b) size *= 2
+    out.push(n2ip(a) + '/' + (32 - Math.log2(size)))
+    a += size
+  }
+  return out
+}
+function dbipMap() {
+  let st; try { st = fs.statSync(DBIP_FILE) } catch (e) { return null }
+  if (dbipCache.map && dbipCache.mtime === st.mtimeMs) return dbipCache.map
+  const map = new Map()
+  const text = fs.readFileSync(DBIP_FILE, 'utf8')
+  for (const line of text.split('\n')) {
+    const m = /^(\d{1,3}(?:\.\d{1,3}){3}),(\d{1,3}(?:\.\d{1,3}){3}),([A-Z]{2})$/.exec(line.trim())
+    if (!m) continue
+    const a = ip2n(m[1]), b = ip2n(m[2])
+    let arr = map.get(m[3]); if (!arr) { arr = []; map.set(m[3], arr) }
+    const last = arr[arr.length - 1]
+    if (last && last[1] + 1 === a) last[1] = b; else arr.push([a, b])   // une rangos contiguos
+  }
+  dbipCache = { mtime: st.mtimeMs, map }
+  return map
+}
+function readDbip(cc) {
+  const map = dbipMap()
+  if (!map) return null
+  const arr = map.get(cc.toUpperCase())
+  if (!arr) return []
+  const out = []
+  for (const [a, b] of arr) out.push(...rangeToCidrs(a, b))
+  return out
+}
+async function downloadDbip() {
+  let text = null, lastErr
+  for (const u of DBIP_URLS) {
+    try { text = await fetchText(u, 60000, 64 * 1024 * 1024); break } catch (e) { lastErr = e }
+  }
+  if (!text) throw lastErr || new Error('dbip')
+  const n = text.split('\n').filter(l => /^\d{1,3}(\.\d{1,3}){3},\d{1,3}(\.\d{1,3}){3},[A-Z]{2}$/.test(l.trim())).length
+  if (n < 10000) throw new Error('dbip too small')
+  fs.mkdirSync(DIR, { recursive: true })
+  fs.writeFileSync(DBIP_FILE + '.tmp', text); fs.renameSync(DBIP_FILE + '.tmp', DBIP_FILE)
+  return n
+}
+
+// Unión de las dos fuentes. null = no hay ninguna lista descargada para ese país.
+function readZone(cc) {
+  const a = readIpdeny(cc), b = readDbip(cc)
+  if (a === null && (b === null || !b.length)) return null
+  return [...new Set([...(a || []), ...(b || [])])]
+}
+
+function fetchText(url, timeout = 30000, maxBytes = 8 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { timeout, headers: { 'User-Agent': 'ColtanOS' } }, res => {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)) }
       let d = ''
-      res.on('data', c => { d += c; if (d.length > 8 * 1024 * 1024) req.destroy(new Error('too big')) })
+      res.on('data', c => { d += c; if (d.length > maxBytes) req.destroy(new Error('too big')) })
       res.on('end', () => resolve(d))
     })
     req.on('timeout', () => req.destroy(new Error('timeout')))
@@ -62,14 +128,18 @@ async function downloadZone(cc) {
 async function ensureZones(countries, force) {
   const cfg = getConfig()
   const now = Date.now()
-  const todo = countries.filter(cc => force || !readZone(cc) || !cfg.updated[cc] || now - cfg.updated[cc] > MAX_AGE)
+  // Base de geolocalización (un solo archivo para todos los países)
+  if (force || !fs.existsSync(DBIP_FILE) || !cfg.updated.dbip || now - cfg.updated.dbip > MAX_AGE) {
+    try { await downloadDbip(); cfg.updated.dbip = Date.now() } catch (e) { /* si ya había copia, se sigue usando; si no, queda solo ipdeny */ }
+  }
+  const todo = countries.filter(cc => force || !readIpdeny(cc) || !cfg.updated[cc] || now - cfg.updated[cc] > MAX_AGE)
   const failed = []
   let i = 0
   const worker = async () => {
     while (i < todo.length) {
       const cc = todo[i++]
       try { await downloadZone(cc); cfg.updated[cc] = Date.now() }
-      catch (e) { if (!readZone(cc)) failed.push(cc) }   // si ya había una copia vieja, se sigue usando
+      catch (e) { if (!readZone(cc) || !(readZone(cc) || []).length) failed.push(cc) }   // si ya había una copia vieja, se sigue usando
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()])
@@ -139,4 +209,37 @@ function startAutoRefresh(reload) {
   setInterval(run, 24 * 60 * 60 * 1000)
 }
 
-module.exports = { getConfig, saveConfig, validate, ensureZones, writeTable, pfSnippets, summary, homeCountry, startAutoRefresh, readZone, _paths: { DIR, TABLE, CFG } }
+// ¿Cuántos rangos tiene cargados el firewall en la tabla de países? (null = la tabla no existe)
+function loadedCount() {
+  return new Promise(resolve => {
+    require('child_process').execFile('pfctl', ['-t', 'geo_block', '-T', 'show'], { timeout: 8000, maxBuffer: 64 * 1024 * 1024 }, (err, out) => {
+      if (err) return resolve(null)
+      resolve(String(out).split('\n').filter(l => l.trim()).length)
+    })
+  })
+}
+
+// Prueba una IP: ¿la bloquea hoy el firewall? ¿qué país le asigna un servicio de geolocalización?
+async function checkIp(ip) {
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip) || ip.split('.').some(n => +n > 255)) throw new Error('invalid_ip')
+  const blocked = await new Promise(resolve => {
+    require('child_process').execFile('pfctl', ['-t', 'geo_block', '-T', 'test', ip], { timeout: 8000 }, (err, out, errout) => {
+      const t = String(out || '') + String(errout || '')
+      resolve(/^1\/1/.test(t.trim()) || /\b1\/1 addresses match/.test(t) ? true : (/does not exist/i.test(t) ? null : false))
+    })
+  })
+  let geo = null
+  try {
+    geo = JSON.parse(await new Promise((res, rej) => require('http').get(`http://ip-api.com/json/${ip}?fields=status,countryCode,country,isp,proxy,hosting`, { timeout: 6000 }, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)) }).on('error', rej)))
+    if (geo.status !== 'success') geo = null
+  } catch (e) { geo = null }
+  const cfg = getConfig()
+  return {
+    ip, blocked, active: cfg.enabled && cfg.countries.length > 0,
+    countryCode: geo && geo.countryCode || null, country: geo && geo.country || null, isp: geo && geo.isp || null,
+    proxy: !!(geo && (geo.proxy || geo.hosting)),
+    selected: !!(geo && cfg.countries.includes(geo.countryCode))
+  }
+}
+
+module.exports = { loadedCount, checkIp, getConfig, saveConfig, validate, ensureZones, writeTable, pfSnippets, summary, homeCountry, startAutoRefresh, readZone, _paths: { DIR, TABLE, CFG } }

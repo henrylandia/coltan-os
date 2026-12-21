@@ -158,6 +158,14 @@
           </div>
         </div>
         <div id="geo-warn" style="display:none;margin-bottom:16px;padding:10px 14px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#f59e0b;font-size:0.85rem"><i class="bi bi-exclamation-triangle me-2"></i><span>You selected your own country:</span> <b id="geo-warn-name"></b>. <span>You could lose access to this panel. If that happens the change is reverted automatically.</span></div>
+        <div class="status-card" style="flex-direction:column;align-items:stretch;gap:10px">
+          <div class="section-title mb-0"><i class="bi bi-search me-2"></i>Test an IP</div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap">
+            <input type="text" class="form-control" id="geo-test-ip" placeholder="e.g. 203.0.113.7" style="max-width:260px" onkeydown="if(event.key==='Enter')geoTestIp()">
+            <button class="btn btn-accent" onclick="geoTestIp()"><i class="bi bi-shield-check me-1"></i>Check</button>
+          </div>
+          <div id="geo-test-result" style="font-size:0.88rem"></div>
+        </div>
         <div class="section-title"><i class="bi bi-bullseye me-2"></i>Top attacking countries</div>
         <div id="geo-top" class="geo-grid"></div>
         <div class="d-flex align-items-center flex-wrap" style="gap:12px;margin:24px 0 12px">
@@ -475,6 +483,27 @@
         else { showAlert('Country blocking updated'); btn.classList.remove('pulse'); geo.loaded = false; loadGeo() }
       } catch (e) { showAlert('Error applying country blocking', true) }
       btn.disabled = false; btn.innerHTML = label
+    }
+    async function geoTestIp() {
+      const ip = document.getElementById('geo-test-ip').value.trim()
+      const out = document.getElementById('geo-test-result')
+      out.innerHTML = ''
+      const line = (cls, icon, txt) => { const d = document.createElement('div'); d.style.cssText = 'margin-top:4px;color:' + cls; d.innerHTML = '<i class="bi bi-' + icon + ' me-2"></i>'; const sp = document.createElement('span'); sp.textContent = txt; d.appendChild(sp); out.appendChild(d); return d }
+      try {
+        const r = await fetch('/api/geoblock/check?ip=' + encodeURIComponent(ip), h)
+        if (!r.ok) { line('#f87171', 'x-circle-fill', 'Invalid IP address'); return }
+        const d = await r.json()
+        if (d.blocked === true) line('#ef4444', 'slash-circle-fill', 'This IP is blocked')
+        else if (d.blocked === null) line('#f59e0b', 'exclamation-triangle-fill', 'Country blocking is not loaded in the firewall')
+        else line('#22c55e', 'check-circle-fill', 'This IP is NOT blocked')
+        if (d.countryCode) {
+          const row = line('var(--text-primary)', 'geo-alt-fill', cname(d.countryCode))
+          row.insertAdjacentHTML('afterbegin', flagImg(d.countryCode) + ' ')
+          if (d.isp) { const i = document.createElement('span'); i.className = 'text-muted'; i.style.marginLeft = '10px'; i.textContent = d.isp; row.appendChild(i) }
+        }
+        if (d.proxy) line('#f59e0b', 'incognito', 'This IP looks like a VPN, proxy or data center')
+        if (d.blocked === false && d.selected) line('#f59e0b', 'info-circle-fill', 'Its country is selected, but this IP is not in the official country lists, so it is not blocked.')
+      } catch (e) { line('#f87171', 'x-circle-fill', 'Error checking the IP') }
     }
     async function refreshGeo() {
       try {
