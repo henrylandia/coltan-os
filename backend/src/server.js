@@ -7,6 +7,13 @@ const httpsOpts = httpsSvc.loadOptions()
 httpsSvc.setActive(!!httpsOpts)
 const fastify = require('fastify')(httpsOpts ? { logger: true, https: httpsOpts } : { logger: true })
 require('./services/rollback.service').trackSockets(fastify.server)
+// Lista de IPs permitidas para el panel: se controla en TODOS los pedidos (login, archivos, API, websocket)
+const panelAccess = require('./services/panel-access.service')
+fastify.addHook('onRequest', async (request, reply) => {
+  if (panelAccess.isAllowed(request.ip)) return
+  panelAccess.noteDenied(request.ip)
+  reply.code(403).header('Content-Type', 'text/plain; charset=utf-8').send('403 Forbidden')
+})
 const path = require('path')
 const fs = require('fs')
 const config = require('./config')
@@ -92,6 +99,7 @@ fastify.register(require('./routes/ssh-access.routes'))
 fastify.register(require('./routes/language.routes'))
 fastify.register(require('./routes/https.routes'))
 fastify.register(require('./routes/alerts.routes'))
+fastify.register(require('./routes/panel-access.routes'))
   fastify.register(require('./routes/console.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
@@ -136,6 +144,9 @@ const start = async () => {
 
     // Si el panel se reinicio con un cambio de firewall sin confirmar, se restaura la configuracion anterior
     try { await require('./services/rollback.service').init() } catch(e) { console.error('[Rollback] init:', e.message) }
+
+    // Lista de IPs permitidas: si quedó una confirmación pendiente, se respeta o se revierte
+    try { panelAccess.recover() } catch(e) { console.error('[PanelAccess] recover:', e.message) }
 
     // Centro de alertas (campanita + Telegram/mail/webhook)
     try { require('./services/alerts.service').start() } catch(e) { console.error('[Alerts] start:', e.message) }

@@ -15,7 +15,8 @@ const FACTORY = {
   'blocked-sites.json': '[]', 'blocked-groups.json': '[]', 'custom-categories.json': '[]',
   'suricata.json': '{"enabled":false,"autoBlock":false,"interfaces":[],"rules":[]}',
   'security.json': '{"ssh":{"enabled":true,"port":22},"webui":{"port":3000}}',
-  'settings.json': '{"notifications":{},"webhook":{}}'
+  'settings.json': '{"notifications":{},"webhook":{}}',
+  'panel-access.json': '{"enabled":false,"allowLocal":true,"entries":[]}'
 }
 
 async function main() {
@@ -58,6 +59,17 @@ async function main() {
     const svc = require(path.join(ROOT, 'backend/src/services/ssh-access.service.js'))
     const r = await svc.setRootLogin(cmd === 'ssh-on')
     console.log(r && r.success === false ? 'ERROR ' + (r.error || '') : 'OK')
+  } else if (cmd === 'access-status' || cmd === 'access-off') {
+    const f = path.join(CONF, 'panel-access.json')
+    const c = readJSON(f, {})
+    if (cmd === 'access-status') console.log(c.enabled === true ? 'on' : 'off')
+    else {
+      c.enabled = false
+      fs.mkdirSync(CONF, { recursive: true })
+      fs.writeFileSync(f, JSON.stringify(c, null, 2) + '\n')
+      try { fs.unlinkSync(path.join(CONF, 'panel-access.pending.json')) } catch (e) {}
+      console.log('OK')
+    }
   } else if (cmd === 'factory') {
     fs.mkdirSync(CONF, { recursive: true })
     for (const k of Object.keys(FACTORY)) fs.writeFileSync(path.join(CONF, k), FACTORY[k] + '\n')
@@ -65,7 +77,7 @@ async function main() {
     try { await require(path.join(ROOT, 'backend/src/services/firewall.service.js')).generateAndReload() } catch (e) {}
     console.log('OK')
   } else {
-    console.error('uso: menu-helper.js ifaces|lan-ip|version|reset-pass|ssh-on|ssh-off|factory')
+    console.error('uso: menu-helper.js ifaces|lan-ip|version|reset-pass|ssh-on|ssh-off|access-status|access-off|factory')
     process.exit(2)
   }
 }

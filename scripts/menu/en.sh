@@ -62,6 +62,7 @@ show_menu() {
   printf "  ${Y}8)${N} Factory reset (panel configuration)\n"
   printf "  ${Y}9)${N} Restart or shut down the machine\n"
   printf "  ${Y}10)${N} Disable panel HTTPS (back to HTTP)\n"
+  printf "  ${Y}11)${N} Disable the panel allowed-IP list\n"
   printf "  ${Y}0)${N} Go to shell\n"
   printf "\n  Option: "
 }
@@ -222,6 +223,21 @@ opt_https() {
   pause
 }
 
+opt_access() {
+  header
+  printf "  ${Y}PANEL ALLOWED IPS${N}\n\n"
+  if [ -n "$COLTAN_DRY" ]; then st=on; else st=$(helper access-status); fi
+  if [ "$st" = "on" ]; then
+    printf "  The allowed-IP list is active.\n\n"
+    if confirm "  Disable it so the panel can be opened from any IP?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] access-off"; else echo "  $(helper access-off)"; echo "  List disabled."; fi
+    fi
+  else
+    printf "  The allowed-IP list is off. Enable it from the panel: Security > Panel access.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}POWER${N}\n\n  1) Restart\n  2) Shut down\n\n  Option: "; read -r p
@@ -247,6 +263,7 @@ while :; do
     8) opt_factory ;;
     9) opt_power ;;
     10) opt_https ;;
+    11) opt_access ;;
     0) clear_screen; echo "Root shell. Type 'coltan-menu' to return to the menu."; break ;;
     *) ;;
   esac

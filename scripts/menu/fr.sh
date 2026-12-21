@@ -62,6 +62,7 @@ show_menu() {
   printf "  ${Y}8)${N} Reinitialisation usine (configuration du panneau)\n"
   printf "  ${Y}9)${N} Redemarrer ou eteindre l'equipement\n"
   printf "  ${Y}10)${N} Desactiver le HTTPS du panneau (retour en HTTP)\n"
+  printf "  ${Y}11)${N} Desactiver la liste des IP autorisees du panneau\n"
   printf "  ${Y}0)${N} Aller au shell\n"
   printf "\n  Option : "
 }
@@ -222,6 +223,21 @@ opt_https() {
   pause
 }
 
+opt_access() {
+  header
+  printf "  ${Y}IP AUTORISEES DU PANNEAU${N}\n\n"
+  if [ -n "$COLTAN_DRY" ]; then st=on; else st=$(helper access-status); fi
+  if [ "$st" = "on" ]; then
+    printf "  La liste des IP autorisees est active.\n\n"
+    if confirm "  La desactiver pour que le panneau puisse s'ouvrir depuis n'importe quelle IP ?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] access-off"; else echo "  $(helper access-off)"; echo "  Liste desactivee."; fi
+    fi
+  else
+    printf "  La liste des IP autorisees est desactivee. Activez-la depuis le panneau : Securite > Acces au panneau.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}ALIMENTATION${N}\n\n  1) Redemarrer\n  2) Eteindre\n\n  Option : "; read -r p
@@ -247,6 +263,7 @@ while :; do
     8) opt_factory ;;
     9) opt_power ;;
     10) opt_https ;;
+    11) opt_access ;;
     0) clear_screen; echo "Shell root. Saisissez 'coltan-menu' pour revenir au menu."; break ;;
     *) ;;
   esac

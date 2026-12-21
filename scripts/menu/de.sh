@@ -62,6 +62,7 @@ show_menu() {
   printf "  ${Y}8)${N} Werkseinstellungen (Panel-Konfiguration)\n"
   printf "  ${Y}9)${N} Geraet neu starten oder herunterfahren\n"
   printf "  ${Y}10)${N} Panel-HTTPS deaktivieren (zurueck zu HTTP)\n"
+  printf "  ${Y}11)${N} Die Liste der erlaubten Panel-IPs deaktivieren\n"
   printf "  ${Y}0)${N} Zur Shell\n"
   printf "\n  Auswahl: "
 }
@@ -222,6 +223,21 @@ opt_https() {
   pause
 }
 
+opt_access() {
+  header
+  printf "  ${Y}ERLAUBTE PANEL-IPS${N}\n\n"
+  if [ -n "$COLTAN_DRY" ]; then st=on; else st=$(helper access-status); fi
+  if [ "$st" = "on" ]; then
+    printf "  Die Liste der erlaubten IPs ist aktiv.\n\n"
+    if confirm "  Deaktivieren, damit das Panel von jeder IP geoeffnet werden kann?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] access-off"; else echo "  $(helper access-off)"; echo "  Liste deaktiviert."; fi
+    fi
+  else
+    printf "  Die Liste der erlaubten IPs ist deaktiviert. Aktivieren Sie sie im Panel: Sicherheit > Panel-Zugriff.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}ENERGIE${N}\n\n  1) Neu starten\n  2) Herunterfahren\n\n  Auswahl: "; read -r p
@@ -247,6 +263,7 @@ while :; do
     8) opt_factory ;;
     9) opt_power ;;
     10) opt_https ;;
+    11) opt_access ;;
     0) clear_screen; echo "Root-Shell. 'coltan-menu' eingeben, um zum Menue zurueckzukehren."; break ;;
     *) ;;
   esac

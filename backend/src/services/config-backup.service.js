@@ -64,6 +64,7 @@ const CONFIG_FILES = [
   { key: 'blockedIps',    path: CONF + '/blocked-ips.json' },
   { key: 'portForwards',  path: CONF + '/port-forwards.json' },
   { key: 'geoblock',      path: CONF + '/geoblock.json' },
+  { key: 'panelAccess',   path: CONF + '/panel-access.json' },
   { key: 'multiwan',      path: CONF + '/multiwan.json' },
   { key: 'wgConfig',      path: CONF + '/wg-config.json' },
   { key: 'wgPeers',       path: CONF + '/wg-peers.json' },

@@ -62,6 +62,7 @@ show_menu() {
   printf "  ${Y}8)${N} Restaurar de fabrica (configuracao do painel)\n"
   printf "  ${Y}9)${N} Reiniciar ou desligar o equipamento\n"
   printf "  ${Y}10)${N} Desativar HTTPS do painel (voltar para HTTP)\n"
+  printf "  ${Y}11)${N} Desativar a lista de IPs permitidos do painel\n"
   printf "  ${Y}0)${N} Ir para o shell\n"
   printf "\n  Opcao: "
 }
@@ -222,6 +223,21 @@ opt_https() {
   pause
 }
 
+opt_access() {
+  header
+  printf "  ${Y}IPS PERMITIDOS DO PAINEL${N}\n\n"
+  if [ -n "$COLTAN_DRY" ]; then st=on; else st=$(helper access-status); fi
+  if [ "$st" = "on" ]; then
+    printf "  A lista de IPs permitidos esta ativa.\n\n"
+    if confirm "  Desativa-la para que o painel possa ser aberto de qualquer IP?"; then
+      if [ -n "$COLTAN_DRY" ]; then echo "[simulacion] access-off"; else echo "  $(helper access-off)"; echo "  Lista desativada."; fi
+    fi
+  else
+    printf "  A lista de IPs permitidos esta desativada. Ative-a no painel: Seguranca > Acesso ao painel.\n"
+  fi
+  pause
+}
+
 opt_power() {
   header
   printf "  ${Y}ENERGIA${N}\n\n  1) Reiniciar\n  2) Desligar\n\n  Opcao: "; read -r p
@@ -247,6 +263,7 @@ while :; do
     8) opt_factory ;;
     9) opt_power ;;
     10) opt_https ;;
+    11) opt_access ;;
     0) clear_screen; echo "Shell de root. Digite 'coltan-menu' para voltar ao menu."; break ;;
     *) ;;
   esac

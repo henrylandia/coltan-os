@@ -50,6 +50,7 @@
     .alerts-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; max-height: 400px; overflow-y: auto; }
     .alert-row { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
     .alert-row:last-child { border-bottom: none; }
+    .acc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
     .module-section { display: none; }
     .module-section.active { display: block; }
   </style>
@@ -63,7 +64,7 @@
 
       <!-- Module Selector Cards -->
       <div class="row g-3 mb-4">
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="module-card active" id="card-dns" onclick="switchModule('dns')">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
@@ -80,7 +81,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="module-card" id="card-ids" onclick="switchModule('ids')">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div style="display:flex;align-items:center;gap:14px">
@@ -96,6 +97,23 @@
                   <span class="badge-ids" id="ids-mode-badge" style="margin-left:4px">IDS</span>
                 </div>
                 <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">Alertas: <strong style="color:#f59e0b" id="ids-alerts">0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="module-card" id="card-access" onclick="switchModule('access')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:14px">
+                <span style="font-size:2rem">🔐</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem">Acceso al panel</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">IPs permitidas</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div><span class="badge-stopped" id="access-badge">Desactivado</span></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>IPs:</span> <strong style="color:var(--accent)" id="access-count">0</strong></div>
               </div>
             </div>
           </div>
@@ -209,6 +227,37 @@
             </div>
             <div class="test-result" id="test-result"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- PANEL ACCESS MODULE -->
+      <div id="module-access" class="module-section">
+        <div id="access-pending" class="acc-card" style="display:none;border-color:#f59e0b;background:rgba(245,158,11,0.08);flex-direction:column;align-items:stretch;gap:8px">
+          <div style="color:#f59e0b;font-weight:600"><i class="bi bi-hourglass-split me-2"></i><span>Confirmá que seguís teniendo acceso al panel.</span></div>
+          <div class="d-flex align-items-center" style="gap:12px;flex-wrap:wrap">
+            <span style="font-size:0.85rem">Si no confirmás, se vuelve a la configuración anterior en</span>
+            <strong id="access-countdown" style="color:#f59e0b">60</strong><span style="font-size:0.85rem">segundos</span>
+            <button class="btn btn-accent btn-sm" onclick="confirmAccess()"><i class="bi bi-check2 me-1"></i>Confirmar</button>
+          </div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-lock me-2"></i>Acceso al panel por IP</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Solo las IPs de esta lista (y la red local) podrán abrir el panel de Coltan OS. Cualquier otra IP recibe un error 403 antes de ver siquiera el login.</div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="access-enabled"><span>Permitir el panel solo desde las IPs de la lista</span></label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="access-local" checked><span>Permitir siempre las redes locales (LAN, VLAN y VPN)</span></label>
+          <div style="font-size:0.85rem"><span>Tu IP actual:</span> <strong id="access-myip">-</strong> <button class="btn btn-sm btn-outline-secondary ms-2" onclick="accessAddMine()"><i class="bi bi-plus-lg me-1"></i>Agregar mi IP</button></div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap">
+            <input type="text" class="form-control" id="access-new-ip" placeholder="203.0.113.7 / 198.51.100.0/24" style="max-width:240px" onkeydown="if(event.key==='Enter')accessAdd()">
+            <input type="text" class="form-control" id="access-new-label" placeholder="Casa, Oficina..." style="max-width:200px" onkeydown="if(event.key==='Enter')accessAdd()">
+            <button class="btn btn-accent" onclick="accessAdd()"><i class="bi bi-plus-lg me-1"></i>Agregar</button>
+          </div>
+          <div id="access-list"></div>
+          <div><button class="btn btn-accent" id="access-apply" onclick="applyAccess()"><i class="bi bi-check2 me-1"></i>Aplicar</button></div>
+          <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>Si te quedás afuera, en la consola física del equipo hay una opción para desactivar esta lista.</span></div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
+          <div class="section-title mb-0"><i class="bi bi-slash-circle me-2"></i>Intentos rechazados</div>
+          <div id="access-denied" style="font-size:0.85rem"></div>
         </div>
       </div>
 
@@ -410,8 +459,99 @@
       document.getElementById('module-ids').className = 'module-section' + (mod === 'ids' ? ' active' : '')
       document.getElementById('card-dns').className = 'module-card' + (mod === 'dns' ? ' active' : '')
       document.getElementById('card-ids').className = 'module-card' + (mod === 'ids' ? ' active' : '')
+      document.getElementById('module-access').className = 'module-section' + (mod === 'access' ? ' active' : '')
+      document.getElementById('card-access').className = 'module-card' + (mod === 'access' ? ' active' : '')
+      if (mod === 'access') loadAccess()
       if (mod === 'ids') { loadThreatFilters(); loadSuricataAlerts(); loadSuricataConfig(); loadAutoBlock() }
     }
+
+
+    // ── ACCESO AL PANEL (lista de IPs permitidas) ─────────────────────────────
+    let paEntries = [], paMyIp = '', paCountdown = null
+    function paRender() {
+      const box = document.getElementById('access-list')
+      box.innerHTML = ''
+      if (!paEntries.length) { const e = document.createElement('div'); e.style.cssText = 'color:var(--text-muted);font-size:0.85rem'; e.textContent = 'No hay IPs en la lista.'; box.appendChild(e); return }
+      paEntries.forEach((en, i) => {
+        const row = document.createElement('div')
+        row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'
+        const ip = document.createElement('strong'); ip.style.minWidth = '170px'; ip.textContent = en.ip
+        const lb = document.createElement('span'); lb.style.cssText = 'flex:1;color:var(--text-muted)'; lb.textContent = en.label || ''
+        const del = document.createElement('button'); del.className = 'btn btn-sm btn-outline-danger'; del.innerHTML = '<i class="bi bi-trash"></i>'
+        del.onclick = () => { paEntries.splice(i, 1); paRender() }
+        row.append(ip, lb, del); box.appendChild(row)
+      })
+    }
+    function paAddEntry(ip, label) {
+      ip = (ip || '').trim()
+      if (!/^\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?$/.test(ip)) { showAlert('IP o red inválida', true); return false }
+      if (!paEntries.some(e => e.ip === ip)) paEntries.push({ ip, label: (label || '').trim() })
+      paRender(); return true
+    }
+    function accessAdd() {
+      if (paAddEntry(document.getElementById('access-new-ip').value, document.getElementById('access-new-label').value)) {
+        document.getElementById('access-new-ip').value = ''; document.getElementById('access-new-label').value = ''
+      }
+    }
+    function accessAddMine() { if (paMyIp) paAddEntry(paMyIp, 'Mi IP') }
+    function paShowPending(p) {
+      const box = document.getElementById('access-pending')
+      if (paCountdown) { clearInterval(paCountdown); paCountdown = null }
+      if (!p || !p.deadline) { box.style.display = 'none'; return }
+      box.style.display = 'flex'
+      const tick = () => {
+        const left = Math.max(0, Math.round((p.deadline - Date.now()) / 1000))
+        document.getElementById('access-countdown').textContent = left
+        if (left <= 0) { clearInterval(paCountdown); paCountdown = null; setTimeout(loadAccess, 2500) }
+      }
+      tick(); paCountdown = setInterval(tick, 1000)
+    }
+    async function loadAccess() {
+      try {
+        const r = await fetch('/api/panel-access', h)
+        if (!r.ok) return
+        const d = await r.json()
+        paMyIp = d.yourIp || ''
+        document.getElementById('access-enabled').checked = !!d.enabled
+        document.getElementById('access-local').checked = d.allowLocal !== false
+        document.getElementById('access-myip').textContent = paMyIp || '-'
+        paEntries = (d.entries || []).map(e => ({ ip: e.ip, label: e.label || '' }))
+        paRender(); paShowPending(d.pending)
+        setAccessBadge(d)
+        const box = document.getElementById('access-denied'); box.innerHTML = ''
+        if (!(d.denied || []).length) { box.textContent = 'Sin intentos rechazados.'; box.style.color = 'var(--text-muted)' }
+        else { box.style.color = ''; d.denied.forEach(x => {
+          const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'
+          const ip = document.createElement('strong'); ip.style.minWidth = '170px'; ip.textContent = x.ip
+          const info = document.createElement('span'); info.style.cssText = 'flex:1;color:var(--text-muted)'; info.textContent = x.count + ' × · ' + new Date(x.last).toLocaleString()
+          const b = document.createElement('button'); b.className = 'btn btn-sm btn-outline-secondary'; b.innerHTML = '<i class="bi bi-plus-lg me-1"></i>'
+          const t = document.createElement('span'); t.textContent = 'Permitir'; b.appendChild(t)
+          b.onclick = () => paAddEntry(x.ip, '')
+          row.append(ip, info, b); box.appendChild(row)
+        }) }
+      } catch (e) {}
+    }
+    function setAccessBadge(d) {
+      const b = document.getElementById('access-badge')
+      b.textContent = d.enabled ? 'Activo' : 'Desactivado'
+      b.className = d.enabled ? 'badge-running' : 'badge-stopped'
+      document.getElementById('access-count').textContent = (d.entries || []).length
+    }
+    async function applyAccess() {
+      const btn = document.getElementById('access-apply'); btn.disabled = true
+      try {
+        const body = { enabled: document.getElementById('access-enabled').checked, allowLocal: document.getElementById('access-local').checked, entries: paEntries }
+        const r = await fetch('/api/panel-access', { method: 'POST', headers: h.headers, body: JSON.stringify(body) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { showAlert(d.error || 'Error', true); return }
+        showAlert(d.autoAdded ? 'Aplicado. Se agregó tu IP actual a la lista: ' + d.autoAdded : 'Aplicado')
+        await loadAccess()
+      } catch (e) { showAlert('Error', true) } finally { btn.disabled = false }
+    }
+    async function confirmAccess() {
+      try { await fetch('/api/panel-access/confirm', { method: 'POST', headers: h.headers, body: '{}' }); showAlert('Confirmado'); await loadAccess() } catch (e) { showAlert('Error', true) }
+    }
+    fetch('/api/panel-access', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setAccessBadge(d) }).catch(() => {})
 
     // ── DNS TABS ──────────────────────────────────────────────────────────────
     function showDnsTab(tab, el) {
