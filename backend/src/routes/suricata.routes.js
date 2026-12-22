@@ -5,6 +5,10 @@ const {
   getAlerts, clearAlerts, getAlertStats
 } = require('../services/suricata.service')
 async function suricataRoutes(fastify, options) {
+  const rules = require('../services/suricata-rules.service')
+  fastify.get('/api/suricata/rules', { onRequest: [fastify.authenticate] }, async () => await rules.status())
+  fastify.post('/api/suricata/rules/update', { onRequest: [fastify.authenticate] }, async () => await rules.updateNow(true))
+  fastify.post('/api/suricata/rules/auto', { onRequest: [fastify.authenticate] }, async (req) => { rules.setAuto((req.body || {}).auto === true); return { success: true } })
   fastify.get('/api/suricata/status', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     return await getStatus()
   })

@@ -445,6 +445,19 @@
 
         <!-- Config Tab -->
         <div id="ids-tab-config" style="display:none">
+          <div class="settings-card mb-3">
+            <div class="section-title"><i class="bi bi-cloud-download me-2"></i>Actualización de reglas</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">Las reglas de detección (Emerging Threats) se descargan solas una vez por día. Antes de usarlas se verifican; si algo falla, se siguen usando las anteriores.</div>
+            <div class="d-flex align-items-center" style="gap:12px;flex-wrap:wrap">
+              <span id="sr-rules"></span>
+              <span id="sr-last" style="color:var(--text-muted)"></span>
+              <span id="sr-res"></span>
+            </div>
+            <div class="d-flex align-items-center mt-3" style="gap:16px;flex-wrap:wrap">
+              <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="sr-auto" onchange="srAuto()"><label class="form-check-label" for="sr-auto">Actualizar automáticamente</label></div>
+              <button class="btn btn-primary-soft" id="sr-btn" onclick="srUpdate()"><i class="bi bi-arrow-repeat me-1"></i><span id="sr-btn-t">Actualizar ahora</span></button>
+            </div>
+          </div>
           <div class="settings-card">
             <div class="section-title"><i class="bi bi-gear me-2"></i>Reglas de Detección</div>
             <div class="rule-toggle">
@@ -1036,7 +1049,7 @@
       document.querySelectorAll('#ids-tabs .nav-link').forEach(e => e.classList.remove('active'))
       if (el) el.classList.add('active')
       if (tab === 'autoblock') loadAutoBlock()
-      if (tab === 'config') loadSuricataConfig()
+      if (tab === 'config') { loadSuricataConfig(); loadSrules() }
     }
 
     function showAlert(msg, isError) {
@@ -1426,6 +1439,45 @@
         </div>`
       if (!_ipDetailModal) _ipDetailModal = new bootstrap.Modal(document.getElementById('ipDetailModal'))
       _ipDetailModal.show()
+    }
+
+    const SR_ERR = { download: 'No se pudo descargar', checksum: 'El archivo descargado no coincide', extract: 'No se pudo abrir el paquete', invalid_package: 'El paquete no es válido', backup: 'No se pudo hacer la copia de seguridad', rejected: 'Suricata no aceptó las reglas nuevas', no_suricata: 'Suricata no está instalado', busy: 'Ya hay una actualización en curso', error: 'Error inesperado' }
+    async function loadSrules() {
+      try {
+        const d = await (await fetch('/api/suricata/rules', { headers: h.headers })).json()
+        document.getElementById('sr-auto').checked = d.auto !== false
+        const r = document.getElementById('sr-rules'); r.textContent = ''
+        const b = document.createElement('strong'); b.textContent = d.rules == null ? '—' : Number(d.rules).toLocaleString(); r.append(b)
+        const t1 = document.createElement('span'); t1.textContent = ' '; r.append(t1)
+        const t2 = document.createElement('span'); t2.textContent = 'reglas activas'; r.append(t2)
+        const l = document.getElementById('sr-last'); l.textContent = ''
+        const when = d.lastUpdate || d.rulesDate
+        if (when) { const a = document.createElement('span'); a.textContent = 'Última actualización'; const c = document.createElement('span'); c.textContent = ': ' + new Date(when).toLocaleString(); l.append(a, c) }
+        const rs = document.getElementById('sr-res'); rs.textContent = ''
+        const x = d.lastResult
+        if (x) {
+          const ok = x.ok === true
+          rs.style.color = ok ? '#22c55e' : '#ef4444'
+          const m = document.createElement('span')
+          m.textContent = ok ? (x.code === 'up_to_date' ? 'Ya estaban al día' : 'Actualizadas correctamente') : (SR_ERR[x.code] || SR_ERR.error)
+          rs.append(m)
+        }
+      } catch (e) {}
+    }
+    async function srAuto() {
+      await fetch('/api/suricata/rules/auto', { method: 'POST', headers: h.headers, body: JSON.stringify({ auto: document.getElementById('sr-auto').checked }) })
+    }
+    async function srUpdate() {
+      const btn = document.getElementById('sr-btn'); btn.disabled = true
+      document.getElementById('sr-btn-t').textContent = 'Actualizando...'
+      try {
+        const r = await fetch('/api/suricata/rules/update', { method: 'POST', headers: h.headers, body: '{}' })
+        const d = await r.json()
+        showAlert(d.success ? (d.upToDate ? 'Ya estaban al día' : 'Actualizadas correctamente') : (SR_ERR[d.error] || SR_ERR.error), !d.success)
+      } catch (e) { showAlert('Error inesperado', true) }
+      btn.disabled = false
+      document.getElementById('sr-btn-t').textContent = 'Actualizar ahora'
+      loadSrules()
     }
 
     async function loadSuricataConfig() {

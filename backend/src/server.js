@@ -197,6 +197,7 @@ const start = async () => {
 
     // Sincroniza la config de Suricata con esta version (tras un update). Si falla, no afecta al backend.
     try { require('./services/suricata.service').syncConfig() } catch (e) {}
+    try { require('./services/suricata-rules.service').start() } catch (e) { console.error('[SuricataRules] start:', e.message) }
     try { require('./services/console-menu.service').ensure() } catch (e) {}
     setTimeout(() => { try { require('./services/clock.service').ensureNtp() } catch (e) {} }, 30000)
     try { require('./services/logrotate.service').start() } catch (e) {}
