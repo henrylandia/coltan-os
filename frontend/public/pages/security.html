@@ -135,6 +135,23 @@
             </div>
           </div>
         </div>
+        <div class="col-md-6">
+          <div class="module-card" id="card-hp" onclick="switchModule('hp')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:14px">
+                <span style="font-size:2rem">🍯</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem">Honeypot</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">Puertos señuelo</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div><span class="badge-stopped" id="hp-badge">Desactivado</span></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Visitas:</span> <strong style="color:#f59e0b" id="hp-count">0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- DNS BLOCKER MODULE -->
@@ -262,6 +279,31 @@
             </div>
             <div class="test-result" id="test-result"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- HONEYPOT MODULE -->
+      <div id="module-hp" class="module-section">
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-bug me-2"></i>Honeypot</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Abre puertos señuelo en el firewall (Telnet, FTP, RDP...). Nadie legítimo los usa, así que cualquier conexión es un escaneo o un equipo infectado. Se registra quién fue y se avisa por la campanita y Telegram.</div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-enabled"><span>Activar los puertos señuelo</span></label>
+          <div id="hp-ports" class="d-flex" style="gap:8px 24px;flex-wrap:wrap"></div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-auto"><span>Actuar solo: bloquear la IP si viene de afuera y aislar el equipo si viene de la red local</span></label>
+          <div>
+            <div style="font-size:0.85rem;margin-bottom:4px">IPs a ignorar (por ejemplo, tu propio escáner). Una por línea.</div>
+            <textarea class="form-control" id="hp-ignore" rows="2" placeholder="192.168.1.30" style="max-width:320px"></textarea>
+          </div>
+          <div><button class="btn btn-accent" id="hp-save" onclick="saveHoneypot()"><i class="bi bi-check2 me-1"></i>Guardar</button></div>
+          <div id="hp-msg" style="font-size:0.85rem"></div>
+          <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>Por defecto el firewall no deja entrar tráfico de Internet, así que los señuelos vigilan sobre todo la red local.</span></div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
+          <div class="d-flex align-items-center" style="justify-content:space-between">
+            <div class="section-title mb-0"><i class="bi bi-eye me-2"></i>Visitas a los señuelos</div>
+            <button class="btn btn-sm btn-outline-secondary" onclick="clearHoneypot()"><i class="bi bi-trash me-1"></i><span>Borrar</span></button>
+          </div>
+          <div id="hp-events" style="font-size:0.85rem"></div>
         </div>
       </div>
 
@@ -555,11 +597,82 @@
       document.getElementById('module-guard').className = 'module-section' + (mod === 'guard' ? ' active' : '')
       document.getElementById('card-guard').className = 'module-card' + (mod === 'guard' ? ' active' : '')
       if (mod === 'guard') loadGuard()
+      document.getElementById('module-hp').className = 'module-section' + (mod === 'hp' ? ' active' : '')
+      document.getElementById('card-hp').className = 'module-card' + (mod === 'hp' ? ' active' : '')
+      if (mod === 'hp') loadHoneypot()
       if (mod === 'ids') { loadThreatFilters(); loadSuricataAlerts(); loadSuricataConfig(); loadAutoBlock() }
     }
 
 
 
+
+
+    // ── HONEYPOT ──────────────────────────────────────────────────────────────
+    function setHpBadge(d) {
+      const b = document.getElementById('hp-badge')
+      b.textContent = d.enabled ? 'Activo' : 'Desactivado'
+      b.className = d.enabled ? 'badge-running' : 'badge-stopped'
+      document.getElementById('hp-count').textContent = (d.events || []).length
+    }
+    async function loadHoneypot() {
+      try {
+        const r = await fetch('/api/honeypot', h)
+        if (!r.ok) return
+        const d = await r.json()
+        document.getElementById('hp-enabled').checked = !!d.enabled
+        document.getElementById('hp-auto').checked = !!d.auto
+        document.getElementById('hp-ignore').value = (d.ignore || []).join('\n')
+        setHpBadge(d)
+        const box = document.getElementById('hp-ports'); box.innerHTML = ''
+        ;(d.status || []).forEach(st => {
+          const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;min-width:190px'
+          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = st.port; cb.checked = (d.ports || []).includes(st.port)
+          const nm = document.createElement('span'); nm.textContent = st.name + ' (' + st.port + ')'
+          lb.append(cb, nm)
+          if (d.enabled && cb.checked && st.state !== 'listening') {
+            const w = document.createElement('span'); w.style.cssText = 'color:#f59e0b;font-size:0.78rem'; w.textContent = st.state === 'busy' ? 'en uso' : 'error'; lb.appendChild(w)
+          }
+          box.appendChild(lb)
+        })
+        const ev = document.getElementById('hp-events'); ev.innerHTML = ''
+        if (!(d.events || []).length) { ev.textContent = 'Sin visitas. Todo tranquilo.'; ev.style.color = 'var(--text-muted)'; return }
+        ev.style.color = ''
+        d.events.slice(0, 200).forEach(x => {
+          const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'; row.style.flexWrap = 'wrap'
+          const ip = document.createElement('strong'); ip.style.minWidth = '150px'; ip.style.color = x.local ? '#ef4444' : '#f59e0b'; ip.textContent = x.ip
+          const sv = document.createElement('span'); sv.style.minWidth = '130px'; sv.textContent = x.service + ' (' + x.port + ')'
+          const dt = document.createElement('span'); dt.style.cssText = 'flex:1;color:var(--text-muted)'; dt.textContent = (x.count > 1 ? x.count + ' × ' : '') + (x.detail || '')
+          const tm = document.createElement('span'); tm.style.color = 'var(--text-muted)'; tm.textContent = new Date(x.ts).toLocaleString()
+          row.append(ip, sv, dt, tm)
+          const b = document.createElement('button'); b.className = 'btn btn-sm btn-outline-danger'; b.innerHTML = '<i class="bi bi-slash-circle me-1"></i>'
+          const t = document.createElement('span'); t.textContent = x.local ? 'Poner en cuarentena' : 'Bloquear IP'; b.appendChild(t)
+          b.onclick = async () => {
+            try {
+              const rr = x.local
+                ? await fetch('/api/quarantine', { method: 'POST', headers: h.headers, body: JSON.stringify({ ip: x.ip, reason: 'Honeypot' }) })
+                : await fetch('/api/firewall/blocked-ips', { method: 'POST', headers: h.headers, body: JSON.stringify({ ip: x.ip, description: 'Honeypot' }) })
+              const dd = await rr.json()
+              if (!rr.ok || dd.success === false) { showAlert(dd.error || 'Error', true); return }
+              showAlert(x.local ? 'Equipo aislado' : 'IP bloqueada')
+            } catch (e) { showAlert('Error', true) }
+          }
+          row.appendChild(b); ev.appendChild(row)
+        })
+      } catch (e) {}
+    }
+    async function saveHoneypot() {
+      const ports = [...document.querySelectorAll('#hp-ports input:checked')].map(c => +c.value)
+      try {
+        const r = await fetch('/api/honeypot', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('hp-enabled').checked, ports, auto: document.getElementById('hp-auto').checked, ignore: document.getElementById('hp-ignore').value.split('\n').map(x => x.trim()).filter(Boolean) }) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { showAlert(d.error || 'Error', true); return }
+        showAlert('Guardado'); loadHoneypot()
+      } catch (e) { showAlert('Error', true) }
+    }
+    async function clearHoneypot() {
+      try { await fetch('/api/honeypot/events', { method: 'DELETE', headers: h.headers, body: '{}' }); loadHoneypot() } catch (e) {}
+    }
+    fetch('/api/honeypot', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setHpBadge(d) }).catch(() => {})
 
     // ── CUARENTENA ────────────────────────────────────────────────────────────
     const qErr = (m) => { const o = document.getElementById('q-msg'); o.style.color = '#f87171'; o.textContent = m }

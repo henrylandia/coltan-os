@@ -68,6 +68,7 @@ const CONFIG_FILES = [
   { key: 'forcedDns',     path: CONF + '/forced-dns.json' },
   { key: 'netguard',      path: CONF + '/netguard.json' },
   { key: 'quarantine',    path: CONF + '/quarantine.json' },
+  { key: 'honeypot',      path: CONF + '/honeypot.json' },
   { key: 'multiwan',      path: CONF + '/multiwan.json' },
   { key: 'wgConfig',      path: CONF + '/wg-config.json' },
   { key: 'wgPeers',       path: CONF + '/wg-peers.json' },
