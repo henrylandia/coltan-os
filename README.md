@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0062** | Cleaner panel: long screens (Settings → System/Security/Notifications, Security → Network watch/Panel access/Honeypot traps) now use pill sub-tabs with a soft transition instead of one endless page; your last choice is remembered. |
 | **v1.0061** | Honeypot safety: an administrator with a valid panel session is never blocked or isolated by a decoy; the panel no longer counts its own missing pages as a scan. |
 | **v1.0060** | Honeypot: choose per decoy (each port and each trap type) whether to only alert or also block (outside IP blocked on the firewall, local device quarantined). |
 | **v1.0059** | Honeypot upgrade (Security → Honeypot, now in tabs): fake website with the paths scanners look for (.env, .git, admin, phpmyadmin, backups, fake API and login) on its own ports and on the panel port, your own custom paths/files, trap users and keys, canary links, decoy DNS names, scan-by-speed detection, tarpit delay, hidden hints for bots/AI, and your own custom decoy ports. |

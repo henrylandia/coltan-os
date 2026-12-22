@@ -69,8 +69,8 @@
       </ul>
 
       <!-- System Tab -->
-      <div id="tab-system">
-        <div class="settings-card">
+      <div id="tab-system" data-subtabs>
+        <div class="settings-card" data-sub="General" data-icon="bi-gear">
           <h6><i class="bi bi-translate me-2"></i>Language / Idioma</h6>
           <select id="lang-select" class="form-select" style="max-width:280px" onchange="ColtanI18n.set(this.value)"></select>
         </div>
@@ -81,7 +81,7 @@
           })()
         </script>
 
-        <div class="settings-card" id="https-card">
+        <div class="settings-card" data-sub="Secure panel" data-icon="bi-lock" id="https-card">
           <h6><i class="bi bi-lock me-2"></i>Secure panel (HTTPS)</h6>
           <p style="color:var(--text-muted);font-size:0.85rem">Encrypts the connection to this panel (port 3000). With a certificate of your own, the browser warning goes away.</p>
           <div id="https-state" class="mb-2"></div>
@@ -164,7 +164,7 @@
           window.addEventListener('load', httpsLoad)
         </script>
 
-        <div class="settings-card">
+        <div class="settings-card" data-sub="General">
           <h6><i class="bi bi-pc-display me-2"></i>System Settings</h6>
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -183,7 +183,7 @@
         </div>
 
         <!-- Coltan OS Updates -->
-        <div class="settings-card">
+        <div class="settings-card" data-sub="Updates" data-icon="bi-arrow-repeat">
           <h6><i class="bi bi-cloud-download me-2"></i>Coltan OS Updates</h6>
           <div id="coltan-version-container">
             <div class="text-muted" style="font-size:0.85rem">Verificando versión...</div>
@@ -200,7 +200,7 @@
         </div>
 
         <!-- System Package Updates -->
-        <div class="settings-card">
+        <div class="settings-card" data-sub="Updates">
           <h6><i class="bi bi-arrow-up-circle me-2"></i>System Package Updates</h6>
           <p style="color:var(--text-muted);font-size:0.85rem">Actualizar paquetes del sistema FreeBSD. Corre en background.</p>
           <div class="d-flex gap-2">
@@ -214,7 +214,7 @@
           <div class="log-container" id="update-log"></div>
         </div>
 
-        <div class="settings-card">
+        <div class="settings-card" data-sub="General">
           <h6><i class="bi bi-power me-2"></i>Power</h6>
           <p style="color:var(--text-muted);font-size:0.85rem">Reiniciar o apagar el servidor Coltan OS.</p>
           <div class="d-flex gap-2">
@@ -226,7 +226,7 @@
             </button>
           </div>
         </div>
-       <div class="settings-card" id="console-card">
+       <div class="settings-card" data-sub="General" id="console-card">
          <h6><i class="bi bi-terminal me-2"></i>Consola</h6>
          <p style="color:var(--text-muted);font-size:0.85rem">Terminal de comandos como root en este equipo. Cada comando queda registrado.</p>
          <button class="btn btn-primary-soft" onclick="openRetroConsole()"><i class="bi bi-terminal-fill me-2"></i>Abrir consola</button>
@@ -234,8 +234,8 @@
       </div>
 
       <!-- Security Tab -->
-      <div id="tab-security" style="display:none">
-        <div class="settings-card">
+      <div id="tab-security" style="display:none" data-subtabs>
+        <div class="settings-card" data-sub="Access" data-icon="bi-key">
           <h6><i class="bi bi-shield-lock me-2"></i>Change Admin Password</h6>
           <div class="row">
             <div class="col-md-4 mb-3">
@@ -256,7 +256,7 @@
           </button>
         </div>
 
-        <div class="settings-card" id="rb-card">
+        <div class="settings-card" data-sub="Protection" data-icon="bi-shield-check" id="rb-card">
           <h6><i class="bi bi-arrow-counterclockwise me-2"></i>Automatic firewall rollback</h6>
           <p style="color:var(--text-muted);font-size:0.85rem">After a firewall change, the panel checks that you can still reach it. If you cannot, the previous configuration is restored by itself.</p>
           <div class="form-check form-switch mb-3">
@@ -284,7 +284,7 @@
           window.addEventListener('load', rbLoad)
         </script>
 
-        <div class="settings-card" id="tfa-card">
+        <div class="settings-card" data-sub="Access" id="tfa-card">
           <h6><i class="bi bi-phone me-2"></i>Two-factor authentication (2FA)</h6>
           <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">Protect the panel login with a code from Google Authenticator, Authy or Microsoft Authenticator.</div>
           <div id="tfa-state" style="margin-bottom:12px"></div>
@@ -350,7 +350,7 @@
           window.addEventListener('load', tfaLoad)
         </script>
 
-        <div class="settings-card">
+        <div class="settings-card" data-sub="Access">
           <h6><i class="bi bi-terminal me-2"></i>Acceso SSH como root</h6>
           <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">
             Por seguridad, el login remoto de root por SSH viene deshabilitado. Si lo habilitás, tené en cuenta que la clave de fábrica del sistema es <code>Coltan</code>: cambiala antes desde la consola con <code>passwd</code>.
@@ -388,8 +388,8 @@
       </div>
 
       <!-- Notifications Tab -->
-      <div id="tab-notifications" style="display:none">
-        <div class="settings-card" id="tg-card">
+      <div id="tab-notifications" style="display:none" data-subtabs>
+        <div class="settings-card" data-sub="Telegram" data-icon="bi-telegram" id="tg-card">
           <h6><i class="bi bi-telegram me-2"></i>Telegram notifications</h6>
           <div class="mb-3">
             <div class="form-check form-switch">
@@ -421,7 +421,7 @@
           </div>
         </div>
 
-        <div class="settings-card" id="cats-card">
+        <div class="settings-card" data-sub="Telegram" id="cats-card">
           <h6><i class="bi bi-bell me-2"></i>What to send outside the panel</h6>
           <p style="color:var(--text-muted);font-size:0.85rem">Everything always shows up in the bell. These switches choose what is also sent to Telegram, email and webhook.</p>
           <div id="cats-list" class="mb-3"></div>
@@ -492,7 +492,7 @@
           window.addEventListener('load', alertsLoad)
         </script>
 
-        <div class="settings-card">
+        <div class="settings-card" data-sub="Email" data-icon="bi-envelope">
           <h6><i class="bi bi-envelope me-2"></i>Email Notifications</h6>
           <div class="mb-3">
             <div class="form-check form-switch">
@@ -528,7 +528,7 @@
           </div>
         </div>
 
-        <div class="settings-card">
+        <div class="settings-card" data-sub="Webhook" data-icon="bi-link-45deg">
           <h6><i class="bi bi-link-45deg me-2"></i>Webhook Notifications</h6>
           <div class="mb-3">
             <div class="form-check form-switch">
@@ -610,6 +610,7 @@
   </div>
 
   <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../js/tidy.js"></script>
   <script src="../js/sidebar.js"></script>
   <script src="../js/retro-console.js"></script>
   <script>

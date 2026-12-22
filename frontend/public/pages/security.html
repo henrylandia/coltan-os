@@ -372,7 +372,7 @@
           </div>
         </div>
 
-        <div id="hp-tab-traps" class="hp-pane" style="display:none">
+        <div id="hp-tab-traps" class="hp-pane" style="display:none" data-subtabs>
           <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
             <div class="section-title mb-0"><i class="bi bi-lightning-charge me-2"></i>Qué hacer cuando tocan un señuelo</div>
             <div style="font-size:0.85rem;color:var(--text-muted)">Siempre se avisa. Elegí en cuáles además se bloquea la IP (si viene de afuera) o se aísla el equipo (si viene de la red local).</div>
@@ -422,7 +422,7 @@
       </div>
 
       <!-- NETWORK GUARD MODULE -->
-      <div id="module-guard" class="module-section">
+      <div id="module-guard" class="module-section" data-subtabs>
         <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
           <div class="section-title mb-0"><i class="bi bi-broadcast me-2"></i>Vigilancia de red</div>
           <div style="font-size:0.85rem;color:var(--text-muted)">Mira en silencio las redes locales y avisa por la campanita (y Telegram, si lo configuraste) cuando detecta dos equipos con la misma IP, alguien que se hace pasar por el firewall (ARP) o un servidor DHCP que no es este equipo.</div>
@@ -482,7 +482,7 @@
 
 
       <!-- PANEL ACCESS MODULE -->
-      <div id="module-access" class="module-section">
+      <div id="module-access" class="module-section" data-subtabs>
         <div id="access-pending" class="acc-card" style="display:none;border-color:#f59e0b;background:rgba(245,158,11,0.08);flex-direction:column;align-items:stretch;gap:8px">
           <div style="color:#f59e0b;font-weight:600"><i class="bi bi-hourglass-split me-2"></i><span>Confirmá que seguís teniendo acceso al panel.</span></div>
           <div class="d-flex align-items-center" style="gap:12px;flex-wrap:wrap">
@@ -707,6 +707,7 @@
   </div>
 
   <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../js/tidy.js"></script>
   <script src="../js/sidebar.js"></script>
   <script>
     const token = localStorage.getItem('coltan_token')
