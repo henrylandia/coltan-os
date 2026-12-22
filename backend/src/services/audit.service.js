@@ -103,7 +103,12 @@ function hostRange(target) {
   const base = ipToInt(target.ip) & (bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0)
   const size = Math.pow(2, 32 - bits)
   const ips = []
-  for (let i = 1; i < size - 1 && ips.length < MAX_HOSTS; i++) ips.push(intToIp((base + i) >>> 0))
+  // Nunca escanearse a sí mismo: la IP del propio ColtanOS en esta interfaz queda afuera
+  // (si no, el port-scan toca sus propios señuelos del honeypot y dispara alertas falsas).
+  for (let i = 1; i < size - 1 && ips.length < MAX_HOSTS; i++) {
+    const ip = intToIp((base + i) >>> 0)
+    if (ip !== target.ip) ips.push(ip)
+  }
   return ips
 }
 

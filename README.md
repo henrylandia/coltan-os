@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0067** | Fix: Coltan Audit was scanning the ColtanOS box's own IP on the chosen interface, which hit its own honeypot decoys (e.g. SMB) and triggered false "touched a honeypot" alerts — its own IP is now excluded from the scan. |
 | **v1.0066** | Fix: Coltan Audit's interface picker could list a WAN link (including a VLAN used as a second WAN in multi-WAN) instead of only LAN/VLAN-on-LAN interfaces — it now re-checks interface roles itself and never offers a WAN. |
 | **v1.0065** | Coltan Audit rebuilt from scratch: it now scans a chosen LAN/VLAN (live hosts → open ports → services) and runs a deep analysis for real risks only (trojan ports, Telnet/SMB/RDP/VNC/Docker/Redis/Memcached/Elasticsearch exposure, anonymous FTP, EOL/vulnerable software banners, cross-referenced IDS and honeypot hits). Reports are sorted most-critical-first, exportable as PDF, and can be downloaded or deleted from the panel. |
 | **v1.0064** | Fix: the Coltan Audit card and module were missing from the Security screen in v1.0063 (an incomplete patch) — now fully present. |
