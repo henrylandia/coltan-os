@@ -1,93 +1,313 @@
 'use strict'
-// Coltan Audit: revisa la propia configuración del sistema y devuelve una lista de hallazgos (qué está bien,
-// qué podría mejorarse y qué es realmente riesgoso), con un puntaje general. No escanea la red de afuera ni
-// cambia nada: solo lee el estado de los módulos que ya existen en el panel.
+// Coltan Audit: escanea una LAN o VLAN propia (equipos vivos, puertos abiertos, servicios) y analiza lo
+// encontrado en busca de riesgos reales: protocolos inseguros, claves por defecto, versiones viejas y
+// conocidas por sus vulnerabilidades, puertos típicos de troyanos/backdoors, y cruces con lo que ya vieron
+// el IDS (Suricata) y el honeypot. Solo informa lo que está mal; no toca ni cambia nada.
 const fs = require('fs')
+const path = require('path')
+const net = require('net')
+const { execFile } = require('child_process')
+const { PdfLite } = require('./pdf-lite')
+const auditCatalog = require('./audit-catalog')
+function lang() { try { return require('./language.service').getLang() } catch (e) { return 'es' } }
 
-const WEIGHT = { critical: 22, warning: 9, info: 2 }
-const DAY = 24 * 3600 * 1000
+const DB_DIR = process.env.COLTAN_DB_DIR || '/var/db/coltanos'
+const REPORTS_DIR = path.join(DB_DIR, 'audit-reports')
+const MAX_REPORTS = 20
+const MAX_HOSTS = 512          // tope de IPs a barrer por escaneo (una VLAN /22 como mucho)
+const PING_CONCURRENCY = 40
+const PORT_CONCURRENCY = 100
+const PORT_TIMEOUT = 600
 
-function safe(fn, fallback) { try { return fn() } catch (e) { return fallback } }
-async function safeAsync(fn, fallback) { try { return await fn() } catch (e) { return fallback } }
-
-function readUsers() {
-  try { return JSON.parse(fs.readFileSync('/usr/local/etc/coltan/users.json', 'utf8')) } catch (e) { return [] }
+function run(cmd, args, timeout) {
+  return new Promise(resolve => execFile(cmd, args, { timeout, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => resolve({ err, out: String(stdout || '') })))
+}
+async function pool(items, limit, worker) {
+  const out = new Array(items.length)
+  let i = 0
+  async function next() { while (i < items.length) { const idx = i++; out[idx] = await worker(items[idx], idx) } }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length || 1) }, next))
+  return out
 }
 
-async function run() {
+// ── puertos a revisar: servicios comunes + puertos clásicos de troyanos/backdoors conocidos ────────────
+const PORTS = {
+  21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 69: 'TFTP', 80: 'HTTP',
+  110: 'POP3', 111: 'RPC', 135: 'MSRPC', 139: 'NetBIOS', 143: 'IMAP', 161: 'SNMP',
+  389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 512: 'rexec', 513: 'rlogin', 514: 'rsh',
+  515: 'Impresora (LPD)', 548: 'AFP', 587: 'SMTP (envío)', 631: 'IPP', 873: 'Rsync',
+  993: 'IMAPS', 995: 'POP3S', 1433: 'MSSQL', 1521: 'Oracle', 1723: 'PPTP', 2049: 'NFS',
+  2375: 'Docker (sin TLS)', 2376: 'Docker', 3000: 'Panel web', 3306: 'MySQL',
+  3389: 'RDP', 5000: 'UPnP/HTTP', 5432: 'PostgreSQL', 5900: 'VNC', 5901: 'VNC',
+  6379: 'Redis', 7001: 'WebLogic', 8080: 'HTTP alterno', 8081: 'HTTP alterno',
+  8291: 'MikroTik Winbox', 8443: 'HTTPS alterno', 8888: 'HTTP alterno', 9000: 'HTTP alterno',
+  9200: 'Elasticsearch', 10000: 'Webmin', 11211: 'Memcached', 20000: 'Usermin',
+  27017: 'MongoDB', 32400: 'Plex',
+  // puertos clásicos de troyanos / backdoors
+  1243: 'troyano SubSeven', 1604: 'troyano SubSeven/DarkComet', 1999: 'backdoor (BackDoor-G)',
+  2023: 'troyano Ripper', 2140: 'troyano Deep Throat', 3127: 'troyano MyDoom',
+  4444: 'shell remota (Metasploit)', 6666: 'IRC (típico de botnets)', 6667: 'IRC (típico de botnets)',
+  6711: 'troyano SubSeven', 6712: 'troyano SubSeven', 6713: 'troyano SubSeven', 6776: 'troyano SubSeven',
+  12345: 'troyano NetBus', 12346: 'troyano NetBus', 20034: 'troyano NetBus 2',
+  27374: 'troyano SubSeven', 31337: 'backdoor Back Orifice', 31338: 'backdoor Back Orifice',
+  54320: 'backdoor Back Orifice 2000', 54321: 'backdoor Back Orifice 2000', 65000: 'troyano Devil'
+}
+const TROJAN_PORTS = new Set([1243, 1604, 1999, 2023, 2140, 3127, 4444, 6666, 6667, 6711, 6712, 6713, 6776, 12345, 12346, 20034, 27374, 31337, 31338, 54320, 54321, 65000])
+const HTTPISH = new Set([80, 443, 8080, 8081, 8443, 8888, 9000, 10000, 20000, 32400, 5000])
+
+// Firmas de versiones viejas o con fallas conocidas, buscadas en el banner del servicio.
+const EOL_SIGNS = [
+  { re: /vsftpd 2\.3\.4/i, code: 'eol_vsftpd234' },
+  { re: /ProFTPD 1\.3\.3/i, code: 'eol_proftpd133' },
+  { re: /OpenSSH_[1-4]\./i, code: 'eol_openssh_old' },
+  { re: /OpenSSH_5\.[0-2]\b/i, code: 'eol_openssh_52' },
+  { re: /Apache\/1\./i, code: 'eol_apache1' },
+  { re: /Apache\/2\.[0-2]\./i, code: 'eol_apache22' },
+  { re: /Microsoft-IIS\/6\.0/i, code: 'eol_iis6' },
+  { re: /Samba 3\./i, code: 'eol_samba3' },
+  { re: /MySQL\D+5\.[0-5]\./i, code: 'eol_mysql55' }
+]
+
+function readJSON(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } }
+function ipToInt(ip) { const p = ip.split('.').map(Number); return ((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3] }
+function intToIp(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.') }
+function maskLen(mask) { return mask.split('.').map(Number).reduce((a, o) => a + o.toString(2).split('1').length - 1, 0) }
+
+async function listTargets() {
+  const lans = await require('./firewall.service').getLanIfaces().catch(() => [])
+  const phys = await require('./interfaces.service').getPhysicalInterfaces().catch(() => [])
+  const byName = Object.fromEntries(phys.map(p => [p.name, p]))
+  const out = []
+  for (const name of lans) {
+    const p = byName[name]
+    if (!p || !p.ip) continue
+    const bits = maskLen(p.netmask)
+    const size = Math.pow(2, 32 - bits)
+    out.push({ iface: name, ip: p.ip, netmask: p.netmask, cidr: p.ip + '/' + bits, hosts: Math.max(0, size - 2) })
+  }
+  return out
+}
+
+function hostRange(target) {
+  const bits = maskLen(target.netmask)
+  const base = ipToInt(target.ip) & (bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0)
+  const size = Math.pow(2, 32 - bits)
+  const ips = []
+  for (let i = 1; i < size - 1 && ips.length < MAX_HOSTS; i++) ips.push(intToIp((base + i) >>> 0))
+  return ips
+}
+
+// ── job en curso ────────────────────────────────────────────────────────────
+let job = null   // { status, iface, phase, progress:{current,total}, startedAt }
+function status() { return job || { status: 'idle' } }
+
+async function discover(ips, onProgress) {
+  let done = 0
+  const alive = []
+  await pool(ips, PING_CONCURRENCY, async ip => {
+    const r = await run('ping', ['-c', '1', '-t', '1', ip], 2000)
+    done++; onProgress(done, ips.length)
+    if (!r.err && /1 (packets )?received|bytes from/.test(r.out)) alive.push(ip)
+  })
+  // MAC desde la tabla ARP (si el equipo respondió, ya debería estar)
+  const arp = await run('arp', ['-an'], 5000)
+  const macs = {}
+  for (const l of arp.out.split('\n')) { const m = /\((\d+\.\d+\.\d+\.\d+)\) at ([0-9a-f:]{11,17})/i.exec(l); if (m) macs[m[1]] = m[2].toLowerCase() }
+  return alive.map(ip => ({ ip, mac: macs[ip] || null }))
+}
+
+function grabBanner(ip, port) {
+  return new Promise(resolve => {
+    let data = ''
+    const sock = net.connect({ host: ip, port, timeout: PORT_TIMEOUT })
+    let settled = false
+    const finish = ok => { if (settled) return; settled = true; try { sock.destroy() } catch (e) {}; resolve(ok ? data.slice(0, 300) : null) }
+    sock.on('connect', () => {
+      if (HTTPISH.has(port)) sock.write('HEAD / HTTP/1.0\r\nHost: x\r\nUser-Agent: ColtanAudit\r\n\r\n')
+      else if (port === 6379) sock.write('PING\r\n')
+      else if (port === 21) { /* saludo lo manda el servidor solo */ }
+      setTimeout(() => finish(true), 350)
+    })
+    sock.on('data', d => { data += d.toString('latin1') })
+    sock.on('timeout', () => finish(true))
+    sock.on('error', () => finish(false))
+  })
+}
+
+async function checkAnonFtp(ip) {
+  return new Promise(resolve => {
+    let stage = 0, buf = ''
+    const sock = net.connect({ host: ip, port: 21, timeout: 1500 })
+    const done = v => { try { sock.destroy() } catch (e) {}; resolve(v) }
+    sock.on('timeout', () => done(false))
+    sock.on('error', () => done(false))
+    sock.on('data', d => {
+      buf += d.toString('latin1')
+      if (stage === 0 && /^220/m.test(buf)) { stage = 1; buf = ''; sock.write('USER anonymous\r\n') }
+      else if (stage === 1 && /^331/m.test(buf)) { stage = 2; buf = ''; sock.write('PASS audit@coltanos.local\r\n') }
+      else if (stage === 2) { done(/^230/m.test(buf)) }
+    })
+  })
+}
+
+async function scanHost(host, ports, onPort) {
+  const open = []
+  await pool(ports, Math.ceil(PORT_CONCURRENCY / 1), async port => {
+    const ok = await new Promise(resolve => {
+      const sock = net.connect({ host: host.ip, port, timeout: PORT_TIMEOUT })
+      let done = false
+      const finish = v => { if (done) return; done = true; try { sock.destroy() } catch (e) {}; resolve(v) }
+      sock.on('connect', () => finish(true)); sock.on('timeout', () => finish(false)); sock.on('error', () => finish(false))
+    })
+    onPort()
+    if (ok) open.push(port)
+  })
+  const withBanner = []
+  for (const port of open) {
+    const banner = await grabBanner(host.ip, port)
+    withBanner.push({ port, name: PORTS[port] || ('puerto ' + port), banner: banner ? banner.replace(/[\r\n]+/g, ' ').trim().slice(0, 160) : null })
+  }
+  return withBanner
+}
+
+function sevRank(s) { return s === 'critical' ? 0 : 1 }
+
+async function recentThreatIps() {
+  const byIp = new Map()
+  try {
+    const alerts = await require('./suricata.service').getAlerts(300)
+    for (const a of alerts) for (const ip of [a.srcIP, a.dstIP]) { if (!ip) continue; if (!byIp.has(ip)) byIp.set(ip, new Set()); if (a.signature) byIp.get(ip).add(a.signature) }
+  } catch (e) {}
+  return byIp
+}
+function honeypotTouches() {
+  const byIp = new Map()
+  try {
+    const events = require('./honeypot.service').getEvents()
+    for (const e of events) if (e.local) { if (!byIp.has(e.ip)) byIp.set(e.ip, []); byIp.get(e.ip).push(e.service) }
+  } catch (e) {}
+  return byIp
+}
+
+async function analyze(hosts) {
   const findings = []
-  const ok = (id, title) => findings.push({ id, sev: 'ok', title })
-  const add = (id, sev, title, detail, fix) => findings.push({ id, sev, title, detail, fix })
+  const l = lang()
+  const add = (sev, code, params) => { const r = auditCatalog.render(code, params, l); findings.push({ sev, code, title: r.title, detail: r.detail }) }
+  const threats = await recentThreatIps()
+  const hpTouches = honeypotTouches()
 
-  // ── acceso y autenticación ────────────────────────────────────────────────
-  const users = readUsers()
-  if (users.some(u => u.mustChange)) add('default_pass', 'critical', 'Hay una clave de fábrica sin cambiar', 'Un usuario del panel todavía tiene la contraseña inicial.', 'Configuración → Seguridad → Acceso: cambiar la clave')
-  else ok('default_pass', 'Ninguna clave de fábrica sin cambiar')
-
-  if (!users.some(u => u.totp && u.totp.enabled)) add('totp', 'info', 'El doble factor (2FA) está apagado', 'Ningún usuario del panel tiene 2FA activado.', 'Configuración → Seguridad → Acceso: activar 2FA')
-  else ok('totp', '2FA activado en al menos un usuario')
-
-  const ssh = await safeAsync(() => require('./ssh-access.service').getStatus(), null)
-  if (ssh) { if (ssh.rootLogin) add('ssh_root', 'warning', 'El acceso SSH como root está habilitado', 'Cualquiera con la clave de root puede entrar por SSH.', 'Configuración → Seguridad → Acceso: desactivar SSH root'); else ok('ssh_root', 'SSH como root deshabilitado') }
-
-  const https = safe(() => require('./https.service').getStatus(), null)
-  if (https) {
-    if (!https.active) add('https', 'warning', 'El panel no usa HTTPS', 'El panel se sirve sin cifrar la conexión.', 'Configuración → Sistema → Panel seguro: activar HTTPS')
-    else {
-      ok('https', 'Panel servido por HTTPS')
-      if (https.cert && https.cert.validTo) {
-        const days = Math.round((new Date(https.cert.validTo).getTime() - Date.now()) / DAY)
-        if (days < 30) add('cert_expiry', days < 0 ? 'critical' : 'warning', days < 0 ? 'El certificado del panel ya venció' : 'El certificado del panel vence pronto', days < 0 ? 'Venció hace ' + Math.abs(days) + ' días.' : 'Vence en ' + days + ' días.', 'Configuración → Sistema → Panel seguro: renovar el certificado')
-      }
+  for (const host of hosts) {
+    const label = host.ip + (host.mac ? ' (' + host.mac + ')' : '')
+    for (const p of host.ports) {
+      if (TROJAN_PORTS.has(p.port)) add('critical', 'trojan_port', { host: label, port: p.port, service: p.name })
+      if (p.port === 23) add('critical', 'telnet_open', { host: label })
+      if (p.port === 445) add('warning', 'smb_exposed', { host: label })
+      if (p.port === 3389) add('warning', 'rdp_exposed', { host: label })
+      if (p.port === 5900 || p.port === 5901) add('warning', 'vnc_exposed', { host: label })
+      if (p.port === 2375) add('critical', 'docker_exposed', { host: label })
+      if (p.port === 11211) add('warning', 'memcached_exposed', { host: label })
+      if (p.port === 9200) add('warning', 'elastic_exposed', { host: label })
+      if (p.banner) for (const sig of EOL_SIGNS) if (sig.re.test(p.banner)) add('critical', sig.code, { host: label, port: p.port, banner: p.banner })
     }
+    if (host.anonFtp) add('critical', 'anon_ftp', { host: label })
+    if (host.redisOpen) add('critical', 'redis_open', { host: label })
+    if (host.ports.length > 15) add('warning', 'high_surface', { host: label, count: host.ports.length })
+
+    const sigs = threats.get(host.ip)
+    if (sigs && sigs.size) add('critical', 'ids_detected', { host: label, signatures: [...sigs].slice(0, 3).join(' · ') })
+    const hp = hpTouches.get(host.ip)
+    if (hp && hp.length) add('critical', 'honeypot_touch', { host: host.ip, services: hp.slice(0, 3).join(', ') })
   }
-
-  const pa = safe(() => require('./panel-access.service').getConfig(), null)
-  if (pa) { if (!pa.enabled) add('panel_access', 'info', 'La lista de IPs permitidas al panel está apagada', 'Cualquier IP con la clave correcta puede intentar entrar al panel.', 'Seguridad → Acceso al panel: activarla'); else ok('panel_access', 'Lista de IPs permitidas al panel activa') }
-
-  const rb = safe(() => require('./rollback.service').status(), null)
-  if (rb) { if (!rb.enabled) add('rollback', 'info', 'La reversión automática del firewall está apagada', 'Un cambio de firewall con error podría dejarte afuera sin forma de revertirlo solo.', 'Configuración → Seguridad → Protección: activarla'); else ok('rollback', 'Reversión automática del firewall activa') }
-
-  // ── detección y defensa ──────────────────────────────────────────────────
-  const dnsSt = await safeAsync(() => require('./security.service').getStatus(), null)
-  if (dnsSt) { if (!dnsSt.unbound.running) add('dns_blocker', 'warning', 'El bloqueador de DNS está detenido', 'No se están filtrando dominios de publicidad ni de malware.', 'Seguridad → Bloqueador DNS: activarlo'); else ok('dns_blocker', 'Bloqueador de DNS activo') }
-
-  const sur = await safeAsync(() => require('./suricata.service').getStatus(), null)
-  if (sur) { if (!sur.running) add('ids', 'warning', 'El IDS/IPS (Suricata) está detenido', 'No se están inspeccionando los paquetes en busca de ataques conocidos.', 'Seguridad → IDS/IPS: iniciarlo'); else ok('ids', 'IDS/IPS activo') }
-
-  const rules = await safeAsync(() => require('./suricata-rules.service').status(), null)
-  if (rules) {
-    if (!rules.lastUpdate) add('ids_rules', 'warning', 'Las reglas del IDS/IPS nunca se actualizaron', 'Se están usando las reglas que trajo la instalación.', 'Seguridad → IDS/IPS → Configuración: Actualizar ahora')
-    else if (Date.now() - rules.lastUpdate > 14 * DAY) add('ids_rules', 'warning', 'Las reglas del IDS/IPS están desactualizadas', 'Hace más de dos semanas que no se actualizan.', 'Seguridad → IDS/IPS → Configuración: Actualizar ahora')
-    else ok('ids_rules', 'Reglas del IDS/IPS al día')
-  }
-
-  const ng = safe(() => require('./netguard.service').getConfig(), null)
-  if (ng) { if (!ng.enabled) add('netguard', 'info', 'La vigilancia de red está apagada', 'No se detectarían IP duplicadas, ARP spoofing ni DHCP falso.', 'Seguridad → Vigilancia de red: activarla'); else ok('netguard', 'Vigilancia de red activa') }
-
-  const hp = safe(() => require('./honeypot.service').getConfig(), null)
-  const hpt = safe(() => require('./honeypot-traps.service').getConfig(), null)
-  if (hp || hpt) { if (!(hp && hp.enabled) && !(hpt && hpt.enabled)) add('honeypot', 'info', 'El honeypot está apagado', 'No hay señuelos activos para detectar escaneos o intrusos.', 'Seguridad → Honeypot: activarlo'); else ok('honeypot', 'Honeypot activo') }
-
-  // ── avisos y backups ──────────────────────────────────────────────────────
-  const alertsCfg = safe(() => require('./alerts.service').getPublicConfig(), null)
-  if (alertsCfg) { if (!alertsCfg.telegram.enabled && !alertsCfg.email && !alertsCfg.webhook) add('notify', 'warning', 'No hay ninguna notificación externa configurada', 'Si pasa algo, solo te enterás si entrás al panel.', 'Configuración → Notificaciones: configurar Telegram, correo o webhook'); else ok('notify', 'Hay notificaciones externas configuradas') }
-
-  const bk = await safeAsync(() => require('./config-backup.service').getPolicy(), null)
-  if (bk) { if (!bk.auto) add('backup', 'info', 'Los backups automáticos de la configuración están apagados', 'Si algo se rompe, no hay una copia reciente para restaurar.', 'Backup: activar backups automáticos'); else ok('backup', 'Backups automáticos activos') }
-
-  // ── puntaje ───────────────────────────────────────────────────────────────
-  let score = 100
-  for (const f of findings) if (f.sev !== 'ok') score -= WEIGHT[f.sev] || 0
-  score = Math.max(0, Math.min(100, score))
-  const order = { critical: 0, warning: 1, info: 2, ok: 3 }
-  findings.sort((a, b) => order[a.sev] - order[b.sev])
-  const label = score >= 90 ? 'Excelente' : score >= 70 ? 'Bueno' : score >= 45 ? 'Regular' : 'Débil'
-  return { score, label, ts: Date.now(), findings }
+  findings.sort((a, b) => sevRank(a.sev) - sevRank(b.sev))
+  return findings
 }
 
-let last = null
-async function runAndCache() { last = await run(); return last }
-function getLast() { return last }
+function saveReport(report) {
+  fs.mkdirSync(REPORTS_DIR, { recursive: true })
+  fs.writeFileSync(path.join(REPORTS_DIR, report.id + '.json'), JSON.stringify(report))
+  const pdf = buildPdf(report)
+  fs.writeFileSync(path.join(REPORTS_DIR, report.id + '.pdf'), pdf)
+  const all = listReports()
+  for (const old of all.slice(MAX_REPORTS)) { try { fs.unlinkSync(path.join(REPORTS_DIR, old.id + '.json')) } catch (e) {}; try { fs.unlinkSync(path.join(REPORTS_DIR, old.id + '.pdf')) } catch (e) {} }
+}
+function listReports() {
+  let files = []
+  try { files = fs.readdirSync(REPORTS_DIR).filter(f => f.endsWith('.json')) } catch (e) { return [] }
+  const reps = files.map(f => readJSON(path.join(REPORTS_DIR, f), null)).filter(Boolean)
+  reps.sort((a, b) => b.ts - a.ts)
+  return reps.map(r => ({ id: r.id, ts: r.ts, iface: r.iface, cidr: r.cidr, hostsCount: r.hosts.length, critical: r.findings.filter(f => f.sev === 'critical').length, warning: r.findings.filter(f => f.sev === 'warning').length }))
+}
+function getReport(id) {
+  if (!/^[a-z0-9]+$/.test(id)) return null
+  return readJSON(path.join(REPORTS_DIR, id + '.json'), null)
+}
+function getReportPdfPath(id) {
+  if (!/^[a-z0-9]+$/.test(id)) return null
+  const p = path.join(REPORTS_DIR, id + '.pdf')
+  return fs.existsSync(p) ? p : null
+}
+function deleteReport(id) {
+  if (!/^[a-z0-9]+$/.test(id)) return { success: false }
+  try { fs.unlinkSync(path.join(REPORTS_DIR, id + '.json')) } catch (e) {}
+  try { fs.unlinkSync(path.join(REPORTS_DIR, id + '.pdf')) } catch (e) {}
+  return { success: true }
+}
 
-module.exports = { run: runAndCache, getLast }
+function buildPdf(report) {
+  const l = report.lang || 'es'
+  const p = new PdfLite()
+  p.line(auditCatalog.ui('pdf_title', l), { size: 18, bold: true })
+  p.line('Interfaz ' + report.iface + ' (' + report.cidr + ') — ' + new Date(report.ts).toLocaleString('es-AR'), { size: 10, color: [0.4, 0.4, 0.4] })
+  p.line(report.hosts.length + ' ' + auditCatalog.ui('pdf_hosts', l), { size: 10, color: [0.4, 0.4, 0.4] })
+  p.rule()
+  const crit = report.findings.filter(f => f.sev === 'critical')
+  const warn = report.findings.filter(f => f.sev === 'warning')
+  if (!report.findings.length) {
+    p.line(auditCatalog.ui('no_findings', l), { size: 12, bold: true, color: [0.13, 0.55, 0.13] })
+  }
+  if (crit.length) {
+    p.line(auditCatalog.ui('critical', l) + ' (' + crit.length + ')', { size: 13, bold: true, color: [0.75, 0.1, 0.1] })
+    for (const f of crit) { p.line(f.title, { size: 11, bold: true, color: [0.75, 0.1, 0.1] }); if (f.detail) p.line(f.detail, { size: 10, indent: 12, color: [0.25, 0.25, 0.25] }) }
+    p.spacer(8)
+  }
+  if (warn.length) {
+    p.line(auditCatalog.ui('warning', l) + ' (' + warn.length + ')', { size: 13, bold: true, color: [0.8, 0.5, 0.05] })
+    for (const f of warn) { p.line(f.title, { size: 11, bold: true, color: [0.8, 0.5, 0.05] }); if (f.detail) p.line(f.detail, { size: 10, indent: 12, color: [0.25, 0.25, 0.25] }) }
+  }
+  return p.build()
+}
+
+async function scan(iface) {
+  if (job && job.status === 'running') throw new Error('busy')
+  const targets = await listTargets()
+  const target = targets.find(t => t.iface === iface)
+  if (!target) throw new Error('invalid_iface')
+  job = { status: 'running', iface, cidr: target.cidr, phase: 'discovery', progress: { current: 0, total: 0 }, startedAt: Date.now() }
+  ;(async () => {
+    try {
+      const ips = hostRange(target)
+      job.progress = { current: 0, total: ips.length }
+      const hosts = await discover(ips, (c, t) => { job.progress = { current: c, total: t } })
+      job.phase = 'ports'
+      const ports = Object.keys(PORTS).map(Number)
+      let portsDone = 0
+      job.progress = { current: 0, total: hosts.length * ports.length }
+      for (const host of hosts) {
+        host.ports = await scanHost(host, ports, () => { portsDone++; job.progress = { current: portsDone, total: hosts.length * ports.length } })
+        if (host.ports.some(p => p.port === 21)) host.anonFtp = await checkAnonFtp(host.ip).catch(() => false)
+        const redis = host.ports.find(p => p.port === 6379)
+        host.redisOpen = !!(redis && /PONG/i.test(redis.banner || ''))
+      }
+      job.phase = 'analysis'
+      const findings = await analyze(hosts)
+      const report = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), iface, cidr: target.cidr, lang: lang(), hosts, findings }
+      saveReport(report)
+      job = { status: 'done', iface, cidr: target.cidr, reportId: report.id, startedAt: job.startedAt, finishedAt: Date.now() }
+    } catch (e) {
+      job = { status: 'error', iface, error: e.message, startedAt: job ? job.startedAt : Date.now() }
+    }
+  })()
+  return { success: true }
+}
+
+module.exports = { listTargets, scan, status, listReports, getReport, getReportPdfPath, deleteReport }

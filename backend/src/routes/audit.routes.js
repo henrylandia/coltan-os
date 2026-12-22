@@ -3,7 +3,31 @@ const audit = require('../services/audit.service')
 
 async function auditRoutes(fastify) {
   const auth = { onRequest: [fastify.authenticate] }
-  fastify.get('/api/audit', auth, async () => audit.getLast() || await audit.run())
-  fastify.post('/api/audit/run', auth, async () => await audit.run())
+  fastify.get('/api/audit/targets', auth, async () => await audit.listTargets())
+  fastify.get('/api/audit/status', auth, async () => audit.status())
+  fastify.post('/api/audit/scan', auth, async (req, reply) => {
+    const iface = req.body && req.body.iface
+    if (!iface) return reply.code(400).send({ error: 'missing_iface' })
+    try { return await audit.scan(iface) }
+    catch (e) {
+      if (e.message === 'busy') return reply.code(409).send({ error: 'busy' })
+      return reply.code(400).send({ error: e.message })
+    }
+  })
+  fastify.get('/api/audit/reports', auth, async () => audit.listReports())
+  fastify.get('/api/audit/reports/:id', auth, async (req, reply) => {
+    const r = audit.getReport(req.params.id)
+    if (!r) return reply.code(404).send({ error: 'not_found' })
+    return r
+  })
+  fastify.get('/api/audit/reports/:id/pdf', auth, async (req, reply) => {
+    const p = audit.getReportPdfPath(req.params.id)
+    if (!p) return reply.code(404).send({ error: 'not_found' })
+    const fs = require('fs')
+    reply.header('Content-Disposition', `attachment; filename="coltan-audit-${req.params.id}.pdf"`)
+    reply.type('application/pdf')
+    return fs.createReadStream(p)
+  })
+  fastify.delete('/api/audit/reports/:id', auth, async (req) => audit.deleteReport(req.params.id))
 }
 module.exports = auditRoutes

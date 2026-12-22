@@ -159,12 +159,12 @@
                 <span style="font-size:2rem">🩺</span>
                 <div>
                   <div style="font-weight:700;font-size:1rem">Coltan Audit</div>
-                  <div style="font-size:0.82rem;color:var(--text-muted)">Revisión del sistema</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">Escaneo de la red</div>
                 </div>
               </div>
               <div style="text-align:right">
                 <div><span class="badge-stopped" id="audit-badge">—</span></div>
-                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Pendientes:</span> <strong style="color:#f59e0b" id="audit-count">0</strong></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Riesgos:</span> <strong style="color:#f59e0b" id="audit-count">0</strong></div>
               </div>
             </div>
           </div>
@@ -686,26 +686,41 @@
       </div>
 
       <!-- COLTAN AUDIT MODULE -->
-      <div id="module-audit" class="module-section">
-        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
-          <div class="d-flex align-items-center" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
-            <div>
-              <div class="section-title mb-0"><i class="bi bi-clipboard2-pulse me-2"></i>Coltan Audit</div>
-              <div style="font-size:0.85rem;color:var(--text-muted);max-width:620px">Revisa la configuración del propio sistema: acceso, cifrado, detección y respaldos. No escanea nada de afuera ni cambia nada, solo informa.</div>
-            </div>
-            <div style="text-align:center">
-              <div id="audit-score" style="font-size:2.4rem;font-weight:800;line-height:1">—</div>
-              <div id="audit-label" style="font-size:0.85rem;color:var(--text-muted)"></div>
-            </div>
+      <div id="module-audit" class="module-section" data-subtabs>
+        <div class="acc-card" data-sub="Escanear" data-icon="bi-radar" style="display:flex;flex-direction:column;align-items:stretch;gap:14px">
+          <div>
+            <div class="section-title mb-0"><i class="bi bi-radar me-2"></i>Escanear la red</div>
+            <div style="font-size:0.85rem;color:var(--text-muted);max-width:640px">Elegí una interfaz (LAN o VLAN) y escaneá: busca equipos vivos, puertos abiertos y servicios, y analiza todo en busca de riesgos reales. No cambia nada, solo informa.</div>
           </div>
           <div class="d-flex align-items-center" style="gap:12px;flex-wrap:wrap">
-            <button class="btn btn-accent" id="audit-run-btn" onclick="runAudit()"><i class="bi bi-arrow-repeat me-1"></i><span>Analizar ahora</span></button>
-            <span id="audit-when" style="font-size:0.78rem;color:var(--text-muted)"></span>
+            <select id="audit-iface-select" class="form-select" style="max-width:320px"></select>
+            <button class="btn btn-accent" id="audit-run-btn" onclick="runAuditScan()"><i class="bi bi-search me-1"></i><span>Escanear</span></button>
+          </div>
+          <div id="audit-progress-box" style="display:none">
+            <div class="d-flex align-items-center" style="justify-content:space-between;font-size:0.82rem;color:var(--text-muted)">
+              <span id="audit-progress-phase">—</span>
+              <span id="audit-progress-pct">0%</span>
+            </div>
+            <div style="height:8px;border-radius:5px;background:var(--border-color);overflow:hidden;margin-top:6px">
+              <div id="audit-progress-bar" style="height:100%;width:0%;background:var(--accent);transition:width 0.3s"></div>
+            </div>
           </div>
         </div>
-        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
-          <div class="section-title mb-0"><i class="bi bi-list-check me-2"></i>Hallazgos</div>
+        <div class="acc-card" data-sub="Escanear" data-icon="bi-radar" id="audit-results-card" style="display:none;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="d-flex align-items-center" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div class="section-title mb-0"><i class="bi bi-list-check me-2"></i>Resultado</div>
+            <div class="d-flex align-items-center" style="gap:8px">
+              <span id="audit-result-when" style="font-size:0.78rem;color:var(--text-muted)"></span>
+              <a id="audit-result-pdf" class="btn btn-sm btn-accent" href="#"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+              <button class="btn btn-sm btn-outline-danger" id="audit-result-delete"><i class="bi bi-trash me-1"></i>Borrar</button>
+            </div>
+          </div>
+          <div id="audit-result-summary" style="font-size:0.85rem;color:var(--text-muted)"></div>
           <div id="audit-findings" style="font-size:0.85rem"></div>
+        </div>
+        <div class="acc-card" data-sub="Reportes" data-icon="bi-file-earmark-pdf" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="section-title mb-0"><i class="bi bi-clock-history me-2"></i>Reportes anteriores</div>
+          <div id="audit-reports-list" style="font-size:0.85rem"></div>
         </div>
       </div>
 
@@ -780,36 +795,133 @@
       if (mod === 'audit') loadAudit()
     }
 
-    const AUDIT_SEV_COLOR = { critical: '#ef4444', warning: '#f59e0b', info: '#4f8ef7', ok: '#22c55e' }
-    const AUDIT_SEV_LABEL = { critical: 'Riesgo', warning: 'A mejorar', info: 'Sugerencia', ok: 'Bien' }
-    function renderAudit(d) {
-      const score = document.getElementById('audit-score')
-      score.textContent = d.score; score.style.color = d.score >= 90 ? '#22c55e' : d.score >= 70 ? '#4f8ef7' : d.score >= 45 ? '#f59e0b' : '#ef4444'
-      document.getElementById('audit-label').textContent = d.label
-      document.getElementById('audit-when').textContent = d.ts ? ('Último análisis: ' + new Date(d.ts).toLocaleString()) : ''
-      const pending = (d.findings || []).filter(f => f.sev !== 'ok').length
-      document.getElementById('audit-count').textContent = pending
-      const badge = document.getElementById('audit-badge')
-      badge.textContent = pending ? pending + ' pendiente' + (pending > 1 ? 's' : '') : 'Todo bien'
-      badge.className = pending ? 'badge-stopped' : 'badge-running'
-      const box = document.getElementById('audit-findings'); box.innerHTML = ''
-      ;(d.findings || []).forEach(f => {
+    const AUDIT_SEV_COLOR = { critical: '#ef4444', warning: '#f59e0b' }
+    const AUDIT_SEV_LABEL = { critical: 'Crítico', warning: 'Advertencia' }
+    const AUDIT_PHASE_LABEL = { discovery: 'Buscando equipos conectados...', ports: 'Buscando puertos y servicios...', analysis: 'Analizando riesgos...' }
+    let auditPollTimer = null
+
+    function renderAuditFindings(box, findings) {
+      box.innerHTML = ''
+      if (!findings.length) { box.innerHTML = '<div style="color:#22c55e;font-weight:600"><i class="bi bi-check-circle me-1"></i>No se encontraron riesgos.</div>'; return }
+      findings.forEach(f => {
         const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-start'; row.style.gap = '12px'
         const tag = document.createElement('strong'); tag.style.cssText = 'min-width:100px;color:' + AUDIT_SEV_COLOR[f.sev]; tag.textContent = AUDIT_SEV_LABEL[f.sev]
         const body = document.createElement('div'); body.style.flex = '1'
         const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = f.title; body.appendChild(t)
         if (f.detail) { const dt = document.createElement('div'); dt.style.cssText = 'color:var(--text-muted);font-size:0.82rem'; dt.textContent = f.detail; body.appendChild(dt) }
-        if (f.fix) { const fx = document.createElement('div'); fx.style.cssText = 'color:var(--accent);font-size:0.8rem;margin-top:2px'; fx.textContent = f.fix; body.appendChild(fx) }
         row.append(tag, body); box.appendChild(row)
       })
     }
-    async function loadAudit() {
-      try { const r = await fetch('/api/audit', h); if (r.ok) renderAudit(await r.json()) } catch (e) {}
+
+    function renderAuditReport(d) {
+      document.getElementById('audit-results-card').style.display = 'flex'
+      document.getElementById('audit-result-when').textContent = new Date(d.ts).toLocaleString()
+      const crit = d.findings.filter(f => f.sev === 'critical').length
+      const warn = d.findings.filter(f => f.sev === 'warning').length
+      document.getElementById('audit-result-summary').textContent = d.hosts.length + ' equipos encontrados en ' + d.cidr + ' — ' + crit + ' críticos, ' + warn + ' advertencias'
+      document.getElementById('audit-result-pdf').href = '/api/audit/reports/' + d.id + '/pdf'
+      document.getElementById('audit-result-delete').onclick = async () => {
+        if (!confirm('¿Borrar este reporte?')) return
+        await fetch('/api/audit/reports/' + d.id, { method: 'DELETE', headers: h.headers })
+        document.getElementById('audit-results-card').style.display = 'none'
+        loadAuditReports()
+      }
+      renderAuditFindings(document.getElementById('audit-findings'), d.findings)
+      document.getElementById('audit-count').textContent = crit + warn
+      const badge = document.getElementById('audit-badge')
+      badge.textContent = (crit + warn) ? (crit + warn) + ' riesgo' + ((crit + warn) > 1 ? 's' : '') : 'Todo bien'
+      badge.className = (crit + warn) ? 'badge-stopped' : 'badge-running'
     }
-    async function runAudit() {
+
+    async function loadAuditTargets() {
+      const sel = document.getElementById('audit-iface-select')
+      try {
+        const r = await fetch('/api/audit/targets', h); const targets = r.ok ? await r.json() : []
+        sel.innerHTML = targets.length ? '' : '<option value="">No hay interfaces LAN/VLAN para escanear</option>'
+        targets.forEach(t => { const o = document.createElement('option'); o.value = t.iface; o.textContent = t.iface + ' — ' + t.cidr; sel.appendChild(o) })
+      } catch (e) {}
+    }
+
+    async function loadAuditReports() {
+      const box = document.getElementById('audit-reports-list')
+      try {
+        const r = await fetch('/api/audit/reports', h); const reports = r.ok ? await r.json() : []
+        box.innerHTML = ''
+        if (!reports.length) { box.innerHTML = '<div style="color:var(--text-muted)">Todavía no se hizo ningún escaneo.</div>'; return }
+        reports.forEach(rep => {
+          const row = document.createElement('div'); row.className = 'd-flex align-items-center'; row.style.cssText = 'gap:12px;padding:8px 0;border-bottom:1px solid var(--border-color);flex-wrap:wrap'
+          const info = document.createElement('div'); info.style.flex = '1'
+          info.innerHTML = '<strong>' + rep.iface + '</strong> (' + rep.cidr + ') — ' + new Date(rep.ts).toLocaleString() +
+            '<div style="font-size:0.78rem;color:var(--text-muted)">' + rep.hostsCount + ' equipos — ' + rep.critical + ' críticos, ' + rep.warning + ' advertencias</div>'
+          const verBtn = document.createElement('button'); verBtn.className = 'btn btn-sm btn-outline-secondary'; verBtn.textContent = 'Ver'
+          verBtn.onclick = async () => { const rr = await fetch('/api/audit/reports/' + rep.id, h); if (rr.ok) renderAuditReport(await rr.json()) }
+          const pdfA = document.createElement('a'); pdfA.className = 'btn btn-sm btn-accent'; pdfA.href = '/api/audit/reports/' + rep.id + '/pdf'; pdfA.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>'
+          const delBtn = document.createElement('button'); delBtn.className = 'btn btn-sm btn-outline-danger'; delBtn.innerHTML = '<i class="bi bi-trash"></i>'
+          delBtn.onclick = async () => { if (!confirm('¿Borrar este reporte?')) return; await fetch('/api/audit/reports/' + rep.id, { method: 'DELETE', headers: h.headers }); loadAuditReports() }
+          row.append(info, verBtn, pdfA, delBtn); box.appendChild(row)
+        })
+      } catch (e) {}
+    }
+
+    function auditSetProgress(job) {
+      const box = document.getElementById('audit-progress-box')
+      box.style.display = 'block'
+      document.getElementById('audit-progress-phase').textContent = AUDIT_PHASE_LABEL[job.phase] || '...'
+      const pct = job.progress && job.progress.total ? Math.round(job.progress.current / job.progress.total * 100) : 0
+      document.getElementById('audit-progress-pct').textContent = pct + '%'
+      document.getElementById('audit-progress-bar').style.width = pct + '%'
+    }
+
+    async function pollAuditStatus() {
+      try {
+        const r = await fetch('/api/audit/status', h); const job = r.ok ? await r.json() : { status: 'idle' }
+        if (job.status === 'running') { auditSetProgress(job); return }
+        clearInterval(auditPollTimer); auditPollTimer = null
+        document.getElementById('audit-progress-box').style.display = 'none'
+        document.getElementById('audit-run-btn').disabled = false
+        if (job.status === 'done' && job.reportId) {
+          const rr = await fetch('/api/audit/reports/' + job.reportId, h); if (rr.ok) renderAuditReport(await rr.json())
+          loadAuditReports()
+        } else if (job.status === 'error') {
+          alert('El escaneo falló: ' + (job.error || 'error desconocido'))
+        }
+      } catch (e) { clearInterval(auditPollTimer); auditPollTimer = null }
+    }
+
+    async function runAuditScan() {
+      const iface = document.getElementById('audit-iface-select').value
+      if (!iface) return
       const btn = document.getElementById('audit-run-btn'); btn.disabled = true
-      try { const r = await fetch('/api/audit/run', { method: 'POST', headers: h.headers, body: '{}' }); if (r.ok) renderAudit(await r.json()) } catch (e) {}
-      btn.disabled = false
+      try {
+        const r = await fetch('/api/audit/scan', { method: 'POST', headers: h.headers, body: JSON.stringify({ iface }) })
+        if (!r.ok) { btn.disabled = false; const e = await r.json().catch(() => ({})); if (e.error !== 'busy') alert('No se pudo iniciar el escaneo.'); }
+        document.getElementById('audit-progress-box').style.display = 'block'
+        if (auditPollTimer) clearInterval(auditPollTimer)
+        auditPollTimer = setInterval(pollAuditStatus, 1500)
+        pollAuditStatus()
+      } catch (e) { btn.disabled = false }
+    }
+
+    async function loadAudit() {
+      await loadAuditTargets()
+      await loadAuditReports()
+      try {
+        const r = await fetch('/api/audit/status', h); const job = r.ok ? await r.json() : { status: 'idle' }
+        if (job.status === 'running') {
+          document.getElementById('audit-run-btn').disabled = true
+          if (!auditPollTimer) auditPollTimer = setInterval(pollAuditStatus, 1500)
+          pollAuditStatus()
+        } else {
+          const reports = await (await fetch('/api/audit/reports', h)).json().catch(() => [])
+          if (reports.length) {
+            const last = reports[0]
+            document.getElementById('audit-count').textContent = last.critical + last.warning
+            const badge = document.getElementById('audit-badge')
+            badge.textContent = (last.critical + last.warning) ? (last.critical + last.warning) + ' riesgo' + ((last.critical + last.warning) > 1 ? 's' : '') : 'Todo bien'
+            badge.className = (last.critical + last.warning) ? 'badge-stopped' : 'badge-running'
+          }
+        }
+      } catch (e) {}
     }
 
 
