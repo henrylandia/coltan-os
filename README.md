@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0060** | Honeypot: choose per decoy (each port and each trap type) whether to only alert or also block (outside IP blocked on the firewall, local device quarantined). |
 | **v1.0059** | Honeypot upgrade (Security → Honeypot, now in tabs): fake website with the paths scanners look for (.env, .git, admin, phpmyadmin, backups, fake API and login) on its own ports and on the panel port, your own custom paths/files, trap users and keys, canary links, decoy DNS names, scan-by-speed detection, tarpit delay, hidden hints for bots/AI, and your own custom decoy ports. |
 | **v1.0058** | Suricata rules auto-update (Security → IDS/IPS → Configuration): the Emerging Threats ruleset is downloaded daily (MD5-verified, tested with `suricata -T`, live reload, automatic fallback to the previous rules), "Update now" button, rule count and last result, alert on failure. |
 | **v1.0057** | Quarantine mode per network (Security → Network watch → Quarantine mode by network): pick a LAN/VLAN interface, enable the mode and choose whether the devices already connected are approved or also quarantined; new devices wait for approval (approve one / approve all / revoke); DHCP stays allowed so new devices show up; the administrator device is never locked out. |

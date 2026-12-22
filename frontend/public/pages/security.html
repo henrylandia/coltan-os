@@ -315,7 +315,7 @@
           </div>
           <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
             <div class="section-title mb-0"><i class="bi bi-lightning-charge me-2"></i>Respuesta (vale para todos los señuelos)</div>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-auto"><span>Actuar solo: bloquear la IP si viene de afuera y aislar el equipo si viene de la red local</span></label>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Elegí qué hacer en cada señuelo: Solo alertar o Bloquear. Bloquear es: IP de afuera, bloqueada en el firewall; equipo de la red local, aislado (cuarentena). Siempre se avisa. La acción de cada puerto se elige al lado del puerto; las de los otros señuelos, en la pestaña Trampas.</div>
             <div>
               <div style="font-size:0.85rem;margin-bottom:4px">IPs a ignorar (por ejemplo, tu propio escáner). Una por línea.</div>
               <textarea class="form-control" id="hp-ignore" rows="2" placeholder="192.168.1.30" style="max-width:320px"></textarea>
@@ -373,6 +373,11 @@
         </div>
 
         <div id="hp-tab-traps" class="hp-pane" style="display:none">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+            <div class="section-title mb-0"><i class="bi bi-lightning-charge me-2"></i>Qué hacer cuando tocan un señuelo</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Siempre se avisa. Elegí en cuáles además se bloquea la IP (si viene de afuera) o se aísla el equipo (si viene de la red local).</div>
+            <div id="tp-actions" class="d-flex" style="gap:10px 28px;flex-wrap:wrap"></div>
+          </div>
           <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
             <div class="section-title mb-0"><i class="bi bi-person-x me-2"></i>Usuarios trampa</div>
             <div style="font-size:0.85rem;color:var(--text-muted)">Nombres de usuario que no existen. Si alguien intenta entrar al panel con alguno, es un atacante seguro. Los archivos falsos del sitio los muestran como si fueran cuentas reales. (No se guarda ninguna contraseña.)</div>
@@ -735,7 +740,14 @@
 
 
     // ── HONEYPOT ──────────────────────────────────────────────────────────────
-    let hpCustom = [], hpTrapsEnabled = false, hpData = null
+    let hpCustom = [], hpTrapsEnabled = false, hpData = null, hpActions = {}, hpAuto = false
+    function hpActSelect(key) {
+      const s = document.createElement('select'); s.className = 'form-select form-select-sm'; s.style.width = '140px'; s.dataset.act = key
+      ;[['alert', 'Solo alertar'], ['block', 'Bloquear']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o) })
+      s.value = hpActions[key] || (hpAuto ? 'block' : 'alert')
+      s.onchange = () => saveHoneypot()
+      return s
+    }
     const HP_TRAP = { web: 'Ruta web señuelo', bait: 'Pista oculta seguida', login: 'Login falso', cred: 'Usuario trampa', token: 'Clave trampa', link: 'Enlace canary', dns: 'Nombre DNS señuelo', scan: 'Escaneo web' }
     function hpTab(t, el) {
       document.querySelectorAll('#module-hp .hp-pane').forEach(p => { p.style.display = p.id === 'hp-tab-' + t ? 'block' : 'none' })
@@ -749,6 +761,8 @@
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = st.port; cb.checked = checked
       const nm = document.createElement('span'); nm.textContent = st.name + ' (' + st.port + ')'
       lb.append(cb, nm)
+      lb.style.minWidth = '380px'
+      lb.appendChild(hpActSelect('port:' + st.port))
       if (enabled && checked && st.state !== 'listening') {
         const w = document.createElement('span'); w.style.cssText = 'color:#f59e0b;font-size:0.78rem'; w.textContent = st.state === 'busy' ? 'en uso' : 'error'; lb.appendChild(w)
       }
@@ -775,9 +789,15 @@
         const d = await r.json()
         hpData = d; hpCustom = d.custom || []
         document.getElementById('hp-enabled').checked = !!d.enabled
-        document.getElementById('hp-auto').checked = !!d.auto
+        hpActions = d.actions || {}; hpAuto = !!d.auto
         document.getElementById('hp-ignore').value = (d.ignore || []).join('\n')
         hpRefreshBadge()
+        const ta = document.getElementById('tp-actions'); ta.innerHTML = ''
+        Object.keys(HP_TRAP).forEach(k => {
+          const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:360px'
+          const l = document.createElement('span'); l.style.cssText = 'flex:1'; l.textContent = HP_TRAP[k]
+          w.append(l, hpActSelect('trap:' + k)); ta.appendChild(w)
+        })
         const box = document.getElementById('hp-ports'); box.innerHTML = ''
         const customPorts = new Set(hpCustom.map(c => c.port))
         ;(d.status || []).forEach(st => hpPortRow(box, st, (d.ports || []).includes(st.port), d.enabled, customPorts.has(st.port)))
@@ -812,8 +832,10 @@
     async function saveHoneypot(extraPort) {
       const ports = [...document.querySelectorAll('#hp-ports input:checked')].map(c => +c.value)
       if (extraPort && !ports.includes(extraPort)) ports.push(extraPort)
+      const actions = {}
+      document.querySelectorAll('#module-hp select[data-act]').forEach(s => { actions[s.dataset.act] = s.value })
       try {
-        const r = await fetch('/api/honeypot', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('hp-enabled').checked, ports, custom: hpCustom, auto: document.getElementById('hp-auto').checked, ignore: document.getElementById('hp-ignore').value.split(/\s+/).filter(Boolean) }) })
+        const r = await fetch('/api/honeypot', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('hp-enabled').checked, ports, custom: hpCustom, auto: hpAuto, actions, ignore: document.getElementById('hp-ignore').value.split(/\s+/).filter(Boolean) }) })
         const d = await r.json()
         if (!r.ok || d.success === false) { showAlert(d.error || 'Error', true); return }
         showAlert('Guardado'); loadHoneypot()

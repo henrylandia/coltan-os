@@ -52,6 +52,12 @@ function cleanCustom(list) {
   }
   return out.slice(0, 20)
 }
+// Qué hacer con cada señuelo: 'alert' (solo avisar) o 'block' (avisar y bloquear/aislar). Claves: port:23, trap:web...
+function cleanActions(a) {
+  const out = {}
+  if (a && typeof a === 'object') for (const [k, v] of Object.entries(a)) if (/^(port:\d{1,5}|trap:[a-z]{2,10})$/.test(k) && (v === 'alert' || v === 'block')) out[k] = v
+  return out
+}
 function allPresets(c) { return [...PRESETS, ...cleanCustom((c || readJSON(CFG, {})).custom)] }
 function getConfig() {
   const c = readJSON(CFG, {})
@@ -61,12 +67,13 @@ function getConfig() {
     custom: cleanCustom(c.custom),
     ports: [...new Set((Array.isArray(c.ports) ? c.ports : DEFAULT_PORTS).map(Number).filter(p => valid.has(p)))],
     auto: c.auto === true,
+    actions: cleanActions(c.actions),
     ignore: [...new Set((Array.isArray(c.ignore) ? c.ignore : []).map(x => String(x).trim()).filter(okIp))].slice(0, 50)
   }
 }
 function saveConfig(b) {
   if ((Array.isArray(b.ignore) ? b.ignore : []).map(x => String(x).trim()).filter(Boolean).some(x => !okIp(x))) throw new Error('invalid_ip')
-  const cfg = { enabled: b.enabled === true, custom: cleanCustom(b.custom), ports: Array.isArray(b.ports) ? b.ports : DEFAULT_PORTS, auto: b.auto === true, ignore: b.ignore }
+  const cfg = { enabled: b.enabled === true, custom: cleanCustom(b.custom), ports: Array.isArray(b.ports) ? b.ports : DEFAULT_PORTS, auto: b.auto === true, actions: cleanActions(b.actions), ignore: b.ignore }
   fs.mkdirSync(CONF, { recursive: true })
   fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2))
   return apply()
@@ -91,9 +98,10 @@ function localIps() {
 }
 
 const autoDone = new Map()   // ip -> ts (no repetir la acción automática)
-async function autoAct(ip) {
+async function autoAct(ip, key) {
   const cfg = getConfig()
-  if (!cfg.auto || cfg.ignore.includes(ip) || localIps().has(ip) || /^127\./.test(ip)) return
+  const action = cfg.actions[key] || (cfg.auto ? 'block' : 'alert')
+  if (action !== 'block' || cfg.ignore.includes(ip) || localIps().has(ip) || /^127\./.test(ip)) return
   if (autoDone.has(ip) || autoDone.size > 2000) return
   autoDone.set(ip, Date.now())
   const fw = require('./firewall.service')
@@ -124,7 +132,7 @@ function record(ip, preset, detail) {
   const cfg = getConfig()
   if (cfg.ignore.includes(ip)) return
   try { require('./alerts.service').emit(priv ? 'honeypot_lan' : 'honeypot_wan', { ip, service: preset.name, port: preset.port || '-' }, { key: 'hp:' + ip }) } catch (e) {}
-  autoAct(ip)
+  autoAct(ip, trap ? 'trap:' + trap : 'port:' + preset.port)
 }
 
 // ── señuelos ────────────────────────────────────────────────────────────────
