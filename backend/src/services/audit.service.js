@@ -6,6 +6,7 @@
 const fs = require('fs')
 const path = require('path')
 const net = require('net')
+const https = require('https')
 const { execFile } = require('child_process')
 const { PdfLite } = require('./pdf-lite')
 const auditCatalog = require('./audit-catalog')
@@ -56,17 +57,83 @@ const TROJAN_PORTS = new Set([1243, 1604, 1999, 2023, 2140, 3127, 4444, 6666, 66
 const HTTPISH = new Set([80, 443, 8080, 8081, 8443, 8888, 9000, 10000, 20000, 32400, 5000])
 
 // Firmas de versiones viejas o con fallas conocidas, buscadas en el banner del servicio.
+// Firmas de versiones con una vulnerabilidad concreta y conocida (con su CVE), además de las
+// genéricas de "versión vieja sin soporte". Se buscan en el banner/encabezados capturados.
 const EOL_SIGNS = [
   { re: /vsftpd 2\.3\.4/i, code: 'eol_vsftpd234' },
   { re: /ProFTPD 1\.3\.3/i, code: 'eol_proftpd133' },
+  { re: /ProFTPD 1\.3\.5\b/i, code: 'cve_proftpd135_modcopy' },
   { re: /OpenSSH_[1-4]\./i, code: 'eol_openssh_old' },
   { re: /OpenSSH_5\.[0-2]\b/i, code: 'eol_openssh_52' },
+  { re: /OpenSSH_7\.[2-7]\b/i, code: 'cve_openssh_userenum' },
   { re: /Apache\/1\./i, code: 'eol_apache1' },
   { re: /Apache\/2\.[0-2]\./i, code: 'eol_apache22' },
+  { re: /Apache\/2\.4\.49\b/i, code: 'cve_apache_pathtraversal' },
+  { re: /Apache\/2\.4\.50\b/i, code: 'cve_apache_pathtraversal' },
+  { re: /OpenSSL\/1\.0\.1[a-f]?\b/i, code: 'cve_openssl_heartbleed' },
+  { re: /Exim (4\.8[0-9]|4\.9[01])\b/i, code: 'cve_exim_wizard' },
   { re: /Microsoft-IIS\/6\.0/i, code: 'eol_iis6' },
   { re: /Samba 3\./i, code: 'eol_samba3' },
-  { re: /MySQL\D+5\.[0-5]\./i, code: 'eol_mysql55' }
+  { re: /Samba (3\.[5-9]|4\.[0-6]\.[0-4])\b/i, code: 'cve_samba_sambacry' },
+  { re: /MySQL\D+5\.[0-5]\./i, code: 'eol_mysql55' },
+  { re: /PHP\/5\./i, code: 'eol_php5' },
+  { re: /PHP\/7\.[0-3]\./i, code: 'eol_php73' }
 ]
+
+// Reconoce producto+versión en un banner para poder buscarlo en el catálogo público de CVEs (NVD),
+// cuando no hay ya una firma local puntual que lo haya marcado.
+const PRODUCT_PATTERNS = [
+  { re: /vsftpd ([\d.]+)/i, product: 'vsftpd' },
+  { re: /ProFTPD ([\d.]+)/i, product: 'proftpd' },
+  { re: /OpenSSH_([\d.]+)/i, product: 'openssh' },
+  { re: /Apache\/([\d.]+)/i, product: 'apache http server' },
+  { re: /nginx\/([\d.]+)/i, product: 'nginx' },
+  { re: /Microsoft-IIS\/([\d.]+)/i, product: 'iis' },
+  { re: /Samba ([\d.]+)/i, product: 'samba' },
+  { re: /OpenSSL\/([\d.]+[a-z]?)/i, product: 'openssl' },
+  { re: /Exim ([\d.]+)/i, product: 'exim' },
+  { re: /PHP\/([\d.]+)/i, product: 'php' },
+  { re: /MySQL\D+([\d.]+)/i, product: 'mysql' },
+  { re: /lighttpd\/([\d.]+)/i, product: 'lighttpd' }
+]
+function extractProductVersion(banner) {
+  for (const p of PRODUCT_PATTERNS) { const m = p.re.exec(banner); if (m) return { product: p.product, version: m[1] } }
+  return null
+}
+
+// Búsqueda de CVEs públicos (NVD) por palabra clave, como enriquecimiento best-effort: si no hay
+// Internet o NVD no responde a tiempo, se salta sola y el resto del análisis sigue normal.
+const NVD_TIMEOUT = 6000
+const NVD_MAX_QUERIES = 8
+const NVD_SPACING = 6500   // NVD limita a 5 pedidos cada 30s sin API key; con este margen no se pasa
+function nvdSearch(query) {
+  return new Promise(resolve => {
+    const url = 'https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=3&keywordSearch=' + encodeURIComponent(query)
+    let done = false
+    const finish = v => { if (done) return; done = true; resolve(v) }
+    const req = https.get(url, { timeout: NVD_TIMEOUT, headers: { 'User-Agent': 'ColtanOS-Audit/1.0' } }, res => {
+      if (res.statusCode !== 200) { res.resume(); return finish([]) }
+      let data = ''
+      res.on('data', c => { data += c; if (data.length > 2000000) req.destroy() })
+      res.on('end', () => {
+        try {
+          const j = JSON.parse(data)
+          finish((j.vulnerabilities || []).map(v => {
+            const c = v.cve
+            const desc = (c.descriptions || []).find(d => d.lang === 'en')
+            const metrics = c.metrics || {}
+            const src = (metrics.cvssMetricV31 || metrics.cvssMetricV30 || metrics.cvssMetricV2 || [])[0]
+            const sev = src && src.cvssData ? String(src.cvssData.baseSeverity || '').toUpperCase() : ''
+            return { id: c.id, summary: desc ? desc.value.slice(0, 180) : '', sev }
+          }))
+        } catch (e) { finish([]) }
+      })
+    })
+    req.on('error', () => finish([]))
+    req.on('timeout', () => { req.destroy(); finish([]) })
+  })
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
 
 function readJSON(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch (e) { return d } }
 function ipToInt(ip) { const p = ip.split('.').map(Number); return ((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3] }
@@ -210,6 +277,7 @@ async function analyze(hosts) {
   const add = (sev, code, params) => { const r = auditCatalog.render(code, params, l); findings.push({ sev, code, title: r.title, detail: r.detail }) }
   const threats = await recentThreatIps()
   const hpTouches = honeypotTouches()
+  const nvdCandidates = new Map() // "producto|version" -> [{label, port}] (solo lo que no tenía ya una firma local puntual)
 
   for (const host of hosts) {
     const label = host.ip + (host.mac ? ' (' + host.mac + ')' : '')
@@ -222,7 +290,16 @@ async function analyze(hosts) {
       if (p.port === 2375) add('critical', 'docker_exposed', { host: label })
       if (p.port === 11211) add('warning', 'memcached_exposed', { host: label })
       if (p.port === 9200) add('warning', 'elastic_exposed', { host: label })
-      if (p.banner) for (const sig of EOL_SIGNS) if (sig.re.test(p.banner)) add('critical', sig.code, { host: label, port: p.port, banner: p.banner })
+      let localMatch = false
+      if (p.banner) for (const sig of EOL_SIGNS) if (sig.re.test(p.banner)) { add('critical', sig.code, { host: label, port: p.port, banner: p.banner }); localMatch = true }
+      if (!localMatch && p.banner) {
+        const pv = extractProductVersion(p.banner)
+        if (pv) {
+          const key = pv.product + '|' + pv.version
+          if (!nvdCandidates.has(key)) nvdCandidates.set(key, [])
+          nvdCandidates.get(key).push({ label, port: p.port })
+        }
+      }
     }
     if (host.anonFtp) add('critical', 'anon_ftp', { host: label })
     if (host.redisOpen) add('critical', 'redis_open', { host: label })
@@ -233,6 +310,24 @@ async function analyze(hosts) {
     const hp = hpTouches.get(host.ip)
     if (hp && hp.length) add('critical', 'honeypot_touch', { host: host.ip, services: hp.slice(0, 3).join(', ') })
   }
+
+  // Enriquecimiento con CVEs públicos (NVD) para servicios/versiones sin firma local propia.
+  // Es best-effort: si no hay Internet o NVD no contesta, se salta sola sin romper el reporte.
+  const pairs = [...nvdCandidates.entries()].slice(0, NVD_MAX_QUERIES)
+  for (let i = 0; i < pairs.length; i++) {
+    const [key, targets] = pairs[i]
+    const [product, version] = key.split('|')
+    let results = []
+    try { results = await nvdSearch(product + ' ' + version) } catch (e) {}
+    if (results.length) {
+      for (const t of targets) for (const r of results.slice(0, 2)) {
+        const sev = (r.sev === 'CRITICAL' || r.sev === 'HIGH') ? 'critical' : 'warning'
+        add(sev, 'cve_nvd', { host: t.label, product, version, cveId: r.id, summary: r.summary || '' })
+      }
+    }
+    if (i < pairs.length - 1) await sleep(NVD_SPACING)
+  }
+
   findings.sort((a, b) => sevRank(a.sev) - sevRank(b.sev))
   return findings
 }
