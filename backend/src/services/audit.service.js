@@ -73,12 +73,22 @@ function ipToInt(ip) { const p = ip.split('.').map(Number); return ((p[0] << 24)
 function intToIp(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.') }
 function maskLen(mask) { return mask.split('.').map(Number).reduce((a, o) => a + o.toString(2).split('1').length - 1, 0) }
 
+// No confiamos solo en firewall.service.getLanIfaces(): acá volvemos a filtrar nosotros mismos,
+// directo contra los roles guardados, para blindarnos de cualquier WAN (física o VLAN de un
+// multi-WAN) que se haya colado. Nunca debe aparecer para escanear una interfaz que sea WAN.
 async function listTargets() {
-  const lans = await require('./firewall.service').getLanIfaces().catch(() => [])
+  const roles = readJSON('/usr/local/etc/coltan/interfaces.json', {})
+  const mwan = readJSON('/usr/local/etc/coltan/multiwan.json', { wans: [] })
+  const multiwanIfaces = new Set((mwan.wans || []).map(w => w.iface))
   const phys = await require('./interfaces.service').getPhysicalInterfaces().catch(() => [])
   const byName = Object.fromEntries(phys.map(p => [p.name, p]))
   const out = []
-  for (const name of lans) {
+  for (const [name, v] of Object.entries(roles)) {
+    if (!v) continue
+    const role = String(v.role || '').toUpperCase()
+    if (role === 'WAN') continue                 // nunca una WAN, sea física o VLAN de multi-WAN
+    if (multiwanIfaces.has(name)) continue        // nunca algo que se esté usando como enlace WAN
+    if (!(role === 'LAN' || role.startsWith('OPT'))) continue
     const p = byName[name]
     if (!p || !p.ip) continue
     const bits = maskLen(p.netmask)
