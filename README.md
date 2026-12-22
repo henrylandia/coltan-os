@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0069** | Coltan Audit's result is now split into tabs (Vulnerabilities, Devices found with their open ports/services, Reports), and finishing a scan jumps you there automatically. Fix: the PDF download link was rejected with "Unauthorized" because it needs the session token passed as a query parameter (plain links can't send headers) — it now carries it. |
 | **v1.0068** | Coltan Audit now identifies service versions more precisely and checks them against more known, named CVEs (Apache path traversal CVE-2021-41773/42013, Heartbleed CVE-2014-0160, Exim CVE-2019-10149, SambaCry CVE-2017-7494, ProFTPD mod_copy CVE-2015-3306, OpenSSH user enumeration CVE-2018-15473, old PHP). It also does a best-effort live lookup against the public CVE database (NVD) for any other identified service/version — silently skipped if the box has no Internet access. |
 | **v1.0067** | Fix: Coltan Audit was scanning the ColtanOS box's own IP on the chosen interface, which hit its own honeypot decoys (e.g. SMB) and triggered false "touched a honeypot" alerts — its own IP is now excluded from the scan. |
 | **v1.0066** | Fix: Coltan Audit's interface picker could list a WAN link (including a VLAN used as a second WAN in multi-WAN) instead of only LAN/VLAN-on-LAN interfaces — it now re-checks interface roles itself and never offers a WAN. |

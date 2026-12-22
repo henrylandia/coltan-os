@@ -20,7 +20,13 @@ async function auditRoutes(fastify) {
     if (!r) return reply.code(404).send({ error: 'not_found' })
     return r
   })
-  fastify.get('/api/audit/reports/:id/pdf', auth, async (req, reply) => {
+  // Sin fastify.authenticate estandar porque el link de descarga (<a href>) no puede mandar headers.
+  // Verificamos el JWT manualmente desde el query param ?token= (igual que config-backup).
+  fastify.get('/api/audit/reports/:id/pdf', async (req, reply) => {
+    const token = req.query.token
+    if (!token) return reply.code(401).send({ error: 'Token requerido' })
+    try { fastify.jwt.verify(token) }
+    catch (e) { return reply.code(401).send({ error: 'Token invalido' }) }
     const p = audit.getReportPdfPath(req.params.id)
     if (!p) return reply.code(404).send({ error: 'not_found' })
     const fs = require('fs')

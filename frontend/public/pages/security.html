@@ -706,19 +706,28 @@
             </div>
           </div>
         </div>
-        <div class="acc-card" data-sub="Escanear" data-icon="bi-radar" id="audit-results-card" style="display:none;flex-direction:column;align-items:stretch;gap:10px">
+        <div class="acc-card" data-sub="Vulnerabilidades" data-icon="bi-shield-exclamation" id="audit-results-card" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
           <div class="d-flex align-items-center" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-            <div class="section-title mb-0"><i class="bi bi-list-check me-2"></i>Resultado</div>
-            <div class="d-flex align-items-center" style="gap:8px">
+            <div class="section-title mb-0"><i class="bi bi-shield-exclamation me-2"></i>Vulnerabilidades</div>
+            <div class="d-flex align-items-center" style="gap:8px" id="audit-result-actions">
               <span id="audit-result-when" style="font-size:0.78rem;color:var(--text-muted)"></span>
               <a id="audit-result-pdf" class="btn btn-sm btn-accent" href="#"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
               <button class="btn btn-sm btn-outline-danger" id="audit-result-delete"><i class="bi bi-trash me-1"></i>Borrar</button>
             </div>
           </div>
           <div id="audit-result-summary" style="font-size:0.85rem;color:var(--text-muted)"></div>
-          <div id="audit-findings" style="font-size:0.85rem"></div>
+          <div id="audit-findings" style="font-size:0.85rem">
+            <div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>
+          </div>
         </div>
-        <div class="acc-card" data-sub="Reportes" data-icon="bi-file-earmark-pdf" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+        <div class="acc-card" data-sub="Equipos" data-icon="bi-hdd-network" id="audit-hosts-card" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="section-title mb-0"><i class="bi bi-hdd-network me-2"></i>Equipos encontrados</div>
+          <div id="audit-hosts-summary" style="font-size:0.85rem;color:var(--text-muted)"></div>
+          <div id="audit-hosts-list" style="font-size:0.85rem">
+            <div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>
+          </div>
+        </div>
+        <div class="acc-card" data-sub="Reportes" data-icon="bi-clock-history" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
           <div class="section-title mb-0"><i class="bi bi-clock-history me-2"></i>Reportes anteriores</div>
           <div id="audit-reports-list" style="font-size:0.85rem"></div>
         </div>
@@ -813,25 +822,74 @@
       })
     }
 
-    function renderAuditReport(d) {
-      document.getElementById('audit-results-card').style.display = 'flex'
+      // Encabezado de puerto en el detalle de un equipo: "80/tcp — HTTP"
+    function auditPortBadge(p) {
+      const span = document.createElement('span')
+      span.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:var(--bg-hover,rgba(127,127,127,.12));border-radius:8px;padding:5px 10px;font-size:0.8rem'
+      span.innerHTML = '<strong>' + p.port + '</strong><span style="color:var(--text-muted)">' + p.name + '</span>'
+      if (p.banner) span.title = p.banner
+      return span
+    }
+
+    function renderAuditHosts(box, summaryBox, d) {
+      summaryBox.textContent = d.hosts.length + ' equipos encontrados en ' + d.cidr
+      box.innerHTML = ''
+      if (!d.hosts.length) { box.innerHTML = '<div style="color:var(--text-muted)">No se encontraron equipos activos en esta red.</div>'; return }
+      d.hosts.forEach(host => {
+        const card = document.createElement('div')
+        card.style.cssText = 'border:1px solid var(--border-color);border-radius:10px;padding:12px 14px;margin-bottom:10px'
+        const head = document.createElement('div'); head.className = 'd-flex align-items-center'; head.style.cssText = 'gap:10px;flex-wrap:wrap;margin-bottom:8px'
+        head.innerHTML = '<strong style="font-size:0.95rem">' + host.ip + '</strong>' + (host.mac ? '<span style="color:var(--text-muted);font-size:0.78rem">' + host.mac + '</span>' : '') +
+          '<span style="margin-left:auto;color:var(--text-muted);font-size:0.78rem">' + host.ports.length + ' puerto' + (host.ports.length !== 1 ? 's' : '') + ' abierto' + (host.ports.length !== 1 ? 's' : '') + '</span>'
+        card.appendChild(head)
+        if (host.ports.length) {
+          const ports = document.createElement('div'); ports.className = 'd-flex align-items-center'; ports.style.cssText = 'gap:8px;flex-wrap:wrap'
+          host.ports.forEach(p => ports.appendChild(auditPortBadge(p)))
+          card.appendChild(ports)
+        } else {
+          const none = document.createElement('div'); none.style.cssText = 'color:var(--text-muted);font-size:0.82rem'; none.textContent = 'Ningún puerto de la lista revisada está abierto.'
+          card.appendChild(none)
+        }
+        box.appendChild(card)
+      })
+    }
+
+    // Cambia a la pestaña indicada por su data-sub (busca por atributo, no por texto, para no
+    // depender del idioma activo). Se usa para llevar al administrador al resultado automáticamente.
+    function auditGoToTab(label) {
+      const cards = [].slice.call(document.querySelectorAll('#module-audit > .acc-card[data-sub]'))
+      const order = []
+      cards.forEach(c => { const s = c.getAttribute('data-sub'); if (order.indexOf(s) === -1) order.push(s) })
+      const idx = order.indexOf(label)
+      if (idx < 0) return
+      const pills = document.querySelectorAll('#module-audit .sub-pill')
+      if (pills[idx]) pills[idx].click()
+    }
+
+    function populateAuditReport(d) {
       document.getElementById('audit-result-when').textContent = new Date(d.ts).toLocaleString()
       const crit = d.findings.filter(f => f.sev === 'critical').length
       const warn = d.findings.filter(f => f.sev === 'warning').length
       document.getElementById('audit-result-summary').textContent = d.hosts.length + ' equipos encontrados en ' + d.cidr + ' — ' + crit + ' críticos, ' + warn + ' advertencias'
-      document.getElementById('audit-result-pdf').href = '/api/audit/reports/' + d.id + '/pdf'
+      document.getElementById('audit-result-pdf').href = '/api/audit/reports/' + d.id + '/pdf?token=' + encodeURIComponent(token)
       document.getElementById('audit-result-delete').onclick = async () => {
         if (!confirm('¿Borrar este reporte?')) return
         await fetch('/api/audit/reports/' + d.id, { method: 'DELETE', headers: h.headers })
-        document.getElementById('audit-results-card').style.display = 'none'
+        document.getElementById('audit-findings').innerHTML = '<div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>'
+        document.getElementById('audit-hosts-list').innerHTML = '<div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>'
+        document.getElementById('audit-result-summary').textContent = ''
+        document.getElementById('audit-hosts-summary').textContent = ''
+        document.getElementById('audit-result-when').textContent = ''
         loadAuditReports()
       }
       renderAuditFindings(document.getElementById('audit-findings'), d.findings)
+      renderAuditHosts(document.getElementById('audit-hosts-list'), document.getElementById('audit-hosts-summary'), d)
       document.getElementById('audit-count').textContent = crit + warn
       const badge = document.getElementById('audit-badge')
       badge.textContent = (crit + warn) ? (crit + warn) + ' riesgo' + ((crit + warn) > 1 ? 's' : '') : 'Todo bien'
       badge.className = (crit + warn) ? 'badge-stopped' : 'badge-running'
     }
+    function renderAuditReport(d) { populateAuditReport(d); auditGoToTab('Vulnerabilidades') }
 
     async function loadAuditTargets() {
       const sel = document.getElementById('audit-iface-select')
@@ -855,7 +913,7 @@
             '<div style="font-size:0.78rem;color:var(--text-muted)">' + rep.hostsCount + ' equipos — ' + rep.critical + ' críticos, ' + rep.warning + ' advertencias</div>'
           const verBtn = document.createElement('button'); verBtn.className = 'btn btn-sm btn-outline-secondary'; verBtn.textContent = 'Ver'
           verBtn.onclick = async () => { const rr = await fetch('/api/audit/reports/' + rep.id, h); if (rr.ok) renderAuditReport(await rr.json()) }
-          const pdfA = document.createElement('a'); pdfA.className = 'btn btn-sm btn-accent'; pdfA.href = '/api/audit/reports/' + rep.id + '/pdf'; pdfA.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>'
+          const pdfA = document.createElement('a'); pdfA.className = 'btn btn-sm btn-accent'; pdfA.href = '/api/audit/reports/' + rep.id + '/pdf?token=' + encodeURIComponent(token); pdfA.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>'
           const delBtn = document.createElement('button'); delBtn.className = 'btn btn-sm btn-outline-danger'; delBtn.innerHTML = '<i class="bi bi-trash"></i>'
           delBtn.onclick = async () => { if (!confirm('¿Borrar este reporte?')) return; await fetch('/api/audit/reports/' + rep.id, { method: 'DELETE', headers: h.headers }); loadAuditReports() }
           row.append(info, verBtn, pdfA, delBtn); box.appendChild(row)
@@ -914,11 +972,8 @@
         } else {
           const reports = await (await fetch('/api/audit/reports', h)).json().catch(() => [])
           if (reports.length) {
-            const last = reports[0]
-            document.getElementById('audit-count').textContent = last.critical + last.warning
-            const badge = document.getElementById('audit-badge')
-            badge.textContent = (last.critical + last.warning) ? (last.critical + last.warning) + ' riesgo' + ((last.critical + last.warning) > 1 ? 's' : '') : 'Todo bien'
-            badge.className = (last.critical + last.warning) ? 'badge-stopped' : 'badge-running'
+            const rr = await fetch('/api/audit/reports/' + reports[0].id, h)
+            if (rr.ok) populateAuditReport(await rr.json())
           }
         }
       } catch (e) {}
