@@ -734,6 +734,41 @@
       document.getElementById('card-hp').className = 'module-card' + (mod === 'hp' ? ' active' : '')
       if (mod === 'hp') loadHoneypot()
       if (mod === 'ids') { loadThreatFilters(); loadSuricataAlerts(); loadSuricataConfig(); loadAutoBlock() }
+      document.getElementById('module-audit').className = 'module-section' + (mod === 'audit' ? ' active' : '')
+      document.getElementById('card-audit').className = 'module-card' + (mod === 'audit' ? ' active' : '')
+      if (mod === 'audit') loadAudit()
+    }
+
+    const AUDIT_SEV_COLOR = { critical: '#ef4444', warning: '#f59e0b', info: '#4f8ef7', ok: '#22c55e' }
+    const AUDIT_SEV_LABEL = { critical: 'Riesgo', warning: 'A mejorar', info: 'Sugerencia', ok: 'Bien' }
+    function renderAudit(d) {
+      const score = document.getElementById('audit-score')
+      score.textContent = d.score; score.style.color = d.score >= 90 ? '#22c55e' : d.score >= 70 ? '#4f8ef7' : d.score >= 45 ? '#f59e0b' : '#ef4444'
+      document.getElementById('audit-label').textContent = d.label
+      document.getElementById('audit-when').textContent = d.ts ? ('Último análisis: ' + new Date(d.ts).toLocaleString()) : ''
+      const pending = (d.findings || []).filter(f => f.sev !== 'ok').length
+      document.getElementById('audit-count').textContent = pending
+      const badge = document.getElementById('audit-badge')
+      badge.textContent = pending ? pending + ' pendiente' + (pending > 1 ? 's' : '') : 'Todo bien'
+      badge.className = pending ? 'badge-stopped' : 'badge-running'
+      const box = document.getElementById('audit-findings'); box.innerHTML = ''
+      ;(d.findings || []).forEach(f => {
+        const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-start'; row.style.gap = '12px'
+        const tag = document.createElement('strong'); tag.style.cssText = 'min-width:100px;color:' + AUDIT_SEV_COLOR[f.sev]; tag.textContent = AUDIT_SEV_LABEL[f.sev]
+        const body = document.createElement('div'); body.style.flex = '1'
+        const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = f.title; body.appendChild(t)
+        if (f.detail) { const dt = document.createElement('div'); dt.style.cssText = 'color:var(--text-muted);font-size:0.82rem'; dt.textContent = f.detail; body.appendChild(dt) }
+        if (f.fix) { const fx = document.createElement('div'); fx.style.cssText = 'color:var(--accent);font-size:0.8rem;margin-top:2px'; fx.textContent = f.fix; body.appendChild(fx) }
+        row.append(tag, body); box.appendChild(row)
+      })
+    }
+    async function loadAudit() {
+      try { const r = await fetch('/api/audit', h); if (r.ok) renderAudit(await r.json()) } catch (e) {}
+    }
+    async function runAudit() {
+      const btn = document.getElementById('audit-run-btn'); btn.disabled = true
+      try { const r = await fetch('/api/audit/run', { method: 'POST', headers: h.headers, body: '{}' }); if (r.ok) renderAudit(await r.json()) } catch (e) {}
+      btn.disabled = false
     }
 
 

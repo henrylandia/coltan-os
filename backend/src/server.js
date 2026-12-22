@@ -112,6 +112,7 @@ fastify.register(require('./routes/alerts.routes'))
 fastify.register(require('./routes/panel-access.routes'))
 fastify.register(require('./routes/netguard.routes'))
 fastify.register(require('./routes/honeypot.routes'))
+fastify.register(require('./routes/audit.routes'))
   fastify.register(require('./routes/console.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
