@@ -77,6 +77,7 @@ async function firewallRoutes(fastify, options) {
       let r
       try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
       if (r && r.success === false) { quar.remove(entry.id); try { await generateAndReload() } catch (e2) {} return r }
+      await quar.killStates(entry.ips)
       try { require('../services/alerts.service').emit('quarantine_on', { name: entry.name || entry.mac || entry.ips[0], ip: entry.ips[0], user: req.user && req.user.username }, { key: 'q:' + entry.id }) } catch (e) {}
       return { success: true, entry }
     })

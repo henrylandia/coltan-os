@@ -107,7 +107,7 @@ async function pfSnippets(lans) {
   for (const l of act) { ips[l] = await ifaceIp(l) }
   const used = act.filter(l => ips[l])
   if (!used.length) return empty
-  for (const l of used) rdr += `rdr pass on ${l} inet proto { tcp udp } ${ex} to ! ${ips[l]} port 53 -> ${ips[l]} port 53\n`
+  for (const l of used) rdr += `rdr on ${l} inet proto { tcp udp } ${ex} to ! ${ips[l]} port 53 -> ${ips[l]} port 53\n`
   let filter = ''
   if (cfg.blockDot || cfg.blockDoh) {
     filter += '\n# Forced DNS: block DNS-over-TLS / DNS-over-HTTPS bypass\n'

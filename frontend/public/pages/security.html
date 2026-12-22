@@ -587,7 +587,7 @@
           const t = document.createElement('span'); t.textContent = 'Liberar'; b.appendChild(t)
           b.onclick = async () => {
             try {
-              const rr = await fetch('/api/quarantine/' + encodeURIComponent(en.id), { method: 'DELETE', headers: h.headers })
+              const rr = await fetch('/api/quarantine/' + encodeURIComponent(en.id), { method: 'DELETE', headers: h.headers, body: '{}' })
               const dd = await rr.json()
               if (!rr.ok || dd.success === false) { qErr(dd.error || 'Error'); return }
               loadQuarantine()
@@ -683,7 +683,7 @@
       } catch (e) { showAlert('Error', true) }
     }
     async function clearGuardEvents() {
-      try { await fetch('/api/netguard/events', { method: 'DELETE', headers: h.headers }); loadGuard() } catch (e) {}
+      try { await fetch('/api/netguard/events', { method: 'DELETE', headers: h.headers, body: '{}' }); loadGuard() } catch (e) {}
     }
     fetch('/api/netguard', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setGuardBadge(d) }).catch(() => {})
 

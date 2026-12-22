@@ -124,6 +124,12 @@ function pfRules() {
   return out
 }
 
+// PF no corta las conexiones ya abiertas al cambiar las reglas: hay que borrar sus estados
+function killStates(ips) {
+  return Promise.all((ips || []).filter(ip => okEntry(ip, false)).flatMap(ip => [['-k', ip], ['-k', '0.0.0.0/0', '-k', ip]]).map(args =>
+    new Promise(resolve => execFile('pfctl', args, { timeout: 5000 }, () => resolve()))))
+}
+
 // Si la MAC cambió de IP (DHCP), actualiza la lista y vuelve a generar las reglas.
 let syncT = null, running = false
 async function syncOnce(reload) {
@@ -142,7 +148,7 @@ async function syncOnce(reload) {
       const next = [...new Set(found)].slice(0, 8)
       if (next.length && (next.length !== e.ips.length || next.some(x => !e.ips.includes(x)))) { e.ips = next; changed = true }
     }
-    if (changed) { saveEntries(entries); if (reload) await reload() }
+    if (changed) { saveEntries(entries); if (reload) await reload(); await killStates(entries.flatMap(e => e.ips)) }
     return changed
   } catch (e) { return false } finally { running = false }
 }
@@ -152,4 +158,4 @@ function startSync(reload) {
   if (syncT.unref) syncT.unref()
 }
 
-module.exports = { getEntries, devices, add, remove, pfRules, syncOnce, startSync, _paths: { CFG } }
+module.exports = { killStates, getEntries, devices, add, remove, pfRules, syncOnce, startSync, _paths: { CFG } }
