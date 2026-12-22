@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0064** | Fix: the Coltan Audit card and module were missing from the Security screen in v1.0063 (an incomplete patch) — now fully present. |
 | **v1.0063** | Coltan Audit (Security → Coltan Audit): reviews the system's own configuration (SSH root, HTTPS, 2FA, panel IP allow-list, firewall rollback, DNS blocker, IDS/IPS and its rules, network watch, honeypot, external notifications, auto backups) and gives a score with findings and how to fix each one. Scans nothing from outside, changes nothing. |
 | **v1.0062** | Cleaner panel: long screens (Settings → System/Security/Notifications, Security → Network watch/Panel access/Honeypot traps) now use pill sub-tabs with a soft transition instead of one endless page; your last choice is remembered. |
 | **v1.0061** | Honeypot safety: an administrator with a valid panel session is never blocked or isolated by a decoy; the panel no longer counts its own missing pages as a scan. |

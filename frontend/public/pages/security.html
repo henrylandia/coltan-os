@@ -152,6 +152,23 @@
             </div>
           </div>
         </div>
+        <div class="col-md-6">
+          <div class="module-card" id="card-audit" onclick="switchModule('audit')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:14px">
+                <span style="font-size:2rem">🩺</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem">Coltan Audit</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">Revisión del sistema</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div><span class="badge-stopped" id="audit-badge">—</span></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Pendientes:</span> <strong style="color:#f59e0b" id="audit-count">0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- DNS BLOCKER MODULE -->
@@ -666,6 +683,30 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- COLTAN AUDIT MODULE -->
+      <div id="module-audit" class="module-section">
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="d-flex align-items-center" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div>
+              <div class="section-title mb-0"><i class="bi bi-clipboard2-pulse me-2"></i>Coltan Audit</div>
+              <div style="font-size:0.85rem;color:var(--text-muted);max-width:620px">Revisa la configuración del propio sistema: acceso, cifrado, detección y respaldos. No escanea nada de afuera ni cambia nada, solo informa.</div>
+            </div>
+            <div style="text-align:center">
+              <div id="audit-score" style="font-size:2.4rem;font-weight:800;line-height:1">—</div>
+              <div id="audit-label" style="font-size:0.85rem;color:var(--text-muted)"></div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center" style="gap:12px;flex-wrap:wrap">
+            <button class="btn btn-accent" id="audit-run-btn" onclick="runAudit()"><i class="bi bi-arrow-repeat me-1"></i><span>Analizar ahora</span></button>
+            <span id="audit-when" style="font-size:0.78rem;color:var(--text-muted)"></span>
+          </div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
+          <div class="section-title mb-0"><i class="bi bi-list-check me-2"></i>Hallazgos</div>
+          <div id="audit-findings" style="font-size:0.85rem"></div>
+        </div>
       </div>
 
     </div>
