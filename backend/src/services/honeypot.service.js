@@ -97,11 +97,14 @@ function localIps() {
   return s
 }
 
+const adminIps = new Map()   // ip -> ts: equipos con sesión de administrador (nunca se bloquean)
+function markAdmin(ip) { ip = cleanIp(ip); adminIps.set(ip, Date.now()); if (adminIps.size > 200) adminIps.clear() }
+function isAdmin(ip) { const t = adminIps.get(ip); return !!t && Date.now() - t < 12 * 3600 * 1000 }
 const autoDone = new Map()   // ip -> ts (no repetir la acción automática)
 async function autoAct(ip, key) {
   const cfg = getConfig()
   const action = cfg.actions[key] || (cfg.auto ? 'block' : 'alert')
-  if (action !== 'block' || cfg.ignore.includes(ip) || localIps().has(ip) || /^127\./.test(ip)) return
+  if (action !== 'block' || isAdmin(ip) || cfg.ignore.includes(ip) || localIps().has(ip) || /^127\./.test(ip)) return
   if (autoDone.has(ip) || autoDone.size > 2000) return
   autoDone.set(ip, Date.now())
   const fw = require('./firewall.service')
@@ -212,4 +215,4 @@ async function apply() {
   return { config: cfg, status: status() }
 }
 
-module.exports = { PRESETS, getConfig, saveConfig, getEvents, clearEvents, apply, status, start: apply, _record: record, _handler: handler }
+module.exports = { markAdmin, isAdmin, PRESETS, getConfig, saveConfig, getEvents, clearEvents, apply, status, start: apply, _record: record, _handler: handler }

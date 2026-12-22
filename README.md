@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0061** | Honeypot safety: an administrator with a valid panel session is never blocked or isolated by a decoy; the panel no longer counts its own missing pages as a scan. |
 | **v1.0060** | Honeypot: choose per decoy (each port and each trap type) whether to only alert or also block (outside IP blocked on the firewall, local device quarantined). |
 | **v1.0059** | Honeypot upgrade (Security → Honeypot, now in tabs): fake website with the paths scanners look for (.env, .git, admin, phpmyadmin, backups, fake API and login) on its own ports and on the panel port, your own custom paths/files, trap users and keys, canary links, decoy DNS names, scan-by-speed detection, tarpit delay, hidden hints for bots/AI, and your own custom decoy ports. |
 | **v1.0058** | Suricata rules auto-update (Security → IDS/IPS → Configuration): the Emerging Threats ruleset is downloaded daily (MD5-verified, tested with `suricata -T`, live reload, automatic fallback to the previous rules), "Update now" button, rule count and last result, alert on failure. |

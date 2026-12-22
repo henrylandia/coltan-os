@@ -19,8 +19,9 @@ const hpTraps = require('./services/honeypot-traps.service')
 fastify.addHook('onRequest', async (request, reply) => {
   try { if (hpTraps.panelHook(request, reply)) return reply } catch (e) {}
 })
+// Un administrador con sesión válida nunca es bloqueado por el honeypot
 fastify.addHook('onResponse', async (request, reply) => {
-  if (reply.statusCode === 404) hpTraps.panelNotFound(request)
+  if (request.user) { try { require('./services/honeypot.service').markAdmin(request.ip) } catch (e) {} }
 })
 const path = require('path')
 const fs = require('fs')

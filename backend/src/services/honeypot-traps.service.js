@@ -244,7 +244,6 @@ function panelHook(request, reply) {
   if (!hit || !hit.panel || hit.kind === 'quiet') return false
   if (hit.kind === 'custom') { try { if (fs.existsSync(path.join(PUBLIC, dec))) return false } catch (e) {} }
   const ip = request.ip
-  noteRequest(ip, hit.key, panelPort())
   const form = m === 'POST' && request.body && typeof request.body === 'object' ? request.body : {}
   const r = respond(hit, cfg, ip, panelPort(), m, form)
   reply.code(r.s).header('Content-Type', r.t + '; charset=utf-8').header('Cache-Control', 'no-store').send(m === 'HEAD' ? '' : r.b)
