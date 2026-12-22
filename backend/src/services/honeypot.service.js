@@ -40,11 +40,25 @@ function isPrivate(ip) {
 const printable = (buf, n) => buf.toString('latin1').replace(/[^\x20-\x7e]/g, '.').slice(0, n)
 
 // ── configuración ───────────────────────────────────────────────────────────
+const CUSTOM_KINDS = ['raw', 'telnet', 'ftp', 'vnc', 'redis']
+function cleanCustom(list) {
+  const out = [], seen = new Set(PRESETS.map(p => p.port))
+  let pp = 0; try { pp = Number(require('../config').PORT) || 0 } catch (e) {}
+  for (const x of Array.isArray(list) ? list : []) {
+    const port = Number(x && x.port)
+    if (!Number.isInteger(port) || port < 1 || port > 65535 || seen.has(port) || port === pp) continue
+    seen.add(port)
+    out.push({ port, name: String(x.name || 'Port ' + port).replace(/[^\w .\-\/]/g, '').slice(0, 24) || 'Port ' + port, kind: CUSTOM_KINDS.includes(x.kind) ? x.kind : 'raw' })
+  }
+  return out.slice(0, 20)
+}
+function allPresets(c) { return [...PRESETS, ...cleanCustom((c || readJSON(CFG, {})).custom)] }
 function getConfig() {
   const c = readJSON(CFG, {})
-  const valid = new Set(PRESETS.map(p => p.port))
+  const valid = new Set(allPresets(c).map(p => p.port))
   return {
     enabled: c.enabled === true,
+    custom: cleanCustom(c.custom),
     ports: [...new Set((Array.isArray(c.ports) ? c.ports : DEFAULT_PORTS).map(Number).filter(p => valid.has(p)))],
     auto: c.auto === true,
     ignore: [...new Set((Array.isArray(c.ignore) ? c.ignore : []).map(x => String(x).trim()).filter(okIp))].slice(0, 50)
@@ -52,7 +66,7 @@ function getConfig() {
 }
 function saveConfig(b) {
   if ((Array.isArray(b.ignore) ? b.ignore : []).map(x => String(x).trim()).filter(Boolean).some(x => !okIp(x))) throw new Error('invalid_ip')
-  const cfg = { enabled: b.enabled === true, ports: Array.isArray(b.ports) ? b.ports : DEFAULT_PORTS, auto: b.auto === true, ignore: b.ignore }
+  const cfg = { enabled: b.enabled === true, custom: cleanCustom(b.custom), ports: Array.isArray(b.ports) ? b.ports : DEFAULT_PORTS, auto: b.auto === true, ignore: b.ignore }
   fs.mkdirSync(CONF, { recursive: true })
   fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2))
   return apply()
@@ -100,15 +114,16 @@ async function autoAct(ip) {
 function record(ip, preset, detail) {
   const now = Date.now()
   const list = load()
-  const last = list.find(e => e.ip === ip && e.port === preset.port && now - e.ts < 60000)
+  const trap = preset.trap || null
+  const last = list.find(e => e.ip === ip && e.port === preset.port && (e.trap || null) === trap && now - e.ts < 60000)
   if (last) { last.count++; last.ts = now; if (detail && !last.detail) last.detail = detail; else if (detail && last.detail !== detail && last.detail.length < 80) last.detail += ' | ' + detail; persist(); return }
   const priv = isPrivate(ip)
-  list.unshift({ ts: now, ip, port: preset.port, service: preset.name, detail: detail || '', count: 1, local: priv })
+  list.unshift({ ts: now, ip, port: preset.port, service: preset.name, detail: detail || '', count: 1, local: priv, trap })
   if (list.length > MAX_EVENTS) list.length = MAX_EVENTS
   persist()
   const cfg = getConfig()
   if (cfg.ignore.includes(ip)) return
-  try { require('./alerts.service').emit(priv ? 'honeypot_lan' : 'honeypot_wan', { ip, service: preset.name, port: preset.port }, { key: 'hp:' + ip }) } catch (e) {}
+  try { require('./alerts.service').emit(priv ? 'honeypot_lan' : 'honeypot_wan', { ip, service: preset.name, port: preset.port || '-' }, { key: 'hp:' + ip }) } catch (e) {}
   autoAct(ip)
 }
 
@@ -170,7 +185,7 @@ function handler(preset) {
 
 const servers = new Map()   // port -> { server, state }
 function status() {
-  return PRESETS.map(p => ({ port: p.port, name: p.name, state: servers.has(p.port) ? servers.get(p.port).state : 'off' }))
+  return allPresets().map(p => ({ port: p.port, name: p.name, state: servers.has(p.port) ? servers.get(p.port).state : 'off' }))
 }
 function stopAll() { for (const [, s] of servers) { try { s.server.close() } catch (e) {} } servers.clear() }
 function listen(preset) {
@@ -185,7 +200,7 @@ function listen(preset) {
 async function apply() {
   stopAll()
   const cfg = getConfig()
-  if (cfg.enabled) for (const p of PRESETS) if (cfg.ports.includes(p.port)) await listen(p)
+  if (cfg.enabled) for (const p of allPresets(cfg)) if (cfg.ports.includes(p.port)) await listen(p)
   return { config: cfg, status: status() }
 }
 

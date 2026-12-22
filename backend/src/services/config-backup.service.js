@@ -69,6 +69,7 @@ const CONFIG_FILES = [
   { key: 'netguard',      path: CONF + '/netguard.json' },
   { key: 'quarantine',    path: CONF + '/quarantine.json' },
   { key: 'honeypot',      path: CONF + '/honeypot.json' },
+  { key: 'honeypotTraps', path: CONF + '/honeypot-traps.json' },
   { key: 'multiwan',      path: CONF + '/multiwan.json' },
   { key: 'wgConfig',      path: CONF + '/wg-config.json' },
   { key: 'wgPeers',       path: CONF + '/wg-peers.json' },

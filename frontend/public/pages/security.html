@@ -142,7 +142,7 @@
                 <span style="font-size:2rem">🍯</span>
                 <div>
                   <div style="font-weight:700;font-size:1rem">Honeypot</div>
-                  <div style="font-size:0.82rem;color:var(--text-muted)">Puertos señuelo</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">Señuelos y trampas</div>
                 </div>
               </div>
               <div style="text-align:right">
@@ -284,26 +284,135 @@
 
       <!-- HONEYPOT MODULE -->
       <div id="module-hp" class="module-section">
-        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
-          <div class="section-title mb-0"><i class="bi bi-bug me-2"></i>Honeypot</div>
-          <div style="font-size:0.85rem;color:var(--text-muted)">Abre puertos señuelo en el firewall (Telnet, FTP, RDP...). Nadie legítimo los usa, así que cualquier conexión es un escaneo o un equipo infectado. Se registra quién fue y se avisa por la campanita y Telegram.</div>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-enabled"><span>Activar los puertos señuelo</span></label>
-          <div id="hp-ports" class="d-flex" style="gap:8px 24px;flex-wrap:wrap"></div>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-auto"><span>Actuar solo: bloquear la IP si viene de afuera y aislar el equipo si viene de la red local</span></label>
-          <div>
-            <div style="font-size:0.85rem;margin-bottom:4px">IPs a ignorar (por ejemplo, tu propio escáner). Una por línea.</div>
-            <textarea class="form-control" id="hp-ignore" rows="2" placeholder="192.168.1.30" style="max-width:320px"></textarea>
+        <ul class="nav nav-tabs mb-3" id="hp-tabs">
+          <li class="nav-item"><a class="nav-link active" href="#" onclick="hpTab('ports',this);return false"><i class="bi bi-hdd-network me-2"></i>Puertos señuelo</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="hpTab('web',this);return false"><i class="bi bi-globe2 me-2"></i>Sitio web falso</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="hpTab('traps',this);return false"><i class="bi bi-key me-2"></i>Trampas</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="hpTab('events',this);return false"><i class="bi bi-eye me-2"></i>Visitas <span class="badge bg-warning text-dark" id="hp-tab-count" style="display:none">0</span></a></li>
+        </ul>
+
+        <div id="hp-tab-ports" class="hp-pane">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-bug me-2"></i>Puertos señuelo</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Abre puertos señuelo en el firewall (Telnet, FTP, RDP...). Nadie legítimo los usa, así que cualquier conexión es un escaneo o un equipo infectado. Se registra quién fue y se avisa por la campanita (y Telegram, si lo configuraste). Si un puerto ya lo usa un servicio tuyo, se marca "en uso" y no se toca.</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-enabled"><span>Activar los puertos señuelo</span></label>
+            <div id="hp-ports" class="d-flex" style="gap:8px 24px;flex-wrap:wrap"></div>
+            <div style="border-top:1px solid var(--border);padding-top:12px">
+              <div style="font-size:0.85rem;margin-bottom:6px">Agregar un puerto propio</div>
+              <div class="d-flex" style="gap:8px;flex-wrap:wrap;align-items:center">
+                <input type="number" class="form-control form-control-sm" id="hp-c-port" min="1" max="65535" placeholder="Puerto" style="width:100px">
+                <input type="text" class="form-control form-control-sm" id="hp-c-name" maxlength="24" placeholder="Nombre" style="width:160px">
+                <select class="form-select form-select-sm" id="hp-c-kind" style="width:200px">
+                  <option value="raw">Genérico (solo registra)</option>
+                  <option value="telnet">Se hace pasar por Telnet</option>
+                  <option value="ftp">Se hace pasar por FTP</option>
+                  <option value="vnc">Se hace pasar por VNC</option>
+                  <option value="redis">Se hace pasar por Redis</option>
+                </select>
+                <button class="btn btn-sm btn-primary-soft" onclick="hpAddPort()"><i class="bi bi-plus-lg me-1"></i><span>Agregar</span></button>
+              </div>
+            </div>
           </div>
-          <div><button class="btn btn-accent" id="hp-save" onclick="saveHoneypot()"><i class="bi bi-check2 me-1"></i>Guardar</button></div>
-          <div id="hp-msg" style="font-size:0.85rem"></div>
-          <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>Por defecto el firewall no deja entrar tráfico de Internet, así que los señuelos vigilan sobre todo la red local.</span></div>
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-lightning-charge me-2"></i>Respuesta (vale para todos los señuelos)</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="hp-auto"><span>Actuar solo: bloquear la IP si viene de afuera y aislar el equipo si viene de la red local</span></label>
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">IPs a ignorar (por ejemplo, tu propio escáner). Una por línea.</div>
+              <textarea class="form-control" id="hp-ignore" rows="2" placeholder="192.168.1.30" style="max-width:320px"></textarea>
+            </div>
+            <div><button class="btn btn-accent" id="hp-save" onclick="saveHoneypot()"><i class="bi bi-check2 me-1"></i>Guardar</button></div>
+            <div id="hp-msg" style="font-size:0.85rem"></div>
+            <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>Por defecto el firewall no deja entrar tráfico de Internet, así que los señuelos vigilan sobre todo la red local.</span></div>
+          </div>
         </div>
-        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
-          <div class="d-flex align-items-center" style="justify-content:space-between">
-            <div class="section-title mb-0"><i class="bi bi-eye me-2"></i>Visitas a los señuelos</div>
-            <button class="btn btn-sm btn-outline-secondary" onclick="clearHoneypot()"><i class="bi bi-trash me-1"></i><span>Borrar</span></button>
+
+        <div id="hp-tab-web" class="hp-pane" style="display:none">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-globe2 me-2"></i>Sitio web falso</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Un sitio señuelo con las rutas y archivos que buscan los escáneres (admin, phpmyadmin, .env, .git, backups, API y login falsos). Nadie legítimo los pide: cualquier visita es una alerta. Los archivos falsos incluyen claves y usuarios trampa, así que si alguien las usa después, también salta.</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tp-enabled"><span>Activar los señuelos web y las trampas</span></label>
+            <div class="d-flex" style="gap:16px;flex-wrap:wrap;align-items:flex-end">
+              <div><div style="font-size:0.85rem;margin-bottom:4px">Puertos del sitio falso (separados por coma)</div><input type="text" class="form-control form-control-sm" id="tp-ports" placeholder="8080, 8000, 8888" style="width:240px"></div>
+              <div><div style="font-size:0.85rem;margin-bottom:4px">Hacer perder tiempo al escáner</div>
+                <select class="form-select form-select-sm" id="tp-tarpit" style="width:200px">
+                  <option value="0">No (responder normal)</option>
+                  <option value="2000">Demorar 2 segundos</option>
+                  <option value="5000">Demorar 5 segundos</option>
+                  <option value="10000">Demorar 10 segundos</option>
+                </select></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tp-panel"><span>Poner también los señuelos en el puerto del panel (solo rutas que el panel no usa)</span></label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tp-hidden"><span>Texto oculto en las páginas falsas (pistas que solo ve un bot o una IA que lee el código)</span></label>
+            <div id="tp-status" style="font-size:0.85rem"></div>
+            <div><button class="btn btn-accent" onclick="saveTraps()"><i class="bi bi-check2 me-1"></i>Guardar</button> <span id="tp-msg" style="font-size:0.85rem;margin-left:8px"></span></div>
           </div>
-          <div id="hp-events" style="font-size:0.85rem"></div>
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-plus-square me-2"></i>Rutas y archivos propios</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Inventá los tuyos: una ruta que un atacante probaría y qué responder. Se suman a los que ya trae el sistema.</div>
+            <div class="d-flex" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <input type="text" class="form-control form-control-sm" id="tp-c-path" placeholder="/backup-2024.tar.gz" style="width:240px">
+              <select class="form-select form-select-sm" id="tp-c-type" style="width:170px">
+                <option value="text">Texto / archivo</option>
+                <option value="json">JSON (API)</option>
+                <option value="html">Página HTML</option>
+                <option value="login">Login falso</option>
+              </select>
+              <select class="form-select form-select-sm" id="tp-c-status" style="width:150px">
+                <option value="200">Responde 200</option>
+                <option value="401">Responde 401</option>
+                <option value="403">Responde 403</option>
+                <option value="404">Responde 404</option>
+                <option value="500">Responde 500</option>
+              </select>
+            </div>
+            <textarea class="form-control form-control-sm" id="tp-c-body" rows="3" maxlength="8000" placeholder="Contenido que se devuelve (opcional)" style="max-width:520px"></textarea>
+            <div><button class="btn btn-sm btn-primary-soft" onclick="tpAddCustom()"><i class="bi bi-plus-lg me-1"></i><span>Agregar</span></button></div>
+            <div id="tp-custom" style="font-size:0.85rem"></div>
+            <details style="font-size:0.82rem;color:var(--text-muted)"><summary style="cursor:pointer">Ver las rutas que ya trae el sistema</summary><div id="tp-builtin" style="margin-top:8px;line-height:1.7"></div></details>
+          </div>
+        </div>
+
+        <div id="hp-tab-traps" class="hp-pane" style="display:none">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-person-x me-2"></i>Usuarios trampa</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Nombres de usuario que no existen. Si alguien intenta entrar al panel con alguno, es un atacante seguro. Los archivos falsos del sitio los muestran como si fueran cuentas reales. (No se guarda ninguna contraseña.)</div>
+            <textarea class="form-control" id="tp-users" rows="3" placeholder="backup_admin" style="max-width:320px"></textarea>
+          </div>
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-link-45deg me-2"></i>Enlaces canary</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Un enlace único que ponés en un documento, un mail o una carpeta compartida. Si alguien lo abre, te avisa quién fue.</div>
+            <div class="d-flex" style="gap:8px;flex-wrap:wrap;align-items:center">
+              <input type="text" class="form-control form-control-sm" id="tp-l-name" maxlength="40" placeholder="Nombre (ej: Excel de sueldos)" style="width:260px">
+              <button class="btn btn-sm btn-primary-soft" onclick="tpAddLink()"><i class="bi bi-plus-lg me-1"></i><span>Crear enlace</span></button>
+            </div>
+            <div id="tp-links" style="font-size:0.85rem"></div>
+          </div>
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-signpost-2 me-2"></i>Nombres DNS señuelo</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Nombres internos falsos (por ejemplo backup.local). Si algún equipo de la red los consulta, está haciendo reconocimiento. Se mira el tráfico DNS de las redes locales; no cambia nada en el DNS.</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tp-dns-on"><span>Vigilar consultas a estos nombres</span></label>
+            <textarea class="form-control" id="tp-dns-names" rows="3" placeholder="backup.local" style="max-width:320px"></textarea>
+          </div>
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+            <div class="section-title mb-0"><i class="bi bi-speedometer2 me-2"></i>Detección de escaneo</div>
+            <div style="font-size:0.85rem;color:var(--text-muted)">Si una misma IP pide muchas rutas distintas en pocos segundos, es un escaneo, aunque no toque ningún señuelo.</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tp-scan-on"><span>Detectar escaneos por velocidad</span></label>
+            <div class="d-flex align-items-center" style="gap:8px;flex-wrap:wrap">
+              <input type="number" class="form-control form-control-sm" id="tp-scan-n" min="5" max="100" style="width:80px"><span>rutas distintas en</span>
+              <input type="number" class="form-control form-control-sm" id="tp-scan-s" min="5" max="300" style="width:80px"><span>segundos</span>
+            </div>
+          </div>
+          <div><button class="btn btn-accent" onclick="saveTraps()"><i class="bi bi-check2 me-1"></i>Guardar</button> <span id="tp-msg2" style="font-size:0.85rem;margin-left:8px"></span></div>
+        </div>
+
+        <div id="hp-tab-events" class="hp-pane" style="display:none">
+          <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
+            <div class="d-flex align-items-center" style="justify-content:space-between">
+              <div class="section-title mb-0"><i class="bi bi-eye me-2"></i>Visitas a los señuelos</div>
+              <button class="btn btn-sm btn-outline-secondary" onclick="clearHoneypot()"><i class="bi bi-trash me-1"></i><span>Borrar</span></button>
+            </div>
+            <div id="hp-events" style="font-size:0.85rem"></div>
+          </div>
         </div>
       </div>
 
@@ -626,39 +735,61 @@
 
 
     // ── HONEYPOT ──────────────────────────────────────────────────────────────
-    function setHpBadge(d) {
+    let hpCustom = [], hpTrapsEnabled = false, hpData = null
+    const HP_TRAP = { web: 'Ruta web señuelo', bait: 'Pista oculta seguida', login: 'Login falso', cred: 'Usuario trampa', token: 'Clave trampa', link: 'Enlace canary', dns: 'Nombre DNS señuelo', scan: 'Escaneo web' }
+    function hpTab(t, el) {
+      document.querySelectorAll('#module-hp .hp-pane').forEach(p => { p.style.display = p.id === 'hp-tab-' + t ? 'block' : 'none' })
+      document.querySelectorAll('#hp-tabs .nav-link').forEach(e => e.classList.remove('active'))
+      if (el) el.classList.add('active')
+      if (t === 'web' || t === 'traps') loadTraps()
+    }
+    function hpMsg(id, txt, bad) { const e = document.getElementById(id); if (!e) return; e.textContent = txt; e.style.color = bad ? '#ef4444' : '#22c55e'; if (txt) setTimeout(() => { e.textContent = '' }, 4000) }
+    function hpPortRow(box, st, checked, enabled, removable) {
+      const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;min-width:190px'
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = st.port; cb.checked = checked
+      const nm = document.createElement('span'); nm.textContent = st.name + ' (' + st.port + ')'
+      lb.append(cb, nm)
+      if (enabled && checked && st.state !== 'listening') {
+        const w = document.createElement('span'); w.style.cssText = 'color:#f59e0b;font-size:0.78rem'; w.textContent = st.state === 'busy' ? 'en uso' : 'error'; lb.appendChild(w)
+      }
+      if (removable) {
+        const x = document.createElement('a'); x.href = '#'; x.style.cssText = 'color:#ef4444;font-size:0.8rem'; x.innerHTML = '<i class="bi bi-x-lg"></i>'
+        x.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); hpCustom = hpCustom.filter(c => c.port !== st.port); saveHoneypot() }
+        lb.appendChild(x)
+      }
+      box.appendChild(lb)
+    }
+    function hpRefreshBadge() {
+      const on = !!(hpData && hpData.enabled) || hpTrapsEnabled
       const b = document.getElementById('hp-badge')
-      b.textContent = d.enabled ? 'Activo' : 'Desactivado'
-      b.className = d.enabled ? 'badge-running' : 'badge-stopped'
-      document.getElementById('hp-count').textContent = (d.events || []).length
+      b.textContent = on ? 'Activo' : 'Desactivado'
+      b.className = on ? 'badge-running' : 'badge-stopped'
+      const n = hpData ? (hpData.events || []).length : 0
+      document.getElementById('hp-count').textContent = n
+      const t = document.getElementById('hp-tab-count'); if (t) { t.textContent = n; t.style.display = n ? 'inline-block' : 'none' }
     }
     async function loadHoneypot() {
       try {
         const r = await fetch('/api/honeypot', h)
         if (!r.ok) return
         const d = await r.json()
+        hpData = d; hpCustom = d.custom || []
         document.getElementById('hp-enabled').checked = !!d.enabled
         document.getElementById('hp-auto').checked = !!d.auto
         document.getElementById('hp-ignore').value = (d.ignore || []).join('\n')
-        setHpBadge(d)
+        hpRefreshBadge()
         const box = document.getElementById('hp-ports'); box.innerHTML = ''
-        ;(d.status || []).forEach(st => {
-          const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;min-width:190px'
-          const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = st.port; cb.checked = (d.ports || []).includes(st.port)
-          const nm = document.createElement('span'); nm.textContent = st.name + ' (' + st.port + ')'
-          lb.append(cb, nm)
-          if (d.enabled && cb.checked && st.state !== 'listening') {
-            const w = document.createElement('span'); w.style.cssText = 'color:#f59e0b;font-size:0.78rem'; w.textContent = st.state === 'busy' ? 'en uso' : 'error'; lb.appendChild(w)
-          }
-          box.appendChild(lb)
-        })
+        const customPorts = new Set(hpCustom.map(c => c.port))
+        ;(d.status || []).forEach(st => hpPortRow(box, st, (d.ports || []).includes(st.port), d.enabled, customPorts.has(st.port)))
         const ev = document.getElementById('hp-events'); ev.innerHTML = ''
         if (!(d.events || []).length) { ev.textContent = 'Sin visitas. Todo tranquilo.'; ev.style.color = 'var(--text-muted)'; return }
         ev.style.color = ''
         d.events.slice(0, 200).forEach(x => {
           const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'; row.style.flexWrap = 'wrap'
           const ip = document.createElement('strong'); ip.style.minWidth = '150px'; ip.style.color = x.local ? '#ef4444' : '#f59e0b'; ip.textContent = x.ip
-          const sv = document.createElement('span'); sv.style.minWidth = '130px'; sv.textContent = x.service + ' (' + x.port + ')'
+          const sv = document.createElement('span'); sv.style.minWidth = '170px'
+          if (x.trap) { const a = document.createElement('span'); a.textContent = HP_TRAP[x.trap] || x.service; sv.appendChild(a) } else sv.textContent = x.service
+          if (x.port) { const pp = document.createElement('span'); pp.style.color = 'var(--text-muted)'; pp.textContent = ' (' + x.port + ')'; sv.appendChild(pp) }
           const dt = document.createElement('span'); dt.style.cssText = 'flex:1;color:var(--text-muted)'; dt.textContent = (x.count > 1 ? x.count + ' × ' : '') + (x.detail || '')
           const tm = document.createElement('span'); tm.style.color = 'var(--text-muted)'; tm.textContent = new Date(x.ts).toLocaleString()
           row.append(ip, sv, dt, tm)
@@ -678,19 +809,116 @@
         })
       } catch (e) {}
     }
-    async function saveHoneypot() {
+    async function saveHoneypot(extraPort) {
       const ports = [...document.querySelectorAll('#hp-ports input:checked')].map(c => +c.value)
+      if (extraPort && !ports.includes(extraPort)) ports.push(extraPort)
       try {
-        const r = await fetch('/api/honeypot', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('hp-enabled').checked, ports, auto: document.getElementById('hp-auto').checked, ignore: document.getElementById('hp-ignore').value.split('\n').map(x => x.trim()).filter(Boolean) }) })
+        const r = await fetch('/api/honeypot', { method: 'POST', headers: h.headers, body: JSON.stringify({ enabled: document.getElementById('hp-enabled').checked, ports, custom: hpCustom, auto: document.getElementById('hp-auto').checked, ignore: document.getElementById('hp-ignore').value.split(/\s+/).filter(Boolean) }) })
         const d = await r.json()
         if (!r.ok || d.success === false) { showAlert(d.error || 'Error', true); return }
         showAlert('Guardado'); loadHoneypot()
       } catch (e) { showAlert('Error', true) }
     }
+    function hpAddPort() {
+      const port = parseInt(document.getElementById('hp-c-port').value, 10)
+      if (!(port >= 1 && port <= 65535)) { showAlert('Puerto inválido', true); return }
+      if (hpCustom.some(c => c.port === port) || (hpData && (hpData.status || []).some(s => s.port === port))) { showAlert('Ese puerto ya está en la lista', true); return }
+      hpCustom.push({ port, name: document.getElementById('hp-c-name').value.trim() || ('Puerto ' + port), kind: document.getElementById('hp-c-kind').value })
+      document.getElementById('hp-c-port').value = ''; document.getElementById('hp-c-name').value = ''
+      saveHoneypot(port)
+    }
+
+    // ── señuelos web y trampas ────────────────────────────────────────────────
+    const TP_ERR = { invalid_path: 'Ruta inválida', reserved_path: 'Esa ruta la usa el panel', exists: 'Esa ruta ya existe', too_many: 'Llegaste al límite' }
+    async function loadTraps() {
+      try {
+        const r = await fetch('/api/honeypot/traps', h)
+        if (!r.ok) return
+        const d = await r.json()
+        hpTrapsEnabled = !!d.enabled; hpRefreshBadge()
+        const v = (id, x) => { document.getElementById(id).value = x }
+        const c = (id, x) => { document.getElementById(id).checked = !!x }
+        c('tp-enabled', d.enabled); v('tp-ports', (d.ports || []).join(', ')); v('tp-tarpit', String(d.tarpit || 0))
+        c('tp-panel', d.onPanel); c('tp-hidden', d.hiddenText)
+        v('tp-users', (d.canaryUsers || []).join('\n')); c('tp-dns-on', d.dnsEnabled); v('tp-dns-names', (d.dnsNames || []).join('\n'))
+        c('tp-scan-on', d.scan && d.scan.enabled); v('tp-scan-n', d.scan ? d.scan.paths : 12); v('tp-scan-s', d.scan ? d.scan.seconds : 20)
+        const st = document.getElementById('tp-status'); st.textContent = ''
+        ;((d.status || {}).web || []).forEach(w => {
+          const s = document.createElement('span'); s.style.cssText = 'margin-right:14px;color:' + (w.state === 'listening' ? '#22c55e' : '#f59e0b'); s.textContent = ':' + w.port + ' ' + (w.state === 'listening' ? '●' : (w.state === 'busy' ? '(en uso)' : '(error)')); st.appendChild(s)
+        })
+        // rutas propias
+        const cu = document.getElementById('tp-custom'); cu.innerHTML = ''
+        if (!(d.custom || []).length) { cu.textContent = 'Todavía no agregaste ninguna.'; cu.style.color = 'var(--text-muted)' } else cu.style.color = ''
+        ;(d.custom || []).forEach(x => {
+          const row = document.createElement('div'); row.className = 'd-flex align-items-center'; row.style.cssText = 'gap:12px;padding:4px 0;border-bottom:1px solid var(--border)'
+          const p = document.createElement('code'); p.style.flex = '1'; p.textContent = x.path
+          const t = document.createElement('span'); t.style.color = 'var(--text-muted)'; t.textContent = x.type + ' · ' + x.status
+          const del = document.createElement('button'); del.className = 'btn btn-sm btn-outline-danger'; del.innerHTML = '<i class="bi bi-trash"></i>'
+          del.onclick = async () => { await fetch('/api/honeypot/traps/custom?path=' + encodeURIComponent(x.path), { method: 'DELETE', headers: h.headers, body: '{}' }); loadTraps() }
+          row.append(p, t, del); cu.appendChild(row)
+        })
+        const bi = document.getElementById('tp-builtin'); bi.innerHTML = ''
+        const b = d.builtin || {}
+        ;[['Páginas de login', b.login], ['Archivos', b.file], ['API', b.api]].forEach(([t, list]) => {
+          const hd = document.createElement('div'); hd.style.fontWeight = '600'; hd.textContent = t
+          const ls = document.createElement('div'); ls.style.cssText = 'font-family:monospace;font-size:0.78rem'; ls.textContent = (list || []).join('   ')
+          bi.append(hd, ls)
+        })
+        // enlaces canary
+        const first = ((d.status || {}).web || [])[0]
+        const hostPort = first ? first.port : ((d.status || {}).panelPort || location.port)
+        const li = document.getElementById('tp-links'); li.innerHTML = ''
+        if (!(d.links || []).length) { li.textContent = 'Todavía no creaste ningún enlace.'; li.style.color = 'var(--text-muted)' } else li.style.color = ''
+        ;(d.links || []).forEach(x => {
+          const url = 'http://' + location.hostname + ':' + hostPort + '/c/' + x.token
+          const row = document.createElement('div'); row.className = 'd-flex align-items-center'; row.style.cssText = 'gap:12px;padding:4px 0;border-bottom:1px solid var(--border);flex-wrap:wrap'
+          const n = document.createElement('strong'); n.style.minWidth = '160px'; n.textContent = x.name
+          const u = document.createElement('code'); u.style.cssText = 'flex:1;word-break:break-all'; u.textContent = url
+          const cp = document.createElement('button'); cp.className = 'btn btn-sm btn-outline-secondary'; cp.innerHTML = '<i class="bi bi-clipboard"></i>'
+          cp.onclick = () => { try { navigator.clipboard.writeText(url); showAlert('Copiado') } catch (e) {} }
+          const del = document.createElement('button'); del.className = 'btn btn-sm btn-outline-danger'; del.innerHTML = '<i class="bi bi-trash"></i>'
+          del.onclick = async () => { await fetch('/api/honeypot/traps/link/' + x.id, { method: 'DELETE', headers: h.headers, body: '{}' }); loadTraps() }
+          row.append(n, u, cp, del); li.appendChild(row)
+        })
+      } catch (e) {}
+    }
+    async function saveTraps() {
+      const g = id => document.getElementById(id)
+      const lines = id => g(id).value.split(/[\s,]+/).filter(Boolean)
+      const body = {
+        enabled: g('tp-enabled').checked, ports: g('tp-ports').value.split(/[\s,]+/).filter(Boolean).map(Number).filter(n => n > 0),
+        onPanel: g('tp-panel').checked, hiddenText: g('tp-hidden').checked, tarpit: +g('tp-tarpit').value,
+        canaryUsers: lines('tp-users'), dnsEnabled: g('tp-dns-on').checked, dnsNames: lines('tp-dns-names'),
+        scan: { enabled: g('tp-scan-on').checked, paths: +g('tp-scan-n').value || 12, seconds: +g('tp-scan-s').value || 20 }
+      }
+      try {
+        const r = await fetch('/api/honeypot/traps', { method: 'POST', headers: h.headers, body: JSON.stringify(body) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { hpMsg('tp-msg', 'Error', true); hpMsg('tp-msg2', 'Error', true); return }
+        hpMsg('tp-msg', 'Guardado'); hpMsg('tp-msg2', 'Guardado'); loadTraps()
+      } catch (e) { hpMsg('tp-msg', 'Error', true) }
+    }
+    async function tpAddCustom() {
+      const g = id => document.getElementById(id)
+      try {
+        const r = await fetch('/api/honeypot/traps/custom', { method: 'POST', headers: h.headers, body: JSON.stringify({ path: g('tp-c-path').value, type: g('tp-c-type').value, status: +g('tp-c-status').value, body: g('tp-c-body').value }) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { showAlert(TP_ERR[d.error] || 'Error', true); return }
+        g('tp-c-path').value = ''; g('tp-c-body').value = ''; loadTraps()
+      } catch (e) { showAlert('Error', true) }
+    }
+    async function tpAddLink() {
+      try {
+        const r = await fetch('/api/honeypot/traps/link', { method: 'POST', headers: h.headers, body: JSON.stringify({ name: document.getElementById('tp-l-name').value }) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { showAlert(TP_ERR[d.error] || 'Error', true); return }
+        document.getElementById('tp-l-name').value = ''; loadTraps()
+      } catch (e) { showAlert('Error', true) }
+    }
     async function clearHoneypot() {
       try { await fetch('/api/honeypot/events', { method: 'DELETE', headers: h.headers, body: '{}' }); loadHoneypot() } catch (e) {}
     }
-    fetch('/api/honeypot', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setHpBadge(d) }).catch(() => {})
+    loadHoneypot(); fetch('/api/honeypot/traps', h).then(r => r.ok ? r.json() : null).then(d => { if (d) { hpTrapsEnabled = !!d.enabled; hpRefreshBadge() } }).catch(() => {})
 
 
     // ── CUARENTENA POR RED ────────────────────────────────────────────────────

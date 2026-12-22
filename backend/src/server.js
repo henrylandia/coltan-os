@@ -14,6 +14,14 @@ fastify.addHook('onRequest', async (request, reply) => {
   panelAccess.noteDenied(request.ip)
   reply.code(403).header('Content-Type', 'text/plain; charset=utf-8').send('403 Forbidden')
 })
+// Honeypot: señuelos web en el panel (rutas que el panel no usa) y claves trampa
+const hpTraps = require('./services/honeypot-traps.service')
+fastify.addHook('onRequest', async (request, reply) => {
+  try { if (hpTraps.panelHook(request, reply)) return reply } catch (e) {}
+})
+fastify.addHook('onResponse', async (request, reply) => {
+  if (reply.statusCode === 404) hpTraps.panelNotFound(request)
+})
 const path = require('path')
 const fs = require('fs')
 const config = require('./config')
@@ -40,6 +48,7 @@ function requireIfExists(relPath) {
 fastify.register(require('@fastify/formbody'))
 // Handle empty JSON body gracefully
 fastify.addHook('preValidation', async (request, reply) => {
+  if (request.method === 'POST' && request.url === '/api/auth/login' && request.body) { try { hpTraps.checkLogin(request.ip, request.body.username) } catch (e) {} }
   if (!request.body && (request.method === 'DELETE' || request.method === 'POST' || request.method === 'PUT')) {
     request.body = {}
   }
@@ -152,6 +161,7 @@ const start = async () => {
 
     // Vigilancia de red: IP duplicada, suplantación ARP y DHCP falso
     try { require('./services/honeypot.service').start() } catch(e) { console.error('[Honeypot] start:', e.message) }
+    try { hpTraps.start() } catch(e) { console.error('[HoneypotTraps] start:', e.message) }
     try { require('./services/netguard.service').start() } catch(e) { console.error('[NetGuard] start:', e.message) }
 
     // Centro de alertas (campanita + Telegram/mail/webhook)
