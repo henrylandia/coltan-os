@@ -66,7 +66,39 @@ async function firewallRoutes(fastify, options) {
   })
 
   // ── Cuarentena de equipos ─────────────────────────────────────────────────
-  fastify.get('/api/quarantine', { onRequest: [fastify.authenticate] }, async () => ({ entries: quar.getEntries(), devices: await quar.devices() }))
+  fastify.get('/api/quarantine', { onRequest: [fastify.authenticate] }, async () => {
+    const lans = await require('../services/firewall.service').getLanIfaces()
+    return { entries: quar.getEntries(), devices: await quar.devices(), nets: await quar.netsStatus(lans) }
+  })
+
+  // Modo cuarentena por red: solo los equipos aprobados usan la interfaz
+  const netErr = { bad_iface: 'Invalid network', not_found: 'The device was not found on the network', self_admin: 'You cannot isolate the device you are using' }
+  async function netAction(req, reply, fn) {
+    return await guarded(req, 'rules', async () => {
+      let kill
+      try { kill = await fn() } catch (e) { return reply.code(400).send({ success: false, error: netErr[e.message] || 'Error' }) }
+      let r
+      try { r = await generateAndReload() } catch (e) { r = { success: false, error: String(e.message || e).slice(0, 200) } }
+      if (r && r.success === false) return r
+      await quar.killStates(kill || [])
+      return { success: true }
+    })
+  }
+  fastify.post('/api/quarantine/net', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const b = req.body || {}
+    return netAction(req, reply, async () => {
+      const r = await quar.setNet(String(b.iface || ''), b.enabled === true, b.includeCurrent !== false, req.ip)
+      return (r.pending || []).map(d => d.ip)
+    })
+  })
+  fastify.post('/api/quarantine/net/approve', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const b = req.body || {}
+    return netAction(req, reply, async () => { await quar.approve(String(b.iface || ''), String(b.mac || ''), b.name); return [] })
+  })
+  fastify.post('/api/quarantine/net/revoke', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const b = req.body || {}
+    return netAction(req, reply, async () => quar.revoke(String(b.iface || ''), String(b.mac || ''), req.ip))
+  })
 
   fastify.post('/api/quarantine', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     const messages = { need_target: 'Choose a device', invalid_ip: 'Invalid IP address', invalid_mac: 'Invalid MAC address', invalid_allow: 'Invalid IP or network', not_found: 'The device was not found on the network', self_firewall: 'You cannot isolate the firewall itself', self_admin: 'You cannot isolate the device you are using', already: 'That device is already in quarantine', too_many: 'Too many devices in quarantine' }

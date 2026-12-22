@@ -332,6 +332,11 @@
           <div style="font-size:0.78rem;color:var(--text-muted)"><i class="bi bi-info-circle me-1"></i><span>El firewall pide una dirección DHCP de prueba cada 5 minutos para descubrir servidores falsos. No usa tu pool de forma permanente.</span></div>
         </div>
         <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-shield-lock me-2"></i>Modo cuarentena por red</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Elegí una red (LAN o VLAN) y activá el modo cuarentena: solo los equipos aprobados pueden usarla. Cualquier equipo nuevo que se conecte queda aislado (sin Internet y sin ver la red) hasta que lo apruebes acá.</div>
+          <div id="qnet-list"></div>
+        </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
           <div class="section-title mb-0"><i class="bi bi-slash-circle me-2"></i>Equipos en cuarentena</div>
           <div style="font-size:0.85rem;color:var(--text-muted)">Un equipo en cuarentena queda aislado: no sale a Internet, no ve a los demás equipos y no puede entrar al firewall ni al panel. Si el DHCP le cambia la IP, la cuarentena lo sigue por su MAC.</div>
           <div class="d-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
@@ -674,6 +679,95 @@
     }
     fetch('/api/honeypot', h).then(r => r.ok ? r.json() : null).then(d => { if (d) setHpBadge(d) }).catch(() => {})
 
+
+    // ── CUARENTENA POR RED ────────────────────────────────────────────────────
+    let qnetOpen = null
+    async function qnetPost(path, body) {
+      try {
+        const r = await fetch('/api/quarantine/net' + path, { method: 'POST', headers: h.headers, body: JSON.stringify(body) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { qErr(d.error || 'Error'); return false }
+        document.getElementById('q-msg').textContent = ''
+        return true
+      } catch (e) { qErr('Error'); return false }
+    }
+    function qnetRender(nets) {
+      const box = document.getElementById('qnet-list'); box.innerHTML = ''
+      if (!(nets || []).length) { const e = document.createElement('div'); e.style.cssText = 'color:var(--text-muted);font-size:0.85rem'; e.textContent = 'No hay redes locales.'; box.appendChild(e); return }
+      nets.forEach(n => {
+        const wrap = document.createElement('div'); wrap.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px'
+        const head = document.createElement('div'); head.className = 'd-flex align-items-center'; head.style.gap = '12px'; head.style.flexWrap = 'wrap'
+        const nm = document.createElement('strong'); nm.style.minWidth = '170px'; nm.textContent = n.iface + (n.ip ? ' (' + n.ip + ')' : '')
+        const st = document.createElement('span'); st.className = n.enabled ? 'badge-running' : 'badge-stopped'; st.textContent = n.enabled ? 'Activo' : 'Desactivado'
+        const sp = document.createElement('span'); sp.style.flex = '1'
+        const btn = document.createElement('button'); btn.className = n.enabled ? 'btn btn-sm btn-outline-secondary' : 'btn btn-sm btn-accent'
+        btn.innerHTML = '<i class="bi bi-' + (n.enabled ? 'unlock' : 'shield-lock') + ' me-1"></i>'
+        const bt = document.createElement('span'); bt.textContent = n.enabled ? 'Desactivar' : 'Activar'; btn.appendChild(bt)
+        btn.onclick = async () => {
+          if (n.enabled) { if (await qnetPost('', { iface: n.iface, enabled: false })) loadQuarantine() }
+          else { qnetOpen = qnetOpen === n.iface ? null : n.iface; qnetRender(nets) }
+        }
+        head.append(nm, st, sp, btn); wrap.appendChild(head)
+        if (!n.enabled && qnetOpen === n.iface) {
+          const opt = document.createElement('div'); opt.style.cssText = 'margin-top:12px;display:flex;flex-direction:column;gap:10px'
+          const mk = (val, title, desc, checked) => {
+            const lb = document.createElement('label'); lb.style.cssText = 'display:flex;gap:8px;cursor:pointer;align-items:flex-start'
+            const r = document.createElement('input'); r.type = 'radio'; r.name = 'qnet-mode-' + n.iface; r.value = val; r.checked = checked; r.style.marginTop = '4px'
+            const w = document.createElement('div'); const t1 = document.createElement('div'); t1.style.fontWeight = '600'; t1.textContent = title
+            const t2 = document.createElement('div'); t2.style.cssText = 'font-size:0.82rem;color:var(--text-muted)'; t2.textContent = desc
+            w.append(t1, t2); lb.append(r, w); return lb
+          }
+          opt.append(
+            mk('current', 'Aprobar los equipos conectados ahora (recomendado)', 'Los equipos que ya están conectados siguen funcionando. Solo los equipos nuevos quedan en cuarentena.', true),
+            mk('all', 'Poner en cuarentena a todos, incluso los conectados', 'Todos quedan aislados hasta que los apruebes uno por uno. Tu equipo actual queda aprobado para no dejarte afuera.', false))
+          const go = document.createElement('div'); go.className = 'd-flex'; go.style.gap = '10px'
+          const ok = document.createElement('button'); ok.className = 'btn btn-accent btn-sm'; ok.innerHTML = '<i class="bi bi-check2 me-1"></i>'
+          const okt = document.createElement('span'); okt.textContent = 'Activar el modo cuarentena'; ok.appendChild(okt)
+          ok.onclick = async () => {
+            const mode = document.querySelector('input[name="qnet-mode-' + n.iface + '"]:checked').value
+            ok.disabled = true
+            if (await qnetPost('', { iface: n.iface, enabled: true, includeCurrent: mode === 'current' })) { qnetOpen = null; showAlert('Modo cuarentena activado'); loadQuarantine() }
+            ok.disabled = false
+          }
+          const cc = document.createElement('button'); cc.className = 'btn btn-outline-secondary btn-sm'; cc.textContent = 'Cancelar'
+          cc.onclick = () => { qnetOpen = null; qnetRender(nets) }
+          go.append(ok, cc); opt.appendChild(go); wrap.appendChild(opt)
+        }
+        if (n.enabled) {
+          const mkRow = (d, pending) => {
+            const row = document.createElement('div'); row.className = 'alert-row d-flex align-items-center'; row.style.gap = '12px'; row.style.flexWrap = 'wrap'
+            const ip = document.createElement('strong'); ip.style.minWidth = '140px'; ip.textContent = d.ip || '-'
+            const inf = document.createElement('span'); inf.style.cssText = 'flex:1;color:var(--text-muted)'; inf.textContent = (d.name ? d.name + ' — ' : '') + d.mac
+            const b = document.createElement('button'); b.className = pending ? 'btn btn-sm btn-outline-success' : 'btn btn-sm btn-outline-danger'
+            b.innerHTML = '<i class="bi bi-' + (pending ? 'check2' : 'x-lg') + ' me-1"></i>'
+            const t = document.createElement('span'); t.textContent = pending ? 'Aprobar' : 'Revocar'; b.appendChild(t)
+            b.onclick = async () => { if (await qnetPost(pending ? '/approve' : '/revoke', { iface: n.iface, mac: d.mac })) loadQuarantine() }
+            row.append(ip, inf, b); return row
+          }
+          const ph = document.createElement('div'); ph.className = 'd-flex align-items-center'; ph.style.cssText = 'margin-top:12px;gap:12px;justify-content:space-between'
+          const pt = document.createElement('strong'); pt.style.color = '#f59e0b'; pt.textContent = 'Esperando aprobación'
+          const pc = document.createElement('span'); pc.style.cssText = 'color:var(--text-muted)'; pc.textContent = '(' + n.pending.length + ')'
+          const pl = document.createElement('span'); pl.append(pt, document.createTextNode(' '), pc)
+          ph.appendChild(pl)
+          if (n.pending.length > 1) {
+            const all = document.createElement('button'); all.className = 'btn btn-sm btn-outline-success'; all.innerHTML = '<i class="bi bi-check2-all me-1"></i>'
+            const at = document.createElement('span'); at.textContent = 'Aprobar todos'; all.appendChild(at)
+            all.onclick = async () => { if (await qnetPost('/approve', { iface: n.iface, mac: 'all' })) loadQuarantine() }
+            ph.appendChild(all)
+          }
+          wrap.appendChild(ph)
+          if (!n.pending.length) { const e = document.createElement('div'); e.style.cssText = 'color:var(--text-muted);font-size:0.85rem;margin:4px 0'; e.textContent = 'No hay equipos esperando.'; wrap.appendChild(e) }
+          n.pending.forEach(d => wrap.appendChild(mkRow(d, true)))
+          const ah = document.createElement('div'); ah.style.cssText = 'margin-top:12px'
+          const at2 = document.createElement('strong'); at2.textContent = 'Aprobados'; const ac = document.createElement('span'); ac.style.color = 'var(--text-muted)'; ac.textContent = ' (' + n.approved.length + ')'
+          ah.append(at2, ac); wrap.appendChild(ah)
+          const byMac = {}; (n.devices || []).forEach(d => byMac[d.mac] = d)
+          n.approved.forEach(a => wrap.appendChild(mkRow({ ip: (byMac[a.mac] || {}).ip, name: a.name, mac: a.mac }, false)))
+        }
+        box.appendChild(wrap)
+      })
+    }
+
     // ── CUARENTENA ────────────────────────────────────────────────────────────
     const qErr = (m) => { const o = document.getElementById('q-msg'); o.style.color = '#f87171'; o.textContent = m }
     async function loadQuarantine() {
@@ -681,6 +775,7 @@
         const r = await fetch('/api/quarantine', h)
         if (!r.ok) return
         const d = await r.json()
+        qnetRender(d.nets)
         const sel = document.getElementById('q-device'); const keep = sel.value
         sel.innerHTML = ''
         const first = document.createElement('option'); first.value = ''; first.textContent = 'Elegí un equipo de la red'; sel.appendChild(first)

@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0057** | Quarantine mode per network (Security → Network watch → Quarantine mode by network): pick a LAN/VLAN interface, enable the mode and choose whether the devices already connected are approved or also quarantined; new devices wait for approval (approve one / approve all / revoke); DHCP stays allowed so new devices show up; the administrator device is never locked out. |
 | **v1.0056** | Honeypot (Security → Honeypot): decoy ports on the firewall (Telnet, FTP, RDP, SMB, VNC, MySQL, SQL Server, Redis) that record who touches them (user names tried on Telnet/FTP), alert through the bell/Telegram, optional automatic action (block external IPs, quarantine local devices) and one-click block/quarantine from the visit list. |
 | **v1.0055** | Fix quarantine: existing connections are now cut right away (PF states are killed), the forced-DNS redirect no longer bypasses the quarantine, and releasing a device / clearing network-watch events no longer fails with "Bad Request". |
 | **v1.0054** | Quarantine mode (Security → Network watch): isolate a device (no Internet, no LAN, no access to the firewall/panel) with an optional list of allowed destinations; it follows the device by MAC when DHCP changes its IP; one-click quarantine from rogue-DHCP/ARP events; alerts and automatic rollback. Fix: Captive Portal rdr rules were emitted after filter rules (PF "Rules must be in order"). |
