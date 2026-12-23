@@ -553,11 +553,11 @@ resolv-retry infinite
 nobind
 persist-key
 persist-tun
-remote-cert-tls server
+${server.requireTwoFactor ? 'auth-user-pass\n' : ''}remote-cert-tls server
 cipher AES-256-GCM
 tls-version-min 1.2
 verb 3
-${server.requireTwoFactor ? '\nauth-user-pass\n' : ''}
+
 <ca>
 ${ca.trim()}
 </ca>
