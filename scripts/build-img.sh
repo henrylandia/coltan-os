@@ -1,7 +1,7 @@
 #!/bin/sh
 # Coltan OS - arma una IMG de instalacion nueva a partir de la anterior (ejecutar en el 210 como root)
 # Uso: sh scripts/build-img.sh <imagen-base.img> <version>     ej: sh scripts/build-img.sh ColtanOS-v1.0033-installer.img 34
-# Pasos: copia la imagen base, la abre, poda lo innecesario, actualiza panel + instalador, llena de ceros, cierra y comprime (xz).
+# Pasos: copia la imagen base, la abre, poda lo innecesario, actualiza panel + instalador, cierra. Queda solo el .img, sin comprimir.
 set -e
 OUT=/opt/coltanos-iso/output
 BASE="$1"; VER="$2"
@@ -28,14 +28,9 @@ rm -rf $D/coltanos && mkdir $D/coltanos
 git archive HEAD | tar -x -C $D/coltanos
 tar -cf - backend/node_modules | tar -xf - -C $D/coltanos
 cc -O2 -o $D/coltan-installer installer/installer.c -lncurses
-# 3) ceros en el espacio libre (para que comprima bien), cerrar y comprimir
+# 3) cerrar el pool y liberar el md. Queda listo el .img, sin comprimir.
 cd /
-zfs set compression=off coltanos-live
-dd if=/dev/zero of=/mnt/liveimg/zero bs=1m 2>&1 | tail -1 || true
-rm -f /mnt/liveimg/zero
-zfs set compression=lz4 coltanos-live
 sync
 zpool export coltanos-live
 mdconfig -d -u "${MD#md}"
-cd $OUT && xz -T0 -6 -k -v "$NEW"
-ls -la $OUT/$NEW*
+ls -la $OUT/$NEW
