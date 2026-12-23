@@ -20,6 +20,22 @@ async function ensureDir() {
   await execAsync(`mkdir -p ${OVPN_DIR}/ccd`)
   await execAsync('mkdir -p /var/log/openvpn')
   await writeVerifyScript()
+  await fixTwoFAFilePerms()
+}
+
+// El server.conf baja privilegios con "user nobody" / "group nobody" (ver generateServerConf),
+// asi que el script verificador y los archivos que necesita leer/escribir durante una conexion
+// tienen que poder ser usados por ese usuario sin privilegios, no solo por root (que es quien
+// corre este backend). El grupo real de "nobody" en FreeBSD no siempre se llama literal
+// "nobody" (puede ser "nogroup"), asi que lo resolvemos con `id -gn nobody` en vez de asumirlo.
+async function fixTwoFAFilePerms() {
+  try {
+    await execAsync(`test -f ${TWOFA_FAILS_FILE} || echo '{}' > ${TWOFA_FAILS_FILE}`)
+    const grp = "$(id -gn nobody 2>/dev/null || echo nobody)"
+    for (const f of [CLIENTS_FILE, TWOFA_FAILS_FILE]) {
+      await execAsync(`test -f ${f} && chown root:${grp} ${f} 2>/dev/null; chmod 664 ${f} 2>/dev/null`)
+    }
+  } catch(e) {}
 }
 
 // ─── 2FA (TOTP) ──────────────────────────────────────────────────────────────
@@ -113,7 +129,10 @@ recordFail(username)
 process.exit(1)
 `
   await fs.writeFile(TWOFA_SCRIPT, script)
-  await execAsync(`chmod 700 ${TWOFA_SCRIPT}`)
+  // OpenVPN corre como "nobody" (ver generateServerConf: user/group nobody), asi que el
+  // script tiene que poder ser leido y ejecutado por ese usuario, no solo por root. El
+  // script no tiene secretos adentro (los secretos viven en CLIENTS_FILE, leido en runtime).
+  await execAsync(`chmod 755 ${TWOFA_SCRIPT}`)
 }
 
 async function get2FAStatus(id) {
@@ -485,6 +504,10 @@ async function getClients() {
 
 async function saveClients(clients) {
   await fs.writeFile(CLIENTS_FILE, JSON.stringify(clients, null, 2))
+  // Cada escritura resetea el dueno/permisos del archivo a los default (root, no escribible
+  // por "nobody"), asi que los volvemos a aplicar aca para que el script de 2FA siempre pueda
+  // consumir un codigo de recuperacion sin importar quien lo haya guardado por ultima vez.
+  try { await fixTwoFAFilePerms() } catch(e) {}
 }
 
 async function addClient(name, serverId) {
