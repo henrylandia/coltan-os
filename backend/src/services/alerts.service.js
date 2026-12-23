@@ -46,14 +46,22 @@ function getConfig() {
 }
 function extractToken(v) { const m = /\d{5,}:[A-Za-z0-9_-]{20,}/.exec(String(v || '')); return m ? m[0] : '' }
 function hint(t) { return t ? t.slice(0, 4) + '…' + t.slice(-4) : '' }
+// Último intento de envío por canal (en memoria; se reinicia con el proceso, como el resto del estado
+// de notificaciones acá). Sirve para que el panel muestre "Último envío: OK/error" sin tener que esperar
+// a que falle una alerta real para enterarse.
+let lastSend = {}
+function recordSend(ch, ok, error) { lastSend[ch] = { ts: Date.now(), ok, error: error ? String(error).slice(0, 200) : null } }
+
 function getPublicConfig() {
   const c = getConfig(), s = readJSON(SETTINGS, {})
   return {
-    telegram: { enabled: c.telegram.enabled, tokenSet: !!c.telegram.token, tokenHint: hint(c.telegram.token), chatId: c.telegram.chatId },
+    telegram: { enabled: c.telegram.enabled, tokenSet: !!c.telegram.token, tokenHint: hint(c.telegram.token), chatId: c.telegram.chatId, lastSend: lastSend.telegram || null },
     categories: c.categories,
     labels: Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label[li(lang())]])),
     email: !!(s.notifications && s.notifications.emailEnabled && s.notifications.smtpHost),
-    webhook: !!(s.webhook && s.webhook.enabled && s.webhook.url)
+    emailLastSend: lastSend.email || null,
+    webhook: !!(s.webhook && s.webhook.enabled && s.webhook.url),
+    webhookLastSend: lastSend.webhook || null
   }
 }
 function saveConfig(body) {
@@ -191,8 +199,8 @@ async function dispatch(a) {
   if (sentWindow.length >= 30) { suppressed++; return }
   sentWindow.push(now)
   for (const ch of chans) {
-    try { await CHANNELS[ch](a, false) }
-    catch (e) { if (outbox.length < 50) outbox.push({ ch, a, first: now, tries: 1 }); console.error('[Alerts] ' + ch + ': ' + e.message) }
+    try { await CHANNELS[ch](a, false); recordSend(ch, true) }
+    catch (e) { recordSend(ch, false, e.message); if (outbox.length < 50) outbox.push({ ch, a, first: now, tries: 1 }); console.error('[Alerts] ' + ch + ': ' + e.message) }
   }
 }
 
@@ -201,7 +209,7 @@ async function retryOutbox() {
   for (let i = outbox.length - 1; i >= 0; i--) {
     const o = outbox[i]
     if (now - o.first > 30 * 60 * 1000) { outbox.splice(i, 1); continue }   // se descarta tras 30 min
-    try { await CHANNELS[o.ch](o.a, true); outbox.splice(i, 1) } catch (e) { o.tries++ }
+    try { await CHANNELS[o.ch](o.a, true); recordSend(o.ch, true); outbox.splice(i, 1) } catch (e) { recordSend(o.ch, false, e.message); o.tries++ }
   }
 }
 
@@ -211,7 +219,7 @@ async function sendTest() {
   const res = {}
   const on = channelsOn()
   if (!on.length) return { success: false, error: 'No notification channel is enabled', results: res }
-  for (const ch of on) { try { await CHANNELS[ch](a, false); res[ch] = 'ok' } catch (e) { res[ch] = String(e.message).slice(0, 200) } }
+  for (const ch of on) { try { await CHANNELS[ch](a, false); res[ch] = 'ok'; recordSend(ch, true) } catch (e) { res[ch] = String(e.message).slice(0, 200); recordSend(ch, false, e.message) } }
   emit('test', {}, { key: 'test:' + Date.now(), noExternal: true })
   return { success: Object.values(res).every(v => v === 'ok'), results: res }
 }

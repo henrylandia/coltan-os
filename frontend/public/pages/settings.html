@@ -419,6 +419,7 @@
             <button class="btn btn-accent" onclick="tgSave()"><i class="bi bi-floppy me-2"></i>Save</button>
             <button class="btn btn-primary-soft" onclick="alertsTest()"><i class="bi bi-send me-2"></i>Send test to all active channels</button>
           </div>
+          <div id="tg-lastsend" style="font-size:0.82rem;margin-top:10px"></div>
         </div>
 
         <div class="settings-card" data-sub="Telegram" id="cats-card">
@@ -429,6 +430,23 @@
         </div>
         <script>
           var _alCfg = null
+          function lsAgo(ts) {
+            var s = Math.max(1, Math.round((Date.now() - ts) / 1000))
+            if (s < 60) return s + 's'
+            var m = Math.round(s / 60); if (m < 60) return m + 'm'
+            var hh = Math.round(m / 60); if (hh < 24) return hh + 'h'
+            return Math.round(hh / 24) + 'd'
+          }
+          function renderLastSend(elId, ls) {
+            var el = document.getElementById(elId); if (!el) return
+            if (!ls) { el.textContent = ''; return }
+            el.textContent = ''
+            var label = document.createElement('span'); label.textContent = 'Last send: '
+            var status = document.createElement('b')
+            status.style.color = ls.ok ? 'var(--bs-success, #2ecc71)' : 'var(--bs-danger, #e74c3c)'
+            status.textContent = (ls.ok ? 'OK' : 'Error' + (ls.error ? ' — ' + ls.error : '')) + ' (' + lsAgo(ls.ts) + ')'
+            el.appendChild(label); el.appendChild(status)
+          }
           async function alPost(path, body) {
             var r = await fetch('/api/alerts/' + path, { method: 'POST', ...h, body: JSON.stringify(body || {}) })
             var d = await r.json().catch(function () { return {} })
@@ -442,6 +460,7 @@
               document.getElementById('tg-chat').value = d.telegram.chatId || ''
               var th = document.getElementById('tg-token-hint'); th.textContent = ''
               if (d.telegram.tokenSet) { th.appendChild(document.createTextNode(d.telegram.tokenHint + '  ')); var s = document.createElement('span'); s.textContent = 'Token saved (leave empty to keep it)'; th.appendChild(s) }
+              renderLastSend('tg-lastsend', d.telegram.lastSend)
               var box = document.getElementById('cats-list'); box.textContent = ''
               Object.keys(d.labels).forEach(function (k) {
                 var w = document.createElement('div'); w.className = 'form-check form-switch mb-2'

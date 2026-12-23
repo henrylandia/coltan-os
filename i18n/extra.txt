@@ -554,3 +554,4 @@ abierto¦open¦=¦aberta¦offen¦ouvert
 abiertos¦open¦=¦abertas¦offen¦ouverts
 Reportes¦Reports¦=¦Relatórios¦Berichte¦Rapports
 No se pudo borrar el reporte.¦Could not delete the report.¦=¦Não foi possível excluir o relatório.¦Der Bericht konnte nicht gelöscht werden.¦Impossible de supprimer le rapport.
+Last send: ¦=¦Último envío: ¦Último envio: ¦Letzte Sendung: ¦Dernier envoi : 

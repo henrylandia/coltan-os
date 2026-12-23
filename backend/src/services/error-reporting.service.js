@@ -18,8 +18,9 @@ function getSettings() {
   try {
     return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))
   } catch(e) {
-    // Por defecto ON, pero configurable — NO hardcodeado en el código, vive en config
-    return { enabled: true }
+    // Por defecto OFF: que cada instalación decida si quiere mandar reportes de error a Anthropic/Coltan.
+    // Configurable — NO hardcodeado en un solo lugar, vive en config.
+    return { enabled: false }
   }
 }
 

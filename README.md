@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0072** | Error reporting now defaults to OFF for new installs. The Telegram notifications card shows "Last send: OK/Error" with when it last tried to send an alert. |
 | **v1.0071** | Fix: deleting a Coltan Audit report actually returned 400 "Body cannot be empty" from Fastify — the request sent `Content-Type: application/json` with no body, which Fastify rejects before the route even runs. Confirmed with the real log line from itcfalla; now sends an empty JSON body like every other delete in the panel. |
 | **v1.0070** | Fix: deleting a Coltan Audit report could silently fail (e.g. a permissions issue) and the report would just reappear, because the backend always answered "deleted" even when the files weren't actually removed. It now checks and reports a real error, and the panel shows an alert instead of staying quiet. |
 | **v1.0069** | Coltan Audit's result is now split into tabs (Vulnerabilities, Devices found with their open ports/services, Reports), and finishing a scan jumps you there automatically. Fix: the PDF download link was rejected with "Unauthorized" because it needs the session token passed as a query parameter (plain links can't send headers) — it now carries it. |
