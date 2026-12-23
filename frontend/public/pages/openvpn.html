@@ -209,9 +209,9 @@
           </div>
           <div class="mb-3">
             <label class="form-label">Assign to Server</label>
-            <select class="form-select" id="client-server"></select>
+            <select class="form-select" id="client-server" onchange="updateAddClient2FANote()"></select>
           </div>
-          <div style="background:var(--bg-dark);border-radius:8px;padding:12px;font-size:0.82rem;color:var(--text-muted)">
+          <div id="add-client-2fa-note" style="background:var(--bg-dark);border-radius:8px;padding:12px;font-size:0.82rem;color:var(--text-muted)">
             <i class="bi bi-info-circle me-1"></i>
             Certificate generated automatically. Download .ovpn after adding.
           </div>
@@ -282,6 +282,7 @@
           <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">
             Adds a one-time code from an authenticator app (Google Authenticator, Authy...) on top of the certificate. The code is entered as the VPN "password" when connecting; the username is the client's safe name shown in the table.
           </div>
+          <div id="c2fa-required-note" style="display:none;font-size:0.82rem;color:#22c55e;margin-bottom:10px"><i class="bi bi-info-circle me-1"></i>This server requires 2FA for every client — scan the code below to finish setting up this client.</div>
           <div id="c2fa-state" style="margin-bottom:12px"></div>
 
           <div id="c2fa-setup" style="display:none">
@@ -298,6 +299,7 @@
           <div id="c2fa-codes" style="display:none;margin-top:12px">
             <div style="font-size:0.85rem;color:#f59e0b;margin-bottom:8px">Save these recovery codes in a safe place. Each one works only once and they will not be shown again:</div>
             <pre id="c2fa-codes-list" style="user-select:all;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:12px"></pre>
+            <button class="btn btn-accent" onclick="client2faContinueToDownload()"><i class="bi bi-download me-2"></i>Continue — download .ovpn</button>
           </div>
 
           <button class="btn btn-accent" id="c2fa-btn-on" style="display:none" onclick="client2faSetup()"><i class="bi bi-shield-check me-2"></i>Enable 2FA</button>
@@ -376,6 +378,20 @@
       }
     }
 
+    function updateAddClient2FANote() {
+      const sel = document.getElementById('client-server')
+      const note = document.getElementById('add-client-2fa-note')
+      if (!sel || !note) return
+      const server = allServers.find(s => s.id === sel.value)
+      if (server && server.requireTwoFactor) {
+        note.innerHTML = '<i class="bi bi-shield-check me-1"></i>This server requires 2FA — right after creating this client you\'ll scan a QR code to finish setting it up.'
+        note.style.color = '#22c55e'
+      } else {
+        note.innerHTML = '<i class="bi bi-info-circle me-1"></i>Certificate generated automatically. Download .ovpn after adding.'
+        note.style.color = 'var(--text-muted)'
+      }
+    }
+
     function toggleS2S() {
       const type = document.getElementById('srv-type').value
       document.getElementById('s2s-fields').style.display = type === 'site-to-site' ? 'block' : 'none'
@@ -389,6 +405,7 @@
       // Populate client server select
       const sel = document.getElementById('client-server')
       sel.innerHTML = allServers.map(s => `<option value="${s.id}">${s.name} (:${s.port})</option>`).join('')
+      updateAddClient2FANote()
 
       const container = document.getElementById('servers-container')
       if (allServers.length === 0) {
@@ -562,7 +579,14 @@
       if (data.success) {
         showAlert('Client "' + name + '" created')
         loadClients()
-        setTimeout(() => openDownload(data.client.id, data.client.name), 500)
+        const server = allServers.find(s => s.id === serverId)
+        if (server && server.requireTwoFactor) {
+          // Este servidor exige 2FA: no hace falta un paso aparte de "activar 2FA" en el cliente,
+          // directamente lo llevamos a escanear el QR como parte de crear el cliente.
+          setTimeout(() => openClient2FA(data.client.id, data.client.name, true), 500)
+        } else {
+          setTimeout(() => openDownload(data.client.id, data.client.name), 500)
+        }
       } else showAlert(data.error, true)
     }
 
@@ -759,13 +783,17 @@
       document.getElementById('c2fa-code').value = ''
     }
 
-    async function openClient2FA(id, name) {
+    async function openClient2FA(id, name, autoStart) {
       currentClient2faId = id
       currentClient2faName = name
       document.getElementById('client2fa-title').innerHTML = '<i class="bi bi-shield-lock me-2"></i>2FA — ' + name
+      document.getElementById('c2fa-required-note').style.display = autoStart ? 'block' : 'none'
       c2faReset()
-      await client2faLoad()
+      const d = await client2faLoad()
       new bootstrap.Modal(document.getElementById('client2faModal')).show()
+      // Si el servidor de este cliente ya exige 2FA, no hace falta un paso aparte de "activar":
+      // directamente mostramos el QR, el unico paso real es escanearlo y confirmar el codigo.
+      if (autoStart && !d.enabled) await client2faSetup()
     }
 
     async function client2faLoad() {
@@ -778,6 +806,14 @@
       document.getElementById('c2fa-btn-on').style.display = d.enabled ? 'none' : ''
       document.getElementById('c2fa-btn-off').style.display = d.enabled ? '' : 'none'
       loadClient2FABadge(currentClient2faId)
+      return d
+    }
+
+    function client2faContinueToDownload() {
+      const modalEl = document.getElementById('client2faModal')
+      const inst = bootstrap.Modal.getInstance(modalEl)
+      if (inst) inst.hide()
+      setTimeout(() => openDownload(currentClient2faId, currentClient2faName), 300)
     }
 
     async function client2faSetup() {
