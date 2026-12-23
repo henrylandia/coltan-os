@@ -90,9 +90,9 @@
         <div class="data-table">
           <table class="table table-dark table-hover mb-0">
             <thead>
-              <tr><th>Name</th><th>Server</th><th>Certificate</th><th>Created</th><th>Actions</th></tr>
+              <tr><th>Name</th><th>Server</th><th>Certificate</th><th>2FA</th><th>Created</th><th>Actions</th></tr>
             </thead>
-            <tbody id="clients-body"><tr><td colspan="5" class="text-muted">No clients yet</td></tr></tbody>
+            <tbody id="clients-body"><tr><td colspan="6" class="text-muted">No clients yet</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -269,6 +269,43 @@
     </div>
   </div>
 
+  <!-- Client 2FA Modal -->
+  <div class="modal fade" id="client2faModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="client2fa-title"><i class="bi bi-shield-lock me-2"></i>2FA</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">
+            Adds a one-time code from an authenticator app (Google Authenticator, Authy...) on top of the certificate. The code is entered as the VPN "password" when connecting; the username is the client's safe name shown in the table.
+          </div>
+          <div id="c2fa-state" style="margin-bottom:12px"></div>
+
+          <div id="c2fa-setup" style="display:none">
+            <div style="font-size:0.85rem;margin-bottom:8px">1. Scan this QR code with your authenticator app (or enter the key manually):</div>
+            <div id="c2fa-qr" style="background:#fff;display:inline-block;padding:10px;border-radius:8px"></div>
+            <div style="margin:8px 0"><code id="c2fa-secret" style="font-size:0.95rem"></code></div>
+            <div style="font-size:0.85rem;margin-bottom:8px">2. Enter the 6-digit code shown by the app:</div>
+            <div class="d-flex gap-2" style="max-width:320px">
+              <input type="text" class="form-control" id="c2fa-code" placeholder="123456" inputmode="numeric" maxlength="8">
+              <button class="btn btn-accent" onclick="client2faEnable()">Activate</button>
+            </div>
+          </div>
+
+          <div id="c2fa-codes" style="display:none;margin-top:12px">
+            <div style="font-size:0.85rem;color:#f59e0b;margin-bottom:8px">Save these recovery codes in a safe place. Each one works only once and they will not be shown again:</div>
+            <pre id="c2fa-codes-list" style="user-select:all;background:var(--bg-dark);border:1px solid var(--border);border-radius:8px;padding:12px"></pre>
+          </div>
+
+          <button class="btn btn-accent" id="c2fa-btn-on" style="display:none" onclick="client2faSetup()"><i class="bi bi-shield-check me-2"></i>Enable 2FA</button>
+          <button class="btn btn-danger-soft" id="c2fa-btn-off" style="display:none" onclick="client2faDisable()"><i class="bi bi-shield-x me-2"></i>Disable 2FA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Create Cert Modal -->
   <div class="modal fade" id="createCertModal" tabindex="-1">
     <div class="modal-dialog">
@@ -299,6 +336,7 @@
   </div>
 
   <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../vendor/qrcode/qrcode.js"></script>
   <script src="../js/sidebar.js"></script>
   <script src="../js/nettools.js"></script>
   <script>
@@ -364,6 +402,7 @@
                 <div class="server-name"><i class="bi bi-server me-2"></i>${s.name}</div>
                 <span class="${s.running ? 'badge-running' : 'badge-stopped'}">${s.running ? 'Running' : 'Stopped'}</span>
                 <span class="${s.type === 'site-to-site' ? 'badge-s2s' : 'badge-ra'}">${s.type === 'site-to-site' ? 'Site-to-Site' : 'Remote Access'}</span>
+                ${s.requireTwoFactor ? '<span class="badge-valid"><i class="bi bi-shield-check me-1"></i>2FA required</span>' : ''}
               </div>
               <div class="row mt-3">
                 <div class="col-md-2"><div class="server-detail">Port<br><span>${s.port}/${s.proto.toUpperCase()}</span></div></div>
@@ -383,6 +422,9 @@
                 ? `<button class="btn btn-warning-soft" onclick="stopServer('${s.id}')"><i class="bi bi-stop-fill me-1"></i>Stop</button>`
                 : `<button class="btn btn-success-soft" onclick="startServer('${s.id}')"><i class="bi bi-play-fill me-1"></i>Start</button>`
               }
+              <button class="${s.requireTwoFactor ? 'btn-danger-soft' : 'btn-primary-soft'} btn" onclick="toggleServer2FA('${s.id}','${s.name.replace(/'/g, "\\'")}',${!!s.requireTwoFactor})">
+                <i class="bi bi-shield-${s.requireTwoFactor ? 'x' : 'check'}"></i> ${s.requireTwoFactor ? '2FA off' : 'Require 2FA'}
+              </button>
               <button class="btn btn-danger-soft" onclick="deleteServer('${s.id}','${s.name}')">
                 <i class="bi bi-trash"></i>
               </button>
@@ -437,12 +479,24 @@
       else showAlert('Error: ' + data.error, true)
     }
 
+    async function toggleServer2FA(id, name, currentlyRequired) {
+      const turningOn = !currentlyRequired
+      const msg = turningOn
+        ? 'Require 2FA on "' + name + '"? Every client connecting to this server will need an authenticator code configured first (Clients tab). The server will restart if it is running.'
+        : 'Stop requiring 2FA on "' + name + '"? Clients will be able to connect with just their certificate again.'
+      if (!confirm(msg)) return
+      const res = await fetch('/api/openvpn/servers/' + id + '/2fa', { method: 'POST', ...h, body: JSON.stringify({ require: turningOn }) })
+      const data = await res.json()
+      if (data.success) { showAlert(turningOn ? '2FA now required on "' + name + '"' : '2FA no longer required on "' + name + '"'); loadServers() }
+      else showAlert(data.error || 'Error', true)
+    }
+
     async function loadClients() {
       const res = await fetch('/api/openvpn/clients', { headers: h.headers })
       const data = await res.json()
       const tbody = document.getElementById('clients-body')
       if (!data.clients || data.clients.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-muted">No VPN clients yet</td></tr>'
+        tbody.innerHTML = '<tr><td colspan="6" class="text-muted">No VPN clients yet</td></tr>'
         return
       }
       tbody.innerHTML = data.clients.map(c => {
@@ -452,9 +506,13 @@
             <td><strong>${c.name}</strong></td>
             <td style="color:var(--accent)">${server ? server.name : c.serverId}</td>
             <td class="mono" style="font-size:0.75rem">${c.safeName}</td>
+            <td><span id="tfa-badge-${c.id}" class="badge-stopped">—</span></td>
             <td style="font-size:0.78rem;color:var(--text-muted)">${new Date(c.createdAt).toLocaleDateString()}</td>
             <td>
               <div style="display:flex;gap:4px">
+                <button class="btn btn-primary-soft" onclick="openClient2FA('${c.id}','${c.name.replace(/'/g, "\\'")}')">
+                  <i class="bi bi-shield-lock"></i> 2FA
+                </button>
                 <button class="btn btn-primary-soft" onclick="openDownload('${c.id}','${c.name}')">
                   <i class="bi bi-download"></i> .ovpn
                 </button>
@@ -465,6 +523,18 @@
             </td>
           </tr>`
       }).join('')
+      data.clients.forEach(c => loadClient2FABadge(c.id))
+    }
+
+    async function loadClient2FABadge(id) {
+      try {
+        const r = await fetch('/api/openvpn/clients/' + id + '/2fa', { headers: h.headers })
+        const d = await r.json()
+        const el = document.getElementById('tfa-badge-' + id)
+        if (!el) return
+        el.className = d.enabled ? 'badge-valid' : 'badge-stopped'
+        el.textContent = d.enabled ? 'On' : 'Off'
+      } catch(e) {}
     }
 
     async function addClient() {
@@ -651,6 +721,70 @@
       document.getElementById('new-cert-name').value = ''
       if (data.success) { showAlert('Certificate "' + name + '" created'); loadCertificates() }
       else showAlert(data.error, true)
+    }
+
+    let currentClient2faId = null
+    let currentClient2faName = null
+
+    function c2faReset() {
+      document.getElementById('c2fa-setup').style.display = 'none'
+      document.getElementById('c2fa-codes').style.display = 'none'
+      document.getElementById('c2fa-code').value = ''
+    }
+
+    async function openClient2FA(id, name) {
+      currentClient2faId = id
+      currentClient2faName = name
+      document.getElementById('client2fa-title').innerHTML = '<i class="bi bi-shield-lock me-2"></i>2FA — ' + name
+      c2faReset()
+      await client2faLoad()
+      new bootstrap.Modal(document.getElementById('client2faModal')).show()
+    }
+
+    async function client2faLoad() {
+      const r = await fetch('/api/openvpn/clients/' + currentClient2faId + '/2fa', { headers: h.headers })
+      const d = await r.json()
+      const st = document.getElementById('c2fa-state')
+      st.innerHTML = d.enabled
+        ? '<span style="color:#22c55e"><i class="bi bi-check-circle me-1"></i>2FA is enabled</span> <span style="color:var(--text-muted);font-size:0.8rem">· ' + d.recoveryLeft + ' recovery codes left</span>'
+        : '<span style="color:var(--text-muted)">2FA is disabled</span>'
+      document.getElementById('c2fa-btn-on').style.display = d.enabled ? 'none' : ''
+      document.getElementById('c2fa-btn-off').style.display = d.enabled ? '' : 'none'
+      loadClient2FABadge(currentClient2faId)
+    }
+
+    async function client2faSetup() {
+      const res = await fetch('/api/openvpn/clients/' + currentClient2faId + '/2fa/setup', { method: 'POST', ...h, body: '{}' })
+      const d = await res.json()
+      if (!res.ok) return showAlert(d.error || 'Error', true)
+      const q = qrcode(0, 'M'); q.addData(d.uri); q.make()
+      document.getElementById('c2fa-qr').innerHTML = q.createSvgTag(5, 0)
+      document.getElementById('c2fa-secret').textContent = d.secret
+      document.getElementById('c2fa-setup').style.display = 'block'
+      document.getElementById('c2fa-btn-on').style.display = 'none'
+      document.getElementById('c2fa-codes').style.display = 'none'
+    }
+
+    async function client2faEnable() {
+      const code = document.getElementById('c2fa-code').value
+      const res = await fetch('/api/openvpn/clients/' + currentClient2faId + '/2fa/enable', { method: 'POST', ...h, body: JSON.stringify({ code }) })
+      const d = await res.json()
+      if (!res.ok) return showAlert(d.error || 'Error', true)
+      await client2faLoad()
+      document.getElementById('c2fa-codes-list').textContent = d.recoveryCodes.join('\n')
+      document.getElementById('c2fa-codes').style.display = 'block'
+      document.getElementById('c2fa-setup').style.display = 'none'
+      showAlert('2FA enabled for "' + currentClient2faName + '"')
+    }
+
+    async function client2faDisable() {
+      if (!confirm('Disable 2FA for "' + currentClient2faName + '"? If the server requires 2FA, this client won\'t be able to connect until it\'s set up again.')) return
+      const res = await fetch('/api/openvpn/clients/' + currentClient2faId + '/2fa/disable', { method: 'POST', ...h, body: '{}' })
+      const d = await res.json()
+      if (!res.ok) return showAlert(d.error || 'Error', true)
+      c2faReset()
+      await client2faLoad()
+      showAlert('2FA disabled for "' + currentClient2faName + '"')
     }
 
     async function deleteCertAndClient(cn) {

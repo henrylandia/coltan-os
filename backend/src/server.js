@@ -182,6 +182,9 @@ const start = async () => {
     // File Integrity Monitoring: vigila archivos sensibles del sistema
     try { require('./services/fim.service').start() } catch(e) { console.error('[FIM] start:', e.message) }
 
+    // OpenVPN 2FA: deja listo el script verificador (auth-user-pass-verify) por si algun servidor lo requiere
+    try { require('./services/openvpn.service').ensureDir() } catch(e) { console.error('[OpenVPN 2FA] start:', e.message) }
+
     // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
     try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}
 

@@ -3,7 +3,8 @@
 const {
   getCertificates, getCAInfo, downloadCert, revokeCert,
   getServers, addServer, deleteServer, startServer, stopServer, getServerStatus, getAllStatus,
-  getClients, addClient, deleteClient, getClientOVPN
+  getClients, addClient, deleteClient, getClientOVPN,
+  get2FAStatus, start2FASetup, confirm2FASetup, disable2FA, setServerTwoFactor
 } = require('../services/openvpn.service')
 
 async function openvpnRoutes(fastify, options) {
@@ -46,6 +47,14 @@ async function openvpnRoutes(fastify, options) {
     onRequest: [fastify.authenticate]
   }, async (req, reply) => {
     return await getServerStatus(req.params.id)
+  })
+
+  fastify.post('/api/openvpn/servers/:id/2fa', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const result = await setServerTwoFactor(req.params.id, !!(req.body && req.body.require))
+    if (result.error) return reply.code(400).send(result)
+    return result
   })
 
   // ── Certificates ─────────────────────────────────────────────────────────
@@ -128,6 +137,40 @@ async function openvpnRoutes(fastify, options) {
     const config = await getClientOVPN(req.params.id, serverIP)
     if (!config) return reply.code(404).send({ error: 'Client not found' })
     return { config }
+  })
+
+  // ── Client 2FA (TOTP) ────────────────────────────────────────────────────
+
+  fastify.get('/api/openvpn/clients/:id/2fa', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const result = await get2FAStatus(req.params.id)
+    if (result.error) return reply.code(404).send(result)
+    return result
+  })
+
+  fastify.post('/api/openvpn/clients/:id/2fa/setup', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const result = await start2FASetup(req.params.id)
+    if (result.error) return reply.code(400).send(result)
+    return result
+  })
+
+  fastify.post('/api/openvpn/clients/:id/2fa/enable', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const result = await confirm2FASetup(req.params.id, req.body && req.body.code)
+    if (result.error) return reply.code(400).send(result)
+    return result
+  })
+
+  fastify.post('/api/openvpn/clients/:id/2fa/disable', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const result = await disable2FA(req.params.id)
+    if (result.error) return reply.code(400).send(result)
+    return result
   })
 
 }

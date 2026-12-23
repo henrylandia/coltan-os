@@ -5,17 +5,173 @@ const { promisify } = require('util')
 const execAsync = promisify(exec)
 const fs = require('fs').promises
 const path = require('path')
+const totp = require('./totp.service')
 
 const OVPN_DIR = '/usr/local/etc/openvpn'
 const PKI_DIR = `${OVPN_DIR}/easy-rsa/pki`
 const SERVERS_FILE = '/usr/local/etc/coltan/ovpn-servers.json'
 const CLIENTS_FILE = '/usr/local/etc/coltan/ovpn-clients.json'
+const TWOFA_SCRIPT = '/usr/local/etc/coltan/ovpn-2fa-verify.js'
+const TWOFA_FAILS_FILE = '/usr/local/etc/coltan/ovpn-2fa-fails.json'
 
 async function ensureDir() {
   await execAsync('mkdir -p /usr/local/etc/coltan')
   await execAsync(`mkdir -p ${OVPN_DIR}/servers`)
   await execAsync(`mkdir -p ${OVPN_DIR}/ccd`)
   await execAsync('mkdir -p /var/log/openvpn')
+  await writeVerifyScript()
+}
+
+// ─── 2FA (TOTP) ──────────────────────────────────────────────────────────────
+// Script standalone invocado por OpenVPN (auth-user-pass-verify ... via-file) en
+// cada intento de conexion. Corre como proceso aparte (no tiene el backend Fastify
+// cargado), asi que lleva su propia copia minima del algoritmo TOTP (identico al
+// de totp.service.js, usado para el 2FA del panel) en vez de depender de la ruta
+// de instalacion del repo. Lee usuario/clave del archivo que pasa OpenVPN, los
+// compara contra ovpn-clients.json y devuelve 0 (aceptado) o 1 (rechazado).
+async function writeVerifyScript() {
+  const script = `#!${process.execPath}
+'use strict'
+// Coltan OS — verificador de 2FA para OpenVPN. Autogenerado (openvpn.service.js), no editar a mano.
+const fs = require('fs')
+const crypto = require('crypto')
+const CLIENTS_FILE = ${JSON.stringify(CLIENTS_FILE)}
+const FAILS_FILE = ${JSON.stringify(TWOFA_FAILS_FILE)}
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+function b32dec(s) {
+  let bits = 0, val = 0; const out = []
+  for (const c of String(s).replace(/=+$/, '').toUpperCase()) {
+    const i = B32.indexOf(c); if (i < 0) continue
+    val = (val << 5) | i; bits += 5
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8 }
+  }
+  return Buffer.from(out)
+}
+function hotp(secret, counter) {
+  const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(counter))
+  const h = crypto.createHmac('sha1', b32dec(secret)).update(b).digest()
+  const o = h[h.length - 1] & 15
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]
+  return String(n % 1000000).padStart(6, '0')
+}
+function verifyTotp(secret, code) {
+  code = String(code || '').replace(/\\s/g, '')
+  if (!/^\\d{6}$/.test(code) || !secret) return false
+  const c = Math.floor(Date.now() / 30000)
+  for (let d = -1; d <= 1; d++) {
+    const a = Buffer.from(hotp(secret, c + d)), b = Buffer.from(code)
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return true
+  }
+  return false
+}
+function sha(s) { return crypto.createHash('sha256').update(s).digest('hex') }
+function readFails() { try { return JSON.parse(fs.readFileSync(FAILS_FILE, 'utf8')) } catch (e) { return {} } }
+function writeFails(f) { try { fs.writeFileSync(FAILS_FILE, JSON.stringify(f)) } catch (e) {} }
+function tooMany(user) {
+  const fails = readFails(); const now = Date.now()
+  return ((fails[user] || []).filter(t => now - t < 300000)).length >= 5
+}
+function recordFail(user) {
+  const fails = readFails(); const now = Date.now()
+  fails[user] = (fails[user] || []).filter(t => now - t < 300000)
+  fails[user].push(now)
+  writeFails(fails)
+}
+function clearFails(user) {
+  const fails = readFails()
+  if (fails[user]) { delete fails[user]; writeFails(fails) }
+}
+
+const credFile = process.argv[2]
+if (!credFile) process.exit(1)
+let lines = []
+try { lines = fs.readFileSync(credFile, 'utf8').split('\\n') } catch (e) { process.exit(1) }
+const username = (lines[0] || '').trim()
+const password = (lines[1] || '').trim()
+if (!username || !password) process.exit(1)
+
+let clients = []
+try { clients = JSON.parse(fs.readFileSync(CLIENTS_FILE, 'utf8')) } catch (e) { process.exit(1) }
+const client = clients.find(c => c.safeName === username || c.name === username)
+if (!client || !client.totp || !client.totp.enabled) process.exit(1)
+if (tooMany(username)) process.exit(1)
+
+if (verifyTotp(client.totp.secret, password)) { clearFails(username); process.exit(0) }
+
+if (Array.isArray(client.totp.recovery)) {
+  const h = sha(password.toLowerCase())
+  const idx = client.totp.recovery.indexOf(h)
+  if (idx >= 0) {
+    client.totp.recovery.splice(idx, 1)
+    try { fs.writeFileSync(CLIENTS_FILE, JSON.stringify(clients, null, 2)) } catch (e) {}
+    clearFails(username)
+    process.exit(0)
+  }
+}
+
+recordFail(username)
+process.exit(1)
+`
+  await fs.writeFile(TWOFA_SCRIPT, script)
+  await execAsync(`chmod 700 ${TWOFA_SCRIPT}`)
+}
+
+async function get2FAStatus(id) {
+  const clients = await getClients()
+  const c = clients.find(x => x.id === id)
+  if (!c) return { error: 'Client not found' }
+  return { enabled: !!(c.totp && c.totp.enabled), recoveryLeft: c.totp && c.totp.recovery ? c.totp.recovery.length : 0 }
+}
+
+async function start2FASetup(id) {
+  await ensureDir()
+  const clients = await getClients()
+  const c = clients.find(x => x.id === id)
+  if (!c) return { error: 'Client not found' }
+  if (c.totp && c.totp.enabled) return { error: '2FA is already enabled' }
+  const secret = totp.newSecret()
+  c.totp = { secret, enabled: false }
+  await saveClients(clients)
+  return { secret, uri: totp.uri(c.safeName, secret, 'Coltan OS VPN') }
+}
+
+async function confirm2FASetup(id, code) {
+  const clients = await getClients()
+  const c = clients.find(x => x.id === id)
+  if (!c || !c.totp || !c.totp.secret) return { error: 'Start the setup first' }
+  if (!totp.verify(c.totp.secret, code)) return { error: 'Invalid verification code' }
+  const codes = totp.newRecoveryCodes()
+  c.totp.enabled = true
+  c.totp.recovery = totp.hashCodes(codes)
+  await saveClients(clients)
+  return { success: true, recoveryCodes: codes }
+}
+
+async function disable2FA(id) {
+  const clients = await getClients()
+  const c = clients.find(x => x.id === id)
+  if (!c || !c.totp) return { error: '2FA is not enabled' }
+  delete c.totp
+  await saveClients(clients)
+  return { success: true }
+}
+
+async function setServerTwoFactor(id, require) {
+  const servers = await getServers()
+  const server = servers.find(s => s.id === id)
+  if (!server) return { success: false, error: 'Server not found' }
+  server.requireTwoFactor = !!require
+  await saveServers(servers)
+  await ensureDir()
+  await generateServerConf(server)
+  let wasRunning = false
+  try { wasRunning = (await getServerStatus(id)).running } catch(e) {}
+  if (wasRunning) {
+    await stopServer(id)
+    await new Promise(r => setTimeout(r, 800))
+    await startServer(id)
+  }
+  return { success: true, requireTwoFactor: server.requireTwoFactor, restarted: wasRunning }
 }
 
 // ─── PKI ──────────────────────────────────────────────────────────────────────
@@ -162,6 +318,8 @@ ${server.type === 'site-to-site' && server.siteNetwork ? `route ${server.siteNet
 push "redirect-gateway def1 bypass-dhcp"
 push "dhcp-option DNS ${server.dns1 || '8.8.8.8'}"
 ${server.dns2 ? `push "dhcp-option DNS ${server.dns2}"` : ''}
+
+${server.requireTwoFactor ? `auth-user-pass-verify ${TWOFA_SCRIPT} via-file\nscript-security 2\nreneg-sec 0` : ''}
 
 keepalive 10 120
 cipher AES-256-GCM
@@ -399,7 +557,7 @@ remote-cert-tls server
 cipher AES-256-GCM
 tls-version-min 1.2
 verb 3
-
+${server.requireTwoFactor ? '\nauth-user-pass\n' : ''}
 <ca>
 ${ca.trim()}
 </ca>
@@ -433,5 +591,6 @@ async function getAllStatus() {
 module.exports = {
   getCertificates, getCAInfo, downloadCert, revokeCert, createClientCert,
   getServers, addServer, deleteServer, startServer, stopServer, getServerStatus, getAllStatus,
-  getClients, addClient, deleteClient, getClientOVPN
+  getClients, addClient, deleteClient, getClientOVPN,
+  get2FAStatus, start2FASetup, confirm2FASetup, disable2FA, setServerTwoFactor, ensureDir
 }
