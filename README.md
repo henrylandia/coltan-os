@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0074** | Quarantine is now its own module card in Security, separate from Network Guard: network-quarantine mode, isolated devices and the third-party panel all moved there, with their own badge showing how many devices are isolated right now. Network Guard keeps only the duplicate-IP/rogue-DHCP watch and its detected events. |
 | **v1.0073** | New "Third-party panel" for Quarantine: lets someone at the company (no panel user) release or isolate quarantined devices from a dedicated page, signing in with a single password (no username) at a random link. Activating or re-generating the link always creates a brand-new random URL and instantly invalidates the previous one and any sessions open with it — the guest token can never be used against the rest of the panel's API. |
 | **v1.0072** | Error reporting now defaults to OFF for new installs. The Telegram notifications card shows "Last send: OK/Error" with when it last tried to send an alert. |
 | **v1.0071** | Fix: deleting a Coltan Audit report actually returned 400 "Body cannot be empty" from Fastify — the request sent `Content-Type: application/json` with no body, which Fastify rejects before the route even runs. Confirmed with the real log line from itcfalla; now sends an empty JSON body like every other delete in the panel. |
