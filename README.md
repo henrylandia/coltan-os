@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0092** | Fix en `scripts/shrink-base-img.sh`: abría la imagen vieja de solo lectura, pero hace falta escribir para poder sacarle el snapshot que se manda al pool nuevo — fallaba con "one or more devices is read only". Se abre normal (no se le toca ningún dato real igual: el snapshot no modifica nada existente). |
 | **v1.0091** | Nuevo `scripts/shrink-base-img.sh`: crea una base `.img` de instalador mucho más chica a partir de la actual (clona el MBR/GPT/boot tal cual, bit a bit, y recrea la partición ZFS más chica copiando los datos reales con `zfs send`/`receive` — nada de truncar el pool a lo bruto). El `.img` actual de 4GB tiene esa medida fija aunque solo usa ~1.83GB reales; con esto se puede bajar a algo como 2.5GB **sin comprimir nada**, listo para bajar y quemar directo en un pendrive. |
 | **v1.0090** | `scripts/build-img.sh`: vuelve a llenar de ceros el espacio libre antes de cerrar la imagen (es lo que hace que comprima chico) y comprime a `.gz` en vez de `.xz` — Balena Etcher y otras apps de pendrive fallan/se cuelgan con `.xz` grandes (quedan sin RAM intentando descomprimirlo entero), con `.gz` no pasa. Queda el `.img` sin comprimir (de base para la próxima) + el `.img.gz` chico para subir a coltanos.com. |
 | **v1.0089** | `scripts/build-img.sh`: ya no llena de ceros ni comprime con xz al final — queda solo el `.img` sin procesar, como se usa siempre. |
