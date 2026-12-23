@@ -13,52 +13,63 @@ window.fetch = async function(...args) {
 }
 
 
+// Estado de "panel lateral colapsado (solo iconos)". Se guarda en localStorage para que, al cerrar
+// sesion y volver a entrar (o entrar desde otra pagina), quede como lo dejamos la ultima vez.
+function sidebarCollapsed() { return localStorage.getItem('coltan_sidebar_collapsed') === '1' }
+function toggleSidebar() {
+  const c = !sidebarCollapsed()
+  localStorage.setItem('coltan_sidebar_collapsed', c ? '1' : '0')
+  const sb = document.querySelector('.sidebar')
+  if (sb) sb.classList.toggle('collapsed', c)
+}
+
 function loadSidebar(activePage) {
+  const collapsed = sidebarCollapsed() ? ' collapsed' : ''
   const sidebar = `
-    <div class="sidebar">
+    <div class="sidebar${collapsed}">
       <div class="sidebar-brand">
         <i class="bi bi-cpu"></i>
-        <span>Coltan OS</span>
+        <span class="nav-label">Coltan OS</span>
       </div>
       <nav class="sidebar-nav">
-        <a href="/" class="nav-item ${activePage === 'dashboard' ? 'active' : ''}">
-          <i class="bi bi-speedometer2"></i> Dashboard
+        <a href="/" class="nav-item ${activePage === 'dashboard' ? 'active' : ''}" title="Dashboard">
+          <i class="bi bi-speedometer2"></i> <span class="nav-label">Dashboard</span>
         </a>
-        <a href="/pages/networking.html" class="nav-item ${activePage === 'networking' ? 'active' : ''}">
-          <i class="bi bi-ethernet"></i> Networking
+        <a href="/pages/networking.html" class="nav-item ${activePage === 'networking' ? 'active' : ''}" title="Networking">
+          <i class="bi bi-ethernet"></i> <span class="nav-label">Networking</span>
         </a>
-        <a href="/pages/firewall.html" class="nav-item ${activePage === 'firewall' ? 'active' : ''}">
-          <i class="bi bi-shield-check"></i> Firewall
+        <a href="/pages/firewall.html" class="nav-item ${activePage === 'firewall' ? 'active' : ''}" title="Firewall">
+          <i class="bi bi-shield-check"></i> <span class="nav-label">Firewall</span>
         </a>
-        <a href="/pages/multiwan.html" class="nav-item ${activePage === 'multiwan' ? 'active' : ''}">
-          <i class="bi bi-diagram-2"></i> Multi-WAN
+        <a href="/pages/multiwan.html" class="nav-item ${activePage === 'multiwan' ? 'active' : ''}" title="Multi-WAN">
+          <i class="bi bi-diagram-2"></i> <span class="nav-label">Multi-WAN</span>
         </a>
-        <a href="/pages/sites.html" class="nav-item ${activePage === 'sites' ? 'active' : ''}">
-          <i class="bi bi-shield-x"></i> Site Blocking
+        <a href="/pages/sites.html" class="nav-item ${activePage === 'sites' ? 'active' : ''}" title="Site Blocking">
+          <i class="bi bi-shield-x"></i> <span class="nav-label">Site Blocking</span>
         </a>
-        <a href="/pages/security.html" class="nav-item ${activePage === 'security' ? 'active' : ''}">
-          <i class="bi bi-shield-fill"></i> Security
+        <a href="/pages/security.html" class="nav-item ${activePage === 'security' ? 'active' : ''}" title="Security">
+          <i class="bi bi-shield-fill"></i> <span class="nav-label">Security</span>
         </a>
-        <a href="/pages/qos.html" class="nav-item ${activePage === 'qos' ? 'active' : ''}">
-          <i class="bi bi-speedometer"></i> QoS
+        <a href="/pages/qos.html" class="nav-item ${activePage === 'qos' ? 'active' : ''}" title="QoS">
+          <i class="bi bi-speedometer"></i> <span class="nav-label">QoS</span>
         </a>
         <div class="nav-group">
-          <div class="nav-group-title"><i class="bi bi-lock"></i> VPN</div>
-          <a href="/pages/wireguard.html" class="nav-item nav-sub ${activePage === 'wireguard' ? 'active' : ''}">
-            <i class="bi bi-shield-lock"></i> WireGuard
+          <div class="nav-group-title"><i class="bi bi-lock"></i> <span class="nav-label">VPN</span></div>
+          <a href="/pages/wireguard.html" class="nav-item nav-sub ${activePage === 'wireguard' ? 'active' : ''}" title="WireGuard">
+            <i class="bi bi-shield-lock"></i> <span class="nav-label">WireGuard</span>
           </a>
-          <a href="/pages/openvpn.html" class="nav-item nav-sub ${activePage === 'openvpn' ? 'active' : ''}">
-            <i class="bi bi-lock-fill"></i> OpenVPN
+          <a href="/pages/openvpn.html" class="nav-item nav-sub ${activePage === 'openvpn' ? 'active' : ''}" title="OpenVPN">
+            <i class="bi bi-lock-fill"></i> <span class="nav-label">OpenVPN</span>
           </a>
         </div>
-        <a href="/pages/backup.html" class="nav-item ${activePage === 'backup' ? 'active' : ''}">
-          <i class="bi bi-cloud-arrow-up"></i> Backup
+        <a href="/pages/backup.html" class="nav-item ${activePage === 'backup' ? 'active' : ''}" title="Backup">
+          <i class="bi bi-cloud-arrow-up"></i> <span class="nav-label">Backup</span>
         </a>
-        <a href="/pages/reports.html" class="nav-item ${activePage === 'reports' ? 'active' : ''}">
-          <i class="bi bi-file-bar-graph"></i> Reportes
+        <a href="/pages/reports.html" class="nav-item ${activePage === 'reports' ? 'active' : ''}" title="Reportes">
+          <i class="bi bi-file-bar-graph"></i> <span class="nav-label">Reportes</span>
         </a>
-        <a href="/pages/settings.html" class="nav-item ${activePage === 'settings' ? 'active' : ''}">
-          <i class="bi bi-gear"></i> Settings
+        <a href="/pages/settings.html" class="nav-item ${activePage === 'settings' ? 'active' : ''}" title="Settings">
+          <i class="bi bi-gear"></i> <span class="nav-label">Settings</span>
         </a>
       </nav>
     </div>
@@ -69,8 +80,12 @@ function loadTopbar(title) {
   const user = JSON.parse(localStorage.getItem('coltan_user') || '{}')
   const topbar = `
     <div class="topbar">
-      <div class="topbar-title">${title}</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span id="sidebar-toggle" title="Mostrar/ocultar menú" onclick="toggleSidebar()"><i class="bi bi-list" style="font-size:1.3rem"></i></span>
+        <div class="topbar-title">${title}</div>
+      </div>
       <div class="topbar-info">
+        <span id="nettools-toggle" title="Herramientas de red" onclick="openNettoolsModal()"><i class="bi bi-speedometer2"></i></span>
         <span id="theme-toggle" title="Theme" onclick="toggleTheme()"><i id="theme-icon" class="bi bi-moon-stars"></i></span>
         <span id="alert-bell" title="Alerts" style="position:relative;cursor:pointer;margin-right:18px" onclick="toggleAlerts(event)"><i class="bi bi-bell" style="font-size:1.15rem"></i><span id="alert-badge" style="display:none;position:absolute;top:-7px;right:-9px;background:#dc2626;color:#fff;border-radius:10px;font-size:0.62rem;padding:1px 5px;min-width:16px;text-align:center"></span></span>
         <span class="status-dot online"></span>
