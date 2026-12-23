@@ -13,6 +13,7 @@ const SERVERS_FILE = '/usr/local/etc/coltan/ovpn-servers.json'
 const CLIENTS_FILE = '/usr/local/etc/coltan/ovpn-clients.json'
 const TWOFA_SCRIPT = '/usr/local/etc/coltan/ovpn-2fa-verify.js'
 const TWOFA_FAILS_FILE = '/usr/local/etc/coltan/ovpn-2fa-fails.json'
+const REMOVED_CERTS_FILE = '/usr/local/etc/coltan/ovpn-removed-certs.json'
 
 async function ensureDir() {
   await execAsync('mkdir -p /usr/local/etc/coltan')
@@ -195,10 +196,21 @@ async function setServerTwoFactor(id, require) {
 
 // ─── PKI ──────────────────────────────────────────────────────────────────────
 
+async function getRemovedCerts() {
+  try {
+    return JSON.parse(await fs.readFile(REMOVED_CERTS_FILE, 'utf8'))
+  } catch(e) { return [] }
+}
+
+async function saveRemovedCerts(list) {
+  await fs.writeFile(REMOVED_CERTS_FILE, JSON.stringify(list, null, 2))
+}
+
 async function getCertificates() {
   try {
     const indexFile = `${PKI_DIR}/index.txt`
     const content = await fs.readFile(indexFile, 'utf8')
+    const removed = await getRemovedCerts()
     const certs = []
     for (const line of content.trim().split('\n')) {
       if (!line.trim()) continue
@@ -208,10 +220,32 @@ async function getCertificates() {
       const cn = parts[5]?.match(/CN=([^/]+)/)?.[1] || parts[5]
       const serial = parts[3]
       const type = cn === 'server' ? 'server' : cn?.includes('CA') ? 'ca' : 'client'
+      if (removed.includes(cn)) continue
       certs.push({ cn, status, expiry, serial, type })
     }
     return certs
   } catch(e) { return [] }
+}
+
+// Borrado "de verdad" para un certificado de cliente: la PKI (easy-rsa) no permite sacar una
+// linea del index.txt sin romper la cadena de revocacion/CRL, asi que en vez de eso lo revocamos
+// (si todavia estaba valido -- si ya estaba revocado, seguir de largo sin error) y lo marcamos
+// como "removido" para que no vuelva a aparecer en el listado. Tambien saca cualquier cliente
+// (ovpn-clients.json) que estuviera usando ese mismo certificado, para que no quede un cliente
+// huerfano apuntando a un certificado que el admin pidio borrar.
+async function removeCertificate(cn) {
+  try { await revokeCert(cn) } catch(e) { /* ya estaba revocado, seguimos */ }
+  const removed = await getRemovedCerts()
+  if (!removed.includes(cn)) {
+    removed.push(cn)
+    await saveRemovedCerts(removed)
+  }
+  try {
+    const clients = await getClients()
+    const filtered = clients.filter(c => c.safeName !== cn)
+    if (filtered.length !== clients.length) await saveClients(filtered)
+  } catch(e) {}
+  return { success: true }
 }
 
 async function getCAInfo() {
@@ -612,7 +646,7 @@ async function getAllStatus() {
 }
 
 module.exports = {
-  getCertificates, getCAInfo, downloadCert, revokeCert, createClientCert,
+  getCertificates, getCAInfo, downloadCert, revokeCert, createClientCert, removeCertificate,
   getServers, addServer, deleteServer, startServer, stopServer, getServerStatus, getAllStatus,
   getClients, addClient, deleteClient, getClientOVPN,
   get2FAStatus, start2FASetup, confirm2FASetup, disable2FA, setServerTwoFactor, ensureDir

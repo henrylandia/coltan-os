@@ -1,7 +1,7 @@
 'use strict'
 
 const {
-  getCertificates, getCAInfo, downloadCert, revokeCert,
+  getCertificates, getCAInfo, downloadCert, revokeCert, removeCertificate,
   getServers, addServer, deleteServer, startServer, stopServer, getServerStatus, getAllStatus,
   getClients, addClient, deleteClient, getClientOVPN,
   get2FAStatus, start2FASetup, confirm2FASetup, disable2FA, setServerTwoFactor
@@ -103,6 +103,21 @@ async function openvpnRoutes(fastify, options) {
     try {
       await revokeCert(name)
       return { success: true }
+    } catch(e) {
+      return { success: false, error: e.message }
+    }
+  })
+
+  // Borrado real (revoca si hace falta + saca de la lista + saca el cliente asociado si lo hubiera).
+  // A diferencia de /revoke, esto funciona tambien sobre un certificado que ya estaba revocado.
+  fastify.post('/api/openvpn/certificates/delete', {
+    onRequest: [fastify.authenticate]
+  }, async (req, reply) => {
+    const { name } = req.body
+    if (!name) return reply.code(400).send({ error: 'name required' })
+    try {
+      const result = await removeCertificate(name)
+      return result
     } catch(e) {
       return { success: false, error: e.message }
     }

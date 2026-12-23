@@ -94,7 +94,7 @@ body { transition: background-color .25s ease, color .25s ease; -webkit-font-smo
 .btn-accent:active, .btn-report:active, .btn-speedtest:active { transform: translateY(0); box-shadow: none; }
 .form-control, .form-select { transition: border-color .2s ease, box-shadow .2s ease; }
 .form-control:focus, .form-select:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important; }
-.table { --bs-table-bg: transparent; --bs-table-color: var(--text-primary); --bs-table-border-color: var(--border); }
+.table { --bs-table-bg: transparent; --bs-table-color: var(--text-primary); --bs-table-border-color: var(--border); --bs-table-hover-bg: var(--hover); --bs-table-hover-color: var(--text-primary); }
 .table tbody tr { transition: background-color .15s ease; }
 .table tbody tr:hover { background: var(--hover); }
 

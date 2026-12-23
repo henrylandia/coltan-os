@@ -21,8 +21,9 @@
     .server-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; transition: border-color 0.2s; }
     .server-card:hover { border-color: var(--accent); }
     .server-name { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
-    .server-detail { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
-    .server-detail span { color: var(--text-primary); }
+    .server-info-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .server-detail { font-size: 0.78rem; color: var(--text-muted); background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; }
+    .server-detail span { display: block; color: var(--text-primary); font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
     .data-table { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
     .data-table table { margin: 0; }
     .data-table th { background: var(--bg-sidebar); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; border-color: var(--border); }
@@ -249,6 +250,20 @@
             <button class="btn btn-accent" onclick="downloadOVPN()"><i class="bi bi-download me-2"></i>Download .ovpn</button>
             <button class="btn btn-primary-soft" onclick="copyOVPN()"><i class="bi bi-clipboard me-2"></i>Copy</button>
           </div>
+          <div class="mt-4 pt-3" style="border-top:1px solid var(--border)">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <strong style="font-size:0.85rem;color:var(--text-primary)">Need a VPN app?</strong>
+              <button type="button" class="btn btn-primary-soft" id="vpn-app-help-btn" style="padding:0;border-radius:50%;width:20px;height:20px;line-height:1;font-size:0.75rem" onclick="toggleVpnAppHelp()" title="How to install and connect">?</button>
+            </div>
+            <div class="d-flex gap-2">
+              <a class="btn btn-primary-soft" href="https://openvpn.net/client/client-connect-vpn-for-windows/" target="_blank" rel="noopener"><i class="bi bi-windows me-2"></i>Windows app</a>
+              <a class="btn btn-primary-soft" href="https://openvpn.net/client/client-connect-vpn-for-linux/" target="_blank" rel="noopener"><i class="bi bi-ubuntu me-2"></i>Linux app</a>
+            </div>
+            <div id="vpn-app-help" style="display:none;font-size:0.82rem;color:var(--text-muted);background:var(--bg-dark);border-radius:8px;padding:12px 14px;margin-top:10px">
+              <div class="mb-2">On Windows: install the app above, open it, import this .ovpn file, and click Connect. Enter the authenticator code when it's asked for.</div>
+              <div>On Linux: install the app above, import this .ovpn file, and click Connect. Enter the authenticator code when it's asked for.</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -423,12 +438,12 @@
                 <span class="${s.type === 'site-to-site' ? 'badge-s2s' : 'badge-ra'}">${s.type === 'site-to-site' ? 'Site-to-Site' : 'Remote Access'}</span>
                 ${s.requireTwoFactor ? '<span class="badge-valid"><i class="bi bi-shield-check me-1"></i>2FA required</span>' : ''}
               </div>
-              <div class="row mt-3">
-                <div class="col-md-2"><div class="server-detail">Port<br><span>${s.port}/${s.proto.toUpperCase()}</span></div></div>
-                <div class="col-md-2"><div class="server-detail">Interface<br><span>${s.interface}</span></div></div>
-                <div class="col-md-3"><div class="server-detail">VPN Network<br><span>${s.network}/${s.netmask}</span></div></div>
-                <div class="col-md-2"><div class="server-detail">Connected<br><span>${s.connectedClients || 0} clients</span></div></div>
-                ${s.type === 'site-to-site' && s.siteNetwork ? `<div class="col-md-3"><div class="server-detail">Remote Network<br><span>${s.siteNetwork}</span></div></div>` : ''}
+              <div class="server-info-row mt-3">
+                <div class="server-detail">Port<span>${s.port}/${s.proto.toUpperCase()}</span></div>
+                <div class="server-detail">Interface<span>${s.interface}</span></div>
+                <div class="server-detail">VPN Network<span>${s.network}/${s.netmask}</span></div>
+                <div class="server-detail">Connected<span>${s.connectedClients || 0} clients</span></div>
+                ${s.type === 'site-to-site' && s.siteNetwork ? `<div class="server-detail">Remote Network<span>${s.siteNetwork}</span></div>` : ''}
               </div>
               ${s.clients && s.clients.length > 0 ? `
                 <div class="mt-3" style="background:var(--bg-dark);border-radius:8px;padding:10px;font-size:0.8rem">
@@ -442,7 +457,7 @@
                 : `<button class="btn btn-success-soft" onclick="startServer('${s.id}')"><i class="bi bi-play-fill me-1"></i>Start</button>`
               }
               <button class="${s.requireTwoFactor ? 'btn-danger-soft' : 'btn-primary-soft'} btn" onclick="toggleServer2FA('${s.id}','${s.name.replace(/'/g, "\\'")}',${!!s.requireTwoFactor})">
-                <i class="bi bi-shield-${s.requireTwoFactor ? 'x' : 'check'}"></i> ${s.requireTwoFactor ? '2FA off' : 'Require 2FA'}
+                <i class="bi bi-shield-${s.requireTwoFactor ? 'x' : 'check'}"></i> ${s.requireTwoFactor ? 'Disable 2FA' : 'Require 2FA'}
               </button>
               <button class="btn btn-danger-soft" onclick="deleteServer('${s.id}','${s.name}')">
                 <i class="bi bi-trash"></i>
@@ -600,11 +615,17 @@
       else showAlert(data.error, true)
     }
 
+    function toggleVpnAppHelp() {
+      const el = document.getElementById('vpn-app-help')
+      el.style.display = el.style.display === 'none' ? 'block' : 'none'
+    }
+
     function openDownload(id, name) {
       currentClientId = id
       currentClientName = name
       document.getElementById('download-title').innerHTML = '<i class="bi bi-download me-2"></i>' + name + ' — .ovpn'
       document.getElementById('ovpn-content').textContent = 'Enter IP and click Generate'
+      document.getElementById('vpn-app-help').style.display = 'none'
 
       const client = allClients.find(c => c.id === id)
       const server = client ? allServers.find(s => s.id === client.serverId) : null
@@ -853,11 +874,16 @@
     async function deleteCertAndClient(cn) {
       if (!confirm('Delete certificate "' + cn + '"? This will revoke it and cannot be undone.')) return
       try {
-        await fetch('/api/openvpn/certificates/revoke', {
+        const res = await fetch('/api/openvpn/certificates/delete', {
           method: 'POST', ...h, body: JSON.stringify({ name: cn })
         })
-        showAlert('Certificate "' + cn + '" revoked and deleted')
-        loadCertificates()
+        const data = await res.json()
+        if (data.success) {
+          showAlert('Certificate "' + cn + '" deleted')
+          loadCertificates()
+        } else {
+          showAlert(data.error || 'Error deleting certificate', true)
+        }
       } catch(e) {
         showAlert('Error deleting certificate', true)
       }
