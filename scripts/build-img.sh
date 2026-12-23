@@ -1,7 +1,10 @@
 #!/bin/sh
 # Coltan OS - arma una IMG de instalacion nueva a partir de la anterior (ejecutar en el 210 como root)
 # Uso: sh scripts/build-img.sh <imagen-base.img> <version>     ej: sh scripts/build-img.sh ColtanOS-v1.0033-installer.img 34
-# Pasos: copia la imagen base, la abre, poda lo innecesario, actualiza panel + instalador, cierra. Queda solo el .img, sin comprimir.
+# Pasos: copia la imagen base, la abre, poda lo innecesario, actualiza panel + instalador, llena de ceros el
+# espacio libre y comprime a .gz (no .xz: varias apps como Balena Etcher fallan/se cuelgan con .xz grandes
+# por quedarse sin RAM al intentar descomprimirlo entero en memoria; con .gz no tienen ese problema).
+# Queda el .img sin comprimir (para usarlo de base la proxima vez) + el .img.gz chico, listo para subir.
 set -e
 OUT=/opt/coltanos-iso/output
 BASE="$1"; VER="$2"
@@ -28,9 +31,14 @@ rm -rf $D/coltanos && mkdir $D/coltanos
 git archive HEAD | tar -x -C $D/coltanos
 tar -cf - backend/node_modules | tar -xf - -C $D/coltanos
 cc -O2 -o $D/coltan-installer installer/installer.c -lncurses
-# 3) cerrar el pool y liberar el md. Queda listo el .img, sin comprimir.
+# 3) ceros en el espacio libre (para que comprima bien), cerrar y comprimir a .gz
 cd /
+zfs set compression=off coltanos-live
+dd if=/dev/zero of=/mnt/liveimg/zero bs=1m 2>&1 | tail -1 || true
+rm -f /mnt/liveimg/zero
+zfs set compression=lz4 coltanos-live
 sync
 zpool export coltanos-live
 mdconfig -d -u "${MD#md}"
-ls -la $OUT/$NEW
+cd $OUT && gzip -9 -k -v "$NEW"
+ls -la $OUT/$NEW $OUT/$NEW.gz
