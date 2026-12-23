@@ -147,6 +147,44 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 16px;
     }
+    @media (max-width: 900px) { #panels-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { #panels-grid { grid-template-columns: 1fr; } }
+
+    /* ── Colapsar/expandir un widget ──────────────────────────────────────── */
+    .collapse-toggle { cursor: pointer; opacity: 0.45; font-size: 0.85rem; transition: opacity 0.15s; }
+    .collapse-toggle:hover { opacity: 1; color: var(--accent); }
+    .panel.collapsed > *:not(.panel-header) { display: none !important; }
+
+    /* ── Centro de Operaciones (SOC) ───────────────────────────────────────── */
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block;
+      box-shadow: 0 0 0 0 rgba(34,197,94,0.6); animation: livepulse 2s infinite;
+    }
+    @keyframes livepulse {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); }
+      100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+    }
+    #panel-secsummary { grid-column: 1 / -1; }
+    .soc-hero { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .soc-chip { padding: 2px 18px; border-right: 1px solid var(--border); }
+    .soc-chip:first-child { padding-left: 0; }
+    .soc-chip:last-child { border-right: none; }
+    .soc-chip-label {
+      font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.06em; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .soc-chip-value { font-size: 1.7rem; font-weight: 700; font-family: monospace; margin-top: 3px; color: var(--text-primary); }
+    @media (max-width: 700px) {
+      .soc-hero { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+      .soc-chip { border-right: none; }
+    }
+    .geo-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; max-width: 110px; }
+    .geo-bar-fill { display: block; height: 100%; background: #f87171; }
+    .trap-badge {
+      font-size: 0.65rem; color: #f59e0b; background: rgba(245,158,11,0.12);
+      border: 1px solid rgba(245,158,11,0.3); border-radius: 999px; padding: 1px 7px; margin-left: 6px;
+    }
   </style>
 </head>
 <body>
@@ -197,9 +235,72 @@
       <!-- Draggable panels -->
       <div id="panels-grid">
 
+        <div class="panel" id="panel-secsummary" draggable="true" ondragstart="dragStart(event,'panel-secsummary')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+          <div class="panel-header">
+            <span class="live-dot" style="margin-right:4px"></span><i class="bi bi-shield-check"></i>Centro de Operaciones <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted)">— últimas 24h</span>
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-secsummary')"></i>
+            <i class="bi bi-grip-vertical drag-icon"></i>
+          </div>
+          <div class="soc-hero">
+            <div class="soc-chip">
+              <div class="soc-chip-label"><i class="bi bi-shield-exclamation" style="color:#f87171"></i>Ataques bloqueados</div>
+              <div class="soc-chip-value" id="sec-attacks-24h">—</div>
+            </div>
+            <div class="soc-chip">
+              <div class="soc-chip-label"><i class="bi bi-bug" style="color:#f59e0b"></i>Honeypot</div>
+              <div class="soc-chip-value" id="sec-honeypot-24h">—</div>
+            </div>
+            <div class="soc-chip">
+              <div class="soc-chip-label"><i class="bi bi-lock" style="color:#a855f7"></i>En cuarentena ahora</div>
+              <div class="soc-chip-value" id="sec-quarantine-now">—</div>
+            </div>
+            <div class="soc-chip">
+              <div class="soc-chip-label"><i class="bi bi-globe2" style="color:#4f8ef7"></i>IPs atacantes únicos</div>
+              <div class="soc-chip-value" id="sec-uniqueips-24h">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-attacktimeline" draggable="true" ondragstart="dragStart(event,'panel-attacktimeline')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+          <div class="panel-header">
+            <i class="bi bi-graph-up"></i>Actividad de ataques (24h)
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-attacktimeline')"></i>
+            <i class="bi bi-grip-vertical drag-icon"></i>
+          </div>
+          <canvas id="attackTimelineChart" height="140"></canvas>
+        </div>
+
+        <div class="panel" id="panel-geocountries" draggable="true" ondragstart="dragStart(event,'panel-geocountries')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+          <div class="panel-header">
+            <i class="bi bi-flag"></i>Ataques por país
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-geocountries')"></i>
+            <i class="bi bi-grip-vertical drag-icon"></i>
+          </div>
+          <div id="geo-countries-list"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
+        </div>
+
+        <div class="panel" id="panel-honeypot" draggable="true" ondragstart="dragStart(event,'panel-honeypot')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+          <div class="panel-header clickable" onclick="window.location.href='/pages/security.html'">
+            <i class="bi bi-bug"></i>Honeypot — capturas recientes <i class="bi bi-box-arrow-up-right" style="font-size:0.65rem"></i>
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-honeypot')"></i>
+            <i class="bi bi-grip-vertical drag-icon"></i>
+          </div>
+          <div id="honeypot-feed"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
+        </div>
+
+        <div class="panel" id="panel-topattackers" draggable="true" ondragstart="dragStart(event,'panel-topattackers')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+          <div class="panel-header">
+            <i class="bi bi-trophy"></i>Top IPs atacantes
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-topattackers')"></i>
+            <i class="bi bi-grip-vertical drag-icon"></i>
+          </div>
+          <div id="top-attackers-list"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
+        </div>
+
         <div class="panel" id="panel-interfaces" draggable="true" ondragstart="dragStart(event,'panel-interfaces')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header">
             <i class="bi bi-ethernet"></i>Interfaces Activas
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-interfaces')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="ifaces-container"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
@@ -208,6 +309,7 @@
         <div class="panel" id="panel-services" draggable="true" ondragstart="dragStart(event,'panel-services')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header">
             <i class="bi bi-activity"></i>Servicios
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-services')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="services-container"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
@@ -216,6 +318,7 @@
         <div class="panel" id="panel-vpn" draggable="true" ondragstart="dragStart(event,'panel-vpn')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header">
             <i class="bi bi-shield-lock"></i>VPN
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-vpn')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="vpn-container"><div style="color:var(--text-muted);font-size:0.82rem">Cargando...</div></div>
@@ -224,6 +327,7 @@
         <div class="panel" id="panel-suricata" draggable="true" ondragstart="dragStart(event,'panel-suricata')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header clickable" onclick="openModal('suricata-modal');loadSuricataModal()">
             <i class="bi bi-shield-exclamation"></i>Suricata IDS/IPS <i class="bi bi-box-arrow-up-right" style="font-size:0.65rem"></i>
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-suricata')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="suricata-summary"></div>
@@ -232,6 +336,7 @@
         <div class="panel" id="panel-dns" draggable="true" ondragstart="dragStart(event,'panel-dns')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header clickable" onclick="openModal('dns-modal');loadDNSModal()">
             <i class="bi bi-ban"></i>DNS Blocker <i class="bi bi-box-arrow-up-right" style="font-size:0.65rem"></i>
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-dns')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="dns-summary"></div>
@@ -240,6 +345,7 @@
         <div class="panel" id="panel-sites" draggable="true" ondragstart="dragStart(event,'panel-sites')" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
           <div class="panel-header">
             <i class="bi bi-slash-circle"></i>Site Blocking
+            <i class="bi bi-chevron-up collapse-toggle" onclick="toggleWidgetCollapse(event,'panel-sites')"></i>
             <i class="bi bi-grip-vertical drag-icon"></i>
           </div>
           <div id="sites-summary"></div>
@@ -340,10 +446,11 @@
         <span><i class="bi bi-ui-checks-grid me-2"></i>Elegir ventanas</span>
         <span class="float-modal-close" onclick="closeModal('panel-picker-modal')">✕</span>
       </div>
-      <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">Por defecto solo se muestran los módulos activos. Fijá los que quieras ver siempre, estén activos o no — después acomodalos arrastrándolos.</div>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px">Tildá o destildá para mostrar u ocultar cada widget al instante. Sin tocar nada, se muestran solo los que estén activos — después acomodalos arrastrándolos.</div>
       <div id="panel-picker-list"></div>
-      <div style="margin-top:16px;text-align:right">
-        <button class="btn-save-layout" onclick="savePanelPicker()"><i class="bi bi-check2 me-1"></i>Listo</button>
+      <div style="margin-top:16px;display:flex;justify-content:space-between">
+        <button class="btn-reset-layout" onclick="resetPanelPicker()"><i class="bi bi-arrow-counterclockwise me-1"></i>Automático</button>
+        <button class="btn-save-layout" onclick="closeModal('panel-picker-modal')"><i class="bi bi-check2 me-1"></i>Listo</button>
       </div>
     </div>
   </div>
@@ -415,44 +522,191 @@
       'OpenVPN': '/pages/openvpn.html'
     }
 
-    // ── Ventanas (paneles) del dashboard ────────────────────────────────────────
-    // Por defecto, abajo de los 4 numeritos (CPU/Memoria/Disco/Uptime) solo se muestran los paneles
-    // de un modulo/servicio que este activo en este momento (ver setPanelVisible). "Fijar" un panel
-    // desde el selector de ventanas lo deja siempre visible, este activo o no.
+    // ── Widgets del dashboard: mostrar/ocultar y colapsar ───────────────────────
+    // Cada widget tiene un estado "activo ahora" calculado en cada carga (p.ej. VPN prendida
+    // o no). Por defecto se muestra solo si esta activo (o si no tiene ese concepto, siempre).
+    // El selector de ventanas permite forzar manualmente mostrar u ocultar cualquier widget
+    // (override), pisando ese calculo — el toggle es instantaneo, no hace falta "Guardar".
     const ALL_PANELS = [
+      { id: 'panel-secsummary', label: 'Centro de Operaciones', icon: 'bi-shield-check' },
+      { id: 'panel-attacktimeline', label: 'Actividad de ataques (24h)', icon: 'bi-graph-up' },
+      { id: 'panel-geocountries', label: 'Ataques por país', icon: 'bi-flag' },
+      { id: 'panel-honeypot', label: 'Honeypot — capturas recientes', icon: 'bi-bug' },
+      { id: 'panel-topattackers', label: 'Top IPs atacantes', icon: 'bi-trophy' },
+      { id: 'panel-interfaces', label: 'Interfaces Activas', icon: 'bi-ethernet' },
       { id: 'panel-services', label: 'Servicios', icon: 'bi-activity' },
       { id: 'panel-vpn', label: 'VPN', icon: 'bi-shield-lock' },
       { id: 'panel-suricata', label: 'Suricata IDS/IPS', icon: 'bi-shield-exclamation' },
       { id: 'panel-dns', label: 'DNS Blocker', icon: 'bi-ban' },
       { id: 'panel-sites', label: 'Site Blocking', icon: 'bi-slash-circle' }
     ]
-    function pinnedPanels() { try { return new Set(JSON.parse(localStorage.getItem('dashboard_pinned') || '[]')) } catch (e) { return new Set() } }
-    function savePinnedPanels(set) { localStorage.setItem('dashboard_pinned', JSON.stringify([...set])) }
+    const lastAutoActive = {}   // ultimo calculo de "activo ahora" por widget, para el selector
+    function widgetOverrides() { try { return JSON.parse(localStorage.getItem('dashboard_widget_overrides') || '{}') } catch (e) { return {} } }
+    function setWidgetOverride(id, val) {
+      const o = widgetOverrides()
+      if (val === null) delete o[id]; else o[id] = val
+      localStorage.setItem('dashboard_widget_overrides', JSON.stringify(o))
+    }
     function setPanelVisible(id, active) {
+      lastAutoActive[id] = !!active
       const el = document.getElementById(id)
       if (!el) return
-      el.style.display = (active || pinnedPanels().has(id)) ? '' : 'none'
+      const ov = widgetOverrides()
+      const visible = Object.prototype.hasOwnProperty.call(ov, id) ? ov[id] : active
+      el.style.display = visible ? '' : 'none'
     }
     function openPanelPicker() {
-      const pinned = pinnedPanels()
+      const ov = widgetOverrides()
       const box = document.getElementById('panel-picker-list')
-      box.innerHTML = ALL_PANELS.map(p => `
+      box.innerHTML = ALL_PANELS.map(p => {
+        const auto = lastAutoActive[p.id] !== false   // sin dato previo asumimos activo
+        const hasOv = Object.prototype.hasOwnProperty.call(ov, p.id)
+        const checked = hasOv ? ov[p.id] : auto
+        const hint = !hasOv && !auto ? '<span style="font-size:0.68rem;color:var(--text-muted)">(inactivo ahora)</span>' : ''
+        return `
         <label style="display:flex;align-items:center;gap:10px;padding:9px 4px;cursor:pointer;border-bottom:1px solid var(--border)">
-          <input type="checkbox" data-panel="${p.id}" ${pinned.has(p.id) ? 'checked' : ''}>
+          <input type="checkbox" data-panel="${p.id}" ${checked ? 'checked' : ''} onchange="panelPickerToggle('${p.id}', this.checked)">
           <i class="bi ${p.icon}"></i>
           <span style="flex:1">${p.label}</span>
-          <span style="font-size:0.72rem;color:var(--text-muted)">Fijar</span>
-        </label>`).join('')
+          ${hint}
+        </label>`
+      }).join('')
       openModal('panel-picker-modal')
     }
-    function savePanelPicker() {
-      const set = new Set()
-      document.querySelectorAll('#panel-picker-list input[type=checkbox]').forEach(cb => { if (cb.checked) set.add(cb.dataset.panel) })
-      savePinnedPanels(set)
-      ALL_PANELS.forEach(p => { if (set.has(p.id)) { const el = document.getElementById(p.id); if (el) el.style.display = '' } })
-      closeModal('panel-picker-modal')
-      loadDashboard()
+    function panelPickerToggle(id, checked) {
+      setWidgetOverride(id, checked)
+      setPanelVisible(id, lastAutoActive[id] !== false)
     }
+    function resetPanelPicker() {
+      localStorage.removeItem('dashboard_widget_overrides')
+      ALL_PANELS.forEach(p => setPanelVisible(p.id, lastAutoActive[p.id] !== false))
+      openPanelPicker()
+    }
+
+    // ── Colapsar/expandir un widget (se guarda y sobrevive a recargar) ─────────
+    function collapsedWidgets() { try { return new Set(JSON.parse(localStorage.getItem('dashboard_collapsed_widgets') || '[]')) } catch (e) { return new Set() } }
+    function toggleWidgetCollapse(e, id) {
+      if (e) e.stopPropagation()
+      const el = document.getElementById(id)
+      if (!el) return
+      const isCollapsed = el.classList.toggle('collapsed')
+      const set = collapsedWidgets()
+      if (isCollapsed) set.add(id); else set.delete(id)
+      localStorage.setItem('dashboard_collapsed_widgets', JSON.stringify([...set]))
+      const icon = el.querySelector('.collapse-toggle')
+      if (icon) icon.className = 'bi ' + (isCollapsed ? 'bi-chevron-down' : 'bi-chevron-up') + ' collapse-toggle'
+    }
+    function applyCollapsedState() {
+      collapsedWidgets().forEach(id => {
+        const el = document.getElementById(id)
+        if (!el) return
+        el.classList.add('collapsed')
+        const icon = el.querySelector('.collapse-toggle')
+        if (icon) icon.className = 'bi bi-chevron-down collapse-toggle'
+      })
+    }
+    applyCollapsedState()
+
+    // ── Centro de Operaciones: helpers ──────────────────────────────────────────
+    function ccFlag(cc) {
+      if (!cc || cc.length !== 2) return '🌐'
+      return cc.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)))
+    }
+    function agoShort(ts) {
+      const s = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+      if (s < 60) return 'ahora'
+      if (s < 3600) return Math.floor(s / 60) + 'm'
+      if (s < 86400) return Math.floor(s / 3600) + 'h'
+      return Math.floor(s / 86400) + 'd'
+    }
+    function buildHourlyBuckets(rows) {
+      const now = Math.floor(Date.now() / 1000)
+      const hourStart = now - (now % 3600)
+      const map = new Map((rows || []).map(r => [r.period, r.total]))
+      const out = []
+      for (let i = 23; i >= 0; i--) { const t = hourStart - i * 3600; out.push({ t, total: map.get(t) || 0 }) }
+      return out
+    }
+    const attackChart = new Chart(document.getElementById('attackTimelineChart'), {
+      type: 'bar',
+      data: { labels: Array(24).fill(''), datasets: [{ data: Array(24).fill(0), backgroundColor: '#f87171', borderRadius: 3, maxBarThickness: 18 }] },
+      options: {
+        responsive: true, animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+          y: { beginAtZero: true, grid: { color: 'rgba(128,128,128,0.18)' }, ticks: { color: '#64748b', font: { size: 10 }, precision: 0 } }
+        }
+      }
+    })
+    async function loadSecOps() {
+      try {
+        const now = Date.now()
+        const from24h = new Date(now - 86400000).toISOString()
+        const [tlRes, hpRes, qRes, ctryRes, topRes] = await Promise.all([
+          fetch('/api/reports/attacks/timeline?groupBy=hour&from=' + encodeURIComponent(from24h), { headers: h.headers }),
+          fetch('/api/honeypot', { headers: h.headers }),
+          fetch('/api/quarantine', { headers: h.headers }),
+          fetch('/api/reports/attacks/by-country?limit=8&from=' + encodeURIComponent(from24h), { headers: h.headers }),
+          fetch('/api/reports/attacks/top-ips?limit=200&from=' + encodeURIComponent(from24h), { headers: h.headers })
+        ])
+        const tl = await tlRes.json().catch(() => ({ timeline: [] }))
+        const hp = await hpRes.json().catch(() => ({ events: [] }))
+        const q = await qRes.json().catch(() => ({ entries: [] }))
+        const ctry = await ctryRes.json().catch(() => ({ countries: [] }))
+        const top = await topRes.json().catch(() => ({ ips: [] }))
+
+        const buckets = buildHourlyBuckets(tl.timeline)
+        const total24h = buckets.reduce((a, b) => a + b.total, 0)
+        attackChart.data.labels = buckets.map(b => new Date(b.t * 1000).getHours() + 'h')
+        attackChart.data.datasets[0].data = buckets.map(b => b.total)
+        attackChart.update()
+
+        const hpEvents = hp.events || []
+        const hp24h = hpEvents.filter(e => now - e.ts < 86400000)
+        const ips = top.ips || []
+
+        document.getElementById('sec-attacks-24h').textContent = total24h.toLocaleString()
+        document.getElementById('sec-honeypot-24h').textContent = hp24h.reduce((a, e) => a + (e.count || 1), 0).toLocaleString()
+        document.getElementById('sec-quarantine-now').textContent = (q.entries || []).length
+        document.getElementById('sec-uniqueips-24h').textContent = ips.length + (ips.length >= 200 ? '+' : '')
+
+        setPanelVisible('panel-secsummary', true)
+        setPanelVisible('panel-attacktimeline', true)
+
+        const countries = ctry.countries || []
+        const maxC = Math.max(1, ...countries.map(c => c.total))
+        document.getElementById('geo-countries-list').innerHTML = countries.length ? countries.map(c => `
+          <div class="geo-row">
+            <span>${ccFlag(c.country_code)} ${c.country || c.country_code || '—'}</span>
+            <span style="display:flex;align-items:center;gap:8px">
+              <span class="geo-bar-track"><span class="geo-bar-fill" style="width:${Math.round(c.total / maxC * 100)}%"></span></span>
+              <span class="geo-count">${c.total}</span>
+            </span>
+          </div>`).join('') : '<div style="color:var(--text-muted);font-size:0.82rem">Sin ataques registrados en las últimas 24h.</div>'
+        setPanelVisible('panel-geocountries', countries.length > 0)
+
+        document.getElementById('honeypot-feed').innerHTML = hpEvents.length ? hpEvents.slice(0, 8).map(e => `
+          <div class="geo-row">
+            <span style="font-family:monospace">${e.ip}${e.trap ? `<span class="trap-badge">${e.trap}</span>` : ''}</span>
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:0.72rem;color:var(--text-muted)">${e.service || ('puerto ' + e.port)} · ${agoShort(e.ts)}</span>
+              ${e.count > 1 ? `<span class="geo-count">x${e.count}</span>` : ''}
+            </span>
+          </div>`).join('') : '<div style="color:var(--text-muted);font-size:0.82rem">Sin capturas todavía.</div>'
+        setPanelVisible('panel-honeypot', hpEvents.length > 0)
+
+        document.getElementById('top-attackers-list').innerHTML = ips.length ? ips.slice(0, 8).map(r => `
+          <div class="geo-row">
+            <span>${ccFlag(r.country_code)} <span style="font-family:monospace">${r.src_ip}</span>${r.isp ? ` <span style="color:var(--text-muted);font-size:0.7rem">${r.isp}</span>` : ''}</span>
+            <span class="geo-count">${r.total}</span>
+          </div>`).join('') : '<div style="color:var(--text-muted);font-size:0.82rem">Sin ataques registrados en las últimas 24h.</div>'
+        setPanelVisible('panel-topattackers', ips.length > 0)
+      } catch (e) { console.error('SecOps error:', e) }
+    }
+    setPanelVisible('panel-interfaces', true)
+    loadSecOps()
+    setInterval(loadSecOps, 20000)
 
     // ── Interface modal ──────────────────────────────────────────────────────
     function openIfaceModal(name, ip, status, rxRate, txRate) {
