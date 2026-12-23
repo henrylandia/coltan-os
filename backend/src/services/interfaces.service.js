@@ -56,22 +56,55 @@ async function getPhysicalInterfaces() {
   } catch(e) { return [] }
 }
 
+// Interfaces virtuales creadas por otros servicios de Coltan OS (OpenVPN, WireGuard):
+// no son interfaces fisicas asignables a un rol WAN/LAN/OPT, asi que se detectan por
+// nombre y se marcan como "virtual" — el frontend las muestra con su propia etiqueta
+// y no permite editarlas como si fueran una interfaz de red real.
+function virtualInterfaceRole(name) {
+  if (/^tun\d+$/.test(name) || /^tap\d+$/.test(name)) return 'OpenVPN'
+  if (/^wg\d+$/.test(name)) return 'WireGuard'
+  return null
+}
+
 async function getInterfacesWithRoles() {
   const [physical, assignments] = await Promise.all([
     getPhysicalInterfaces(),
     getAssignments()
   ])
-  return physical.map(iface => ({
-    ...iface,
-    role: assignments[iface.name]?.role || 'unassigned',
-    description: assignments[iface.name]?.description || '',
-    vlan: !!(assignments[iface.name]?.vlan && assignments[iface.name]?.role === 'WAN'),
-    tag: assignments[iface.name]?.tag || null,
-    parent: assignments[iface.name]?.parent || null
-  }))
+  return physical.map(iface => {
+    const virtualRole = virtualInterfaceRole(iface.name)
+    if (virtualRole) {
+      return {
+        ...iface,
+        role: virtualRole,
+        description: '',
+        vlan: false,
+        tag: null,
+        parent: null,
+        virtual: true,
+        // tun/wg no siempre reportan "status:" en ifconfig (no tienen media fisica) —
+        // si tiene una IP asignada, el tunel esta activo de verdad, mas confiable que
+        // depender de una linea de status que estos dispositivos no siempre imprimen.
+        status: iface.ip ? 'active' : iface.status
+      }
+    }
+    return {
+      ...iface,
+      role: assignments[iface.name]?.role || 'unassigned',
+      description: assignments[iface.name]?.description || '',
+      vlan: !!(assignments[iface.name]?.vlan && assignments[iface.name]?.role === 'WAN'),
+      tag: assignments[iface.name]?.tag || null,
+      parent: assignments[iface.name]?.parent || null,
+      virtual: false
+    }
+  })
 }
 
 async function setInterfaceRole(name, role, description) {
+  // Las interfaces virtuales (tun/wg) no se asignan a mano, las maneja su propio servicio
+  if (virtualInterfaceRole(name)) {
+    return { success: false, error: 'This is a virtual interface managed by OpenVPN/WireGuard, it cannot be reassigned' }
+  }
   // Enable IP forwarding when assigning LAN/OPT role
   if (role === 'LAN' || role === 'OPT') {
     try { await execAsync('sysctl net.inet.ip.forwarding=1 2>/dev/null') } catch(e) {}

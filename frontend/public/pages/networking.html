@@ -26,6 +26,7 @@
     .badge-opt { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); padding: 3px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-vlan { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); padding: 3px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-unassigned { background: rgba(100,116,139,0.15); color: #64748b; border: 1px solid rgba(100,116,139,0.3); padding: 3px 12px; border-radius: 999px; font-size: 0.75rem; }
+    .badge-virtual { background: rgba(79,142,247,0.15); color: var(--accent); border: 1px solid rgba(79,142,247,0.3); padding: 3px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-active { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; }
     .badge-inactive { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; }
     .iface-detail { font-size: 0.85rem; color: var(--text-muted); }
@@ -411,6 +412,7 @@
 
     function roleBadge(role, isVlan) {
       if (isVlan) return `<span class="badge-vlan">VLAN</span>`
+      if (role === 'OpenVPN' || role === 'WireGuard') return `<span class="badge-virtual">${role}</span>`
       const map = { 'WAN':'badge-wan','LAN':'badge-lan','OPT1':'badge-opt','OPT2':'badge-opt','OPT3':'badge-opt','unassigned':'badge-unassigned' }
       return `<span class="${map[role] || 'badge-unassigned'}">${role}</span>`
     }
@@ -438,7 +440,7 @@
               <span class="${iface.status === 'active' ? 'badge-active' : 'badge-inactive'}">${iface.status}</span>
               ${iface.vlan && !isVlanWan(iface) ? `<span style="font-size:0.75rem;color:#a855f7">tag ${iface.tag} → ${iface.parent}</span>` : ''}
             </div>
-            ${!iface.vlan ? `<button class="btn btn-accent btn-sm" onclick="openEditInterface('${iface.name}')">
+            ${!iface.vlan && !iface.virtual ? `<button class="btn btn-accent btn-sm" onclick="openEditInterface('${iface.name}')">
               <i class="bi bi-pencil me-1"></i>Edit
             </button>` : ''}
           </div>

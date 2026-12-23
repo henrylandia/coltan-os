@@ -27,6 +27,7 @@
     .btn-accent { background: var(--accent); border: none; color: white; padding: 6px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; }
     .btn-accent:hover { opacity: 0.85; color: white; }
     .btn-danger-soft { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #f87171; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; }
+    .btn-primary-soft { background: rgba(79,142,247,0.15); border: 1px solid rgba(79,142,247,0.3); color: var(--accent); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; }
     .btn-success-soft { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; padding: 6px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
     .btn-warning-soft { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: #f59e0b; padding: 6px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; }
     .modal-content { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); }
@@ -210,6 +211,54 @@
     </div>
   </div>
 
+  <!-- Active Leases Modal (por subnet) -->
+  <div class="modal fade" id="subnetLeasesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="leases-modal-title"><i class="bi bi-list-ul me-2"></i>Active Leases</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="data-table mb-0">
+            <table class="table table-dark table-hover mb-0">
+              <thead>
+                <tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Connected for</th><th></th></tr>
+              </thead>
+              <tbody id="subnet-leases-body"><tr><td colspan="5" class="text-muted">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-soft" onclick="clearSubnetLeasesNow()"><i class="bi bi-eraser me-1"></i>Clear Leases</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Lease Time Modal -->
+  <div class="modal fade" id="leaseTimeModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-clock-history me-2"></i>Lease Time</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Hours before a disconnected IP becomes available again</label>
+            <input type="number" min="1" class="form-control" id="lease-time-hours">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-accent" onclick="saveLeaseTime()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script src="../js/sidebar.js"></script>
   <script src="../js/nettools.js"></script>
@@ -284,9 +333,17 @@
                 <div class="subnet-detail">Lease time: <span>${leaseH}h</span></div>
                 <div class="subnet-detail">Reservations: <span>${reservations.length}</span></div>
               </div>
-              <button class="btn btn-danger-soft" onclick="deleteSubnet(${s.id})">
-                <i class="bi bi-trash"></i> Delete
-              </button>
+              <div style="display:flex;gap:6px;flex-shrink:0">
+                <button class="btn btn-primary-soft" onclick="openLeasesModal(${s.id}, '${s.subnet}')">
+                  <i class="bi bi-list-ul"></i> View Active Leases
+                </button>
+                <button class="btn btn-primary-soft" onclick="openLeaseTimeModal(${s.id}, ${leaseH})">
+                  <i class="bi bi-clock-history"></i> Edit
+                </button>
+                <button class="btn btn-danger-soft" onclick="deleteSubnet(${s.id})">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+              </div>
             </div>
             ${reservations.length > 0 ? `
               <div class="mt-3">
@@ -330,6 +387,89 @@
             <td><span class="lease-active"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem"></i>Active</span></td>
           </tr>`
       }).join('')
+    }
+
+    function humanizeDuration(seconds) {
+      if (seconds < 0) seconds = 0
+      const d = Math.floor(seconds / 86400)
+      const hh = Math.floor((seconds % 86400) / 3600)
+      const mm = Math.floor((seconds % 3600) / 60)
+      if (d > 0) return `${d}d ${hh}h`
+      if (hh > 0) return `${hh}h ${mm}m`
+      return `${mm}m`
+    }
+
+    let currentLeasesSubnetId = null
+
+    async function openLeasesModal(subnetId, subnetLabel) {
+      currentLeasesSubnetId = subnetId
+      document.getElementById('leases-modal-title').innerHTML = '<i class="bi bi-list-ul me-2"></i>' + subnetLabel + ' — Active Leases'
+      new bootstrap.Modal(document.getElementById('subnetLeasesModal')).show()
+      await reloadSubnetLeases()
+    }
+
+    async function reloadSubnetLeases() {
+      const tbody = document.getElementById('subnet-leases-body')
+      tbody.innerHTML = '<tr><td colspan="5" class="text-muted">Loading...</td></tr>'
+      const res = await fetch('/api/dhcp/leases', { headers: h.headers })
+      const data = await res.json()
+      const leases = (data.leases || []).filter(l => String(l.subnet_id) === String(currentLeasesSubnetId))
+      if (leases.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-muted">No active leases</td></tr>'
+        return
+      }
+      const now = Date.now() / 1000
+      tbody.innerHTML = leases.map(l => {
+        const expire = parseInt(l.expire) || 0
+        const validLifetime = parseInt(l.valid_lifetime) || 0
+        const startedAt = expire - validLifetime
+        const connectedFor = humanizeDuration(now - startedAt)
+        return `
+          <tr>
+            <td class="mono">${l.address || '—'}</td>
+            <td class="mono">${l.hwaddr || '—'}</td>
+            <td>${l.hostname || '—'}</td>
+            <td>${connectedFor}</td>
+            <td><button class="btn btn-danger-soft btn-sm" onclick="kickLease('${l.address}')"><i class="bi bi-x-lg"></i></button></td>
+          </tr>`
+      }).join('')
+    }
+
+    async function kickLease(ip) {
+      if (!confirm(`Disconnect ${ip}?`)) return
+      const res = await fetch(`/api/dhcp/leases/${encodeURIComponent(ip)}`, { method: 'DELETE', ...h, body: '{}' })
+      const data = await res.json()
+      if (data.success) { showAlert('Lease removed'); reloadSubnetLeases() }
+      else showAlert(data.error || 'Error removing lease', true)
+    }
+
+    async function clearSubnetLeasesNow() {
+      if (!currentLeasesSubnetId) return
+      if (!confirm('Clear ALL active leases for this subnet? All connected clients will be disconnected.')) return
+      const res = await fetch(`/api/dhcp/subnets/${currentLeasesSubnetId}/leases`, { method: 'DELETE', ...h, body: '{}' })
+      const data = await res.json()
+      if (data.success) { showAlert('Leases cleared'); reloadSubnetLeases() }
+      else showAlert(data.error || 'Error clearing leases', true)
+    }
+
+    let currentLeaseTimeSubnetId = null
+
+    function openLeaseTimeModal(subnetId, currentHours) {
+      currentLeaseTimeSubnetId = subnetId
+      document.getElementById('lease-time-hours').value = currentHours
+      new bootstrap.Modal(document.getElementById('leaseTimeModal')).show()
+    }
+
+    async function saveLeaseTime() {
+      const hours = document.getElementById('lease-time-hours').value
+      if (!hours || hours < 1) return showAlert('Enter a valid number of hours', true)
+      const res = await fetch(`/api/dhcp/subnets/${currentLeaseTimeSubnetId}/lease-time`, {
+        method: 'POST', ...h, body: JSON.stringify({ hours })
+      })
+      const data = await res.json()
+      bootstrap.Modal.getInstance(document.getElementById('leaseTimeModal')).hide()
+      if (data.success) { showAlert('Lease time updated and Kea restarted'); loadSubnets() }
+      else showAlert(data.error || 'Error updating lease time', true)
     }
 
     async function loadReservations() {

@@ -4,9 +4,11 @@ const { exec } = require('child_process')
 const { promisify } = require('util')
 const execAsync = promisify(exec)
 const fs = require('fs').promises
+const net = require('net')
 
 const KEA_CONF = '/usr/local/etc/kea/kea-dhcp4.conf'
 const LEASES_FILE = '/var/db/kea/dhcp4.leases'
+const CTRL_SOCKET = '/var/run/kea/kea4-ctrl-socket'
 
 async function getStatus() {
   try {
@@ -15,13 +17,52 @@ async function getStatus() {
   } catch(e) { return { running: false } }
 }
 
+// El canal de control de Kea (socket unix) es lo unico que permite borrar o "vaciar"
+// leases sin tocar el archivo por abajo del servidor en caliente (eso corre el riesgo
+// de que Kea lo pise de nuevo al hacer flush de su estado en memoria). Si la config
+// existente no lo tiene (instalaciones viejas), se agrega solo, una vez.
+function ensureControlSocket(config) {
+  if (config.Dhcp4['control-socket']) return config
+  config.Dhcp4['control-socket'] = { 'socket-type': 'unix', 'socket-name': CTRL_SOCKET }
+  return config
+}
+
 async function getConfig() {
   try {
     const content = await fs.readFile(KEA_CONF, 'utf8')
-    return JSON.parse(content)
+    let config = JSON.parse(content)
+    const before = JSON.stringify(config)
+    config = ensureControlSocket(config)
+    if (JSON.stringify(config) !== before) await fs.writeFile(KEA_CONF, JSON.stringify(config, null, 2))
+    return config
   } catch(e) {
-    return { Dhcp4: { 'interfaces-config': { interfaces: [] }, 'lease-database': { type: 'memfile', persist: true, name: LEASES_FILE }, subnet4: [], 'option-data': [] } }
+    return { Dhcp4: {
+      'interfaces-config': { interfaces: [] },
+      'lease-database': { type: 'memfile', persist: true, name: LEASES_FILE },
+      'control-socket': { 'socket-type': 'unix', 'socket-name': CTRL_SOCKET },
+      subnet4: [], 'option-data': []
+    } }
   }
+}
+
+// Manda un comando al canal de control de Kea (requiere que este corriendo y escuchando
+// en CTRL_SOCKET). Protocolo: un JSON por linea, Kea responde con otro JSON y cierra.
+function sendKeaCommand(command, args) {
+  return new Promise(resolve => {
+    const client = net.createConnection(CTRL_SOCKET)
+    let data = ''
+    let settled = false
+    const finish = (result) => { if (!settled) { settled = true; client.destroy(); resolve(result) } }
+    client.setTimeout(3000)
+    client.on('connect', () => client.end(JSON.stringify({ command, arguments: args || {} })))
+    client.on('data', chunk => { data += chunk })
+    client.on('end', () => {
+      try { finish(JSON.parse(data)) }
+      catch(e) { finish({ result: 1, text: 'Respuesta invalida de Kea' }) }
+    })
+    client.on('timeout', () => finish({ result: 1, text: 'Timeout hablando con Kea (esta corriendo?)' }))
+    client.on('error', (e) => finish({ result: 1, text: e.message }))
+  })
 }
 
 async function saveConfig(config) {
@@ -138,6 +179,36 @@ async function getLeases() {
   } catch(e) { return [] }
 }
 
+// Kicker un solo lease (ej. boton "X" en la ventana de leases activos de un subnet).
+async function deleteLease(ip) {
+  const result = await sendKeaCommand('lease4-del', { 'ip-address': ip })
+  if (result.result === 0) return { success: true }
+  return { success: false, error: result.text || 'No se pudo borrar el lease' }
+}
+
+// "Clear Leases" de un subnet puntual (boton dentro de la misma ventana). lease4-wipe
+// borra todos los leases activos de ese subnet-id sin afectar a los demas subnets.
+async function clearSubnetLeases(subnetId) {
+  const result = await sendKeaCommand('lease4-wipe', { 'subnet-id': parseInt(subnetId) })
+  // Kea devuelve result:3 ("empty") cuando no habia ningun lease para borrar -- no es un error.
+  if (result.result === 0 || result.result === 3) return { success: true }
+  return { success: false, error: result.text || 'No se pudieron borrar los leases' }
+}
+
+// Cambia el lease time (valid-lifetime) de un subnet ya creado, sin tener que borrarlo
+// y recrearlo. hours llega desde el modal de edicion del lado del panel.
+async function updateSubnetLeaseTime(id, hours) {
+  const config = await getConfig()
+  const subnet = (config.Dhcp4.subnet4 || []).find(s => s.id === parseInt(id))
+  if (!subnet) return { success: false, error: 'Subnet not found' }
+  const seconds = parseInt(hours) * 3600
+  if (!seconds || seconds < 60) return { success: false, error: 'Lease time invalido' }
+  subnet['valid-lifetime'] = seconds
+  await saveConfig(config)
+  restartKea() // non-blocking
+  return { success: true }
+}
+
 // Verifica que las interfaces referenciadas en la config de Kea existan fisicamente
 // y las limpia automaticamente si fueron removidas del hardware (evita que Kea falle al arrancar)
 async function pruneMissingInterfaces() {
@@ -185,4 +256,4 @@ async function restartKea() {
   try { await execAsync('service kea restart 2>/dev/null') } catch(e) {}
 }
 
-module.exports = { getStatus, getConfig, saveConfig, getSubnets, addSubnet, deleteSubnet, addReservation, deleteReservation, getLeases, startKea, stopKea, restartKea, pruneMissingInterfaces }
+module.exports = { getStatus, getConfig, saveConfig, getSubnets, addSubnet, deleteSubnet, addReservation, deleteReservation, getLeases, deleteLease, clearSubnetLeases, updateSubnetLeaseTime, startKea, stopKea, restartKea, pruneMissingInterfaces }

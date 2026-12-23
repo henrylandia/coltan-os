@@ -2,7 +2,7 @@
 
 const {
   getStatus, getSubnets, addSubnet, deleteSubnet,
-  addReservation, deleteReservation, getLeases,
+  addReservation, deleteReservation, getLeases, deleteLease, clearSubnetLeases, updateSubnetLeaseTime,
   startKea, stopKea, restartKea
 } = require('../services/dhcp.service')
 
@@ -39,6 +39,20 @@ async function dhcpRoutes(fastify, options) {
 
   fastify.get('/api/dhcp/leases', { onRequest: [fastify.authenticate] }, async (req, reply) => {
     return { leases: await getLeases() }
+  })
+
+  fastify.delete('/api/dhcp/leases/:ip', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    return await deleteLease(req.params.ip)
+  })
+
+  fastify.delete('/api/dhcp/subnets/:id/leases', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    return await clearSubnetLeases(req.params.id)
+  })
+
+  fastify.post('/api/dhcp/subnets/:id/lease-time', { onRequest: [fastify.authenticate] }, async (req, reply) => {
+    const { hours } = req.body
+    if (!hours) return reply.code(400).send({ error: 'hours required' })
+    return await updateSubnetLeaseTime(req.params.id, hours)
   })
 
   fastify.post('/api/dhcp/leases/clear', { onRequest: [fastify.authenticate] }, async (req, reply) => {
