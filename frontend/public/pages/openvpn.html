@@ -235,6 +235,7 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <div id="download-2fa-note" style="display:none;border-radius:8px;padding:10px 14px;font-size:0.82rem;margin-bottom:14px"></div>
           <div class="mb-3">
             <label class="form-label">Server Public IP or Domain</label>
             <input type="text" class="form-control" id="pub-ip" placeholder="1.2.3.4 or mivpn.dominio.com">
@@ -351,6 +352,7 @@
     let currentClientName = null
     let currentCertName = null
     let allServers = []
+    let allClients = []
 
     function showTab(tab, el) {
       ['servers','clients','certificates'].forEach(t => {
@@ -362,15 +364,15 @@
       if (tab === 'clients') loadClients()
     }
 
-    function showAlert(msg, isError) {
+    function showAlert(msg, isError, ms) {
       if (isError) {
         document.getElementById('alert-error-text').textContent = msg
         document.getElementById('alert-error').style.display = 'block'
-        setTimeout(() => document.getElementById('alert-error').style.display = 'none', 4000)
+        setTimeout(() => document.getElementById('alert-error').style.display = 'none', ms || 4000)
       } else {
         document.getElementById('alert-text').textContent = msg
         document.getElementById('alert-success').style.display = 'block'
-        setTimeout(() => document.getElementById('alert-success').style.display = 'none', 3000)
+        setTimeout(() => document.getElementById('alert-success').style.display = 'none', ms || 3000)
       }
     }
 
@@ -487,14 +489,19 @@
       if (!confirm(msg)) return
       const res = await fetch('/api/openvpn/servers/' + id + '/2fa', { method: 'POST', ...h, body: JSON.stringify({ require: turningOn }) })
       const data = await res.json()
-      if (data.success) { showAlert(turningOn ? '2FA now required on "' + name + '"' : '2FA no longer required on "' + name + '"'); loadServers() }
-      else showAlert(data.error || 'Error', true)
+      if (data.success) {
+        showAlert(turningOn
+          ? '2FA now required on "' + name + '". Re-download and re-import the .ovpn for every existing client of this server — files downloaded before now will not ask for the code.'
+          : '2FA no longer required on "' + name + '"', false, turningOn ? 9000 : 3000)
+        loadServers()
+      } else showAlert(data.error || 'Error', true)
     }
 
     async function loadClients() {
       const res = await fetch('/api/openvpn/clients', { headers: h.headers })
       const data = await res.json()
       const tbody = document.getElementById('clients-body')
+      allClients = data.clients || []
       if (!data.clients || data.clients.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-muted">No VPN clients yet</td></tr>'
         return
@@ -574,6 +581,26 @@
       currentClientName = name
       document.getElementById('download-title').innerHTML = '<i class="bi bi-download me-2"></i>' + name + ' — .ovpn'
       document.getElementById('ovpn-content').textContent = 'Enter IP and click Generate'
+
+      const client = allClients.find(c => c.id === id)
+      const server = client ? allServers.find(s => s.id === client.serverId) : null
+      const note = document.getElementById('download-2fa-note')
+      if (server && server.requireTwoFactor) {
+        note.style.background = 'rgba(34,197,94,0.1)'
+        note.style.border = '1px solid rgba(34,197,94,0.3)'
+        note.style.color = '#22c55e'
+        note.innerHTML = '<i class="bi bi-shield-check me-2"></i>This server requires 2FA — this config will ask for the authenticator code when connecting.'
+        note.style.display = 'block'
+      } else if (server) {
+        note.style.background = 'rgba(245,158,11,0.1)'
+        note.style.border = '1px solid rgba(245,158,11,0.3)'
+        note.style.color = '#f59e0b'
+        note.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i>This server does not require 2FA yet — this config uses the certificate only. If you turn on "Require 2FA" later, re-download and re-import this file.'
+        note.style.display = 'block'
+      } else {
+        note.style.display = 'none'
+      }
+
       new bootstrap.Modal(document.getElementById('downloadModal')).show()
     }
 
