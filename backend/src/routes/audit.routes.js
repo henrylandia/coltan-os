@@ -34,6 +34,10 @@ async function auditRoutes(fastify) {
     reply.type('application/pdf')
     return fs.createReadStream(p)
   })
-  fastify.delete('/api/audit/reports/:id', auth, async (req) => audit.deleteReport(req.params.id))
+  fastify.delete('/api/audit/reports/:id', auth, async (req, reply) => {
+    const r = audit.deleteReport(req.params.id)
+    if (!r.success) return reply.code(500).send(r)
+    return r
+  })
 }
 module.exports = auditRoutes

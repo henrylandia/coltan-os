@@ -356,10 +356,17 @@ function getReportPdfPath(id) {
   const p = path.join(REPORTS_DIR, id + '.pdf')
   return fs.existsSync(p) ? p : null
 }
+// Antes esto tragaba cualquier error de fs.unlinkSync y siempre devolvía success:true, aunque el
+// archivo siguiera ahí (ej. problema de permisos) — el panel borraba "bien" pero el reporte volvía
+// a aparecer. Ahora informa de verdad si no se pudo borrar.
 function deleteReport(id) {
-  if (!/^[a-z0-9]+$/.test(id)) return { success: false }
-  try { fs.unlinkSync(path.join(REPORTS_DIR, id + '.json')) } catch (e) {}
-  try { fs.unlinkSync(path.join(REPORTS_DIR, id + '.pdf')) } catch (e) {}
+  if (!/^[a-z0-9]+$/.test(id)) return { success: false, error: 'bad_id' }
+  const jf = path.join(REPORTS_DIR, id + '.json')
+  const pf = path.join(REPORTS_DIR, id + '.pdf')
+  for (const f of [jf, pf]) {
+    try { fs.unlinkSync(f) } catch (e) { if (e.code !== 'ENOENT') return { success: false, error: e.code || e.message } }
+  }
+  if (fs.existsSync(jf) || fs.existsSync(pf)) return { success: false, error: 'still_exists' }
   return { success: true }
 }
 
