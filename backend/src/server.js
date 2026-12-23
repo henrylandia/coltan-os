@@ -120,6 +120,7 @@ fastify.register(require('./routes/honeypot.routes'))
 fastify.register(require('./routes/audit.routes'))
   fastify.register(require('./routes/console.routes'))
 fastify.register(require('./routes/quarantine-guest.routes'))
+fastify.register(require('./routes/fim.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
 registerIfExists(fastify, './routes/sites.routes')
@@ -177,6 +178,9 @@ const start = async () => {
 
     // Time Machine: fotos automaticas de la configuracion y mail programado
     try { require('./services/config-backup.service').start() } catch(e) { console.error('[TimeMachine] start:', e.message) }
+
+    // File Integrity Monitoring: vigila archivos sensibles del sistema
+    try { require('./services/fim.service').start() } catch(e) { console.error('[FIM] start:', e.message) }
 
     // Si hay portal cautivo activo, su proxy debe apuntar al panel con el esquema correcto (http/https)
     try { const cp = requireIfExists('./services/captive.service'); if (cp && cp.refreshProxy) cp.refreshProxy() } catch(e) {}

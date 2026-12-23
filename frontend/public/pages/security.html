@@ -186,6 +186,23 @@
             </div>
           </div>
         </div>
+        <div class="col-md-6">
+          <div class="module-card" id="card-fim" onclick="switchModule('fim')">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:14px">
+                <span style="font-size:2rem">🗂️</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem">Integridad de Archivos</div>
+                  <div style="font-size:0.82rem;color:var(--text-muted)">Vigila archivos sensibles del sistema</div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div><span class="badge-stopped" id="fim-badge">Apagado</span></div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px"><span>Pendientes:</span> <strong style="color:#f59e0b" id="fim-count">0</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- DNS BLOCKER MODULE -->
@@ -775,6 +792,61 @@
         </div>
       </div>
 
+      <!-- FILE INTEGRITY MONITORING MODULE -->
+      <div id="module-fim" class="module-section" data-subtabs>
+        <div class="acc-card" data-sub="Estado" data-icon="bi-shield-check" style="display:flex;flex-direction:column;align-items:stretch;gap:14px">
+          <div>
+            <div class="section-title mb-0"><i class="bi bi-shield-check me-2"></i>Integridad de Archivos</div>
+            <div style="font-size:0.85rem;color:var(--text-muted);max-width:640px">Vigila archivos sensibles del sistema (usuarios, sudoers, SSH, cron, rc.conf) y avisa si algo cambia fuera de una actualización de Coltan OS. Los cambios dentro de la propia instalación del panel se aceptan solos justo después de aplicar una actualización — todo lo demás queda pendiente de revisión.</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="fim-enabled" onchange="fimToggle()"><span>Activar vigilancia de integridad</span></label>
+          <div class="d-flex align-items-center" style="gap:10px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Revisar cada</div>
+              <select class="form-select" id="fim-interval" style="width:160px" onchange="fimSaveInterval()">
+                <option value="15">15 minutos</option>
+                <option value="30">30 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="180">3 horas</option>
+                <option value="360">6 horas</option>
+                <option value="1440">24 horas</option>
+              </select>
+            </div>
+            <button class="btn btn-accent" onclick="fimScanNow()"><i class="bi bi-search me-1"></i>Escanear ahora</button>
+            <button class="btn btn-outline-secondary" onclick="fimBaseline()"><i class="bi bi-camera me-1"></i>Tomar instantánea actual como base</button>
+          </div>
+          <div id="fim-status-box" style="font-size:0.85rem;color:var(--text-muted)"></div>
+          <div id="fim-msg" style="font-size:0.85rem"></div>
+        </div>
+        <div class="acc-card" data-sub="Pendientes" data-icon="bi-exclamation-triangle" id="fim-pending-card" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="d-flex align-items-center" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <div class="section-title mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Cambios pendientes de revisión</div>
+            <button class="btn btn-sm btn-outline-secondary" id="fim-accept-all-btn" onclick="fimAcceptAll()" style="display:none"><i class="bi bi-check2-all me-1"></i>Aceptar todos</button>
+          </div>
+          <div id="fim-pending-list" style="font-size:0.85rem">
+            <div style="color:var(--text-muted)">Activá la vigilancia y escaneá para ver acá si hay cambios sin revisar.</div>
+          </div>
+        </div>
+        <div class="acc-card" data-sub="Archivos vigilados" data-icon="bi-folder2-open" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-folder2-open me-2"></i>Archivos y carpetas vigilados</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Por defecto se vigilan los archivos de sistema más sensibles. Podés agregar otras rutas (por ejemplo, la instalación del panel) o quitar las que no te interesen.</div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Ruta absoluta</div>
+              <input type="text" class="form-control" id="fim-new-path" style="width:320px" placeholder="/etc/algo.conf" onkeydown="if(event.key==='Enter')fimAddPath()">
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px"><input type="checkbox" id="fim-new-recursive"><span>Incluir subcarpetas</span></label>
+            <button class="btn btn-accent" onclick="fimAddPath()"><i class="bi bi-plus-lg me-1"></i>Agregar</button>
+          </div>
+          <div id="fim-paths-list"></div>
+          <div><button class="btn btn-sm btn-outline-secondary" onclick="fimRestoreDefaults()"><i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer rutas por defecto</button></div>
+        </div>
+        <div class="acc-card" data-sub="Historial" data-icon="bi-clock-history" style="display:flex;flex-direction:column;align-items:stretch;gap:10px">
+          <div class="section-title mb-0"><i class="bi bi-clock-history me-2"></i>Historial de detecciones</div>
+          <div id="fim-events-list" style="font-size:0.85rem"><div style="color:var(--text-muted)">Todavía no se registraron cambios.</div></div>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -848,6 +920,9 @@
       document.getElementById('module-quarantine').className = 'module-section' + (mod === 'quarantine' ? ' active' : '')
       document.getElementById('card-quarantine').className = 'module-card' + (mod === 'quarantine' ? ' active' : '')
       if (mod === 'quarantine') { loadQuarantine(); qgLoadStatus() }
+      document.getElementById('module-fim').className = 'module-section' + (mod === 'fim' ? ' active' : '')
+      document.getElementById('card-fim').className = 'module-card' + (mod === 'fim' ? ' active' : '')
+      if (mod === 'fim') loadFim()
     }
 
     const AUDIT_SEV_COLOR = { critical: '#ef4444', warning: '#f59e0b' }
@@ -2244,6 +2319,131 @@
       } else {
         showAlert(data1.error || data2.error || 'Error limpiando alertas', true)
       }
+    }
+
+    // ── File Integrity Monitoring ───────────────────────────────────────────────
+    function fimAgo(ts) {
+      if (!ts) return 'nunca'
+      const s = Math.max(0, Math.floor((Date.now() - ts) / 1000))
+      if (s < 60) return 'hace instantes'
+      if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min'
+      if (s < 86400) return 'hace ' + Math.floor(s / 3600) + ' h'
+      return 'hace ' + Math.floor(s / 86400) + ' d'
+    }
+    function fimPathRow(label, p, kind) {
+      const color = kind === 'added' ? '#22c55e' : kind === 'removed' ? '#f87171' : '#f59e0b'
+      const icon = kind === 'added' ? 'bi-plus-circle' : kind === 'removed' ? 'bi-dash-circle' : 'bi-pencil-square'
+      return `<div class="geo-row">
+        <span><i class="bi ${icon} me-2" style="color:${color}"></i><span style="font-family:monospace">${p}</span> <span style="color:var(--text-muted);font-size:0.72rem">(${label})</span></span>
+        <button class="btn btn-sm btn-outline-secondary" onclick="fimAccept('${p.replace(/'/g, "\\'")}')"><i class="bi bi-check2 me-1"></i>Aceptar</button>
+      </div>`
+    }
+    function renderFimPending(pending) {
+      const total = (pending.addedPaths || []).length + (pending.removedPaths || []).length + (pending.modifiedPaths || []).length
+      document.getElementById('fim-accept-all-btn').style.display = total ? '' : 'none'
+      if (!total) { document.getElementById('fim-pending-list').innerHTML = '<div style="color:#22c55e"><i class="bi bi-check-circle me-1"></i>No hay cambios pendientes.</div>'; return }
+      let html = `<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px">Detectado ${fimAgo(pending.detectedAt)}</div>`
+      html += (pending.addedPaths || []).map(p => fimPathRow('nuevo', p, 'added')).join('')
+      html += (pending.modifiedPaths || []).map(p => fimPathRow('modificado', p, 'modified')).join('')
+      html += (pending.removedPaths || []).map(p => fimPathRow('eliminado', p, 'removed')).join('')
+      document.getElementById('fim-pending-list').innerHTML = html
+    }
+    function renderFimPaths(paths) {
+      document.getElementById('fim-paths-list').innerHTML = (paths || []).map((p, i) => `
+        <div class="geo-row">
+          <span style="font-family:monospace">${p.path}${p.recursive ? ' <span style="color:var(--text-muted);font-size:0.72rem">(con subcarpetas)</span>' : ''}</span>
+          <button class="btn btn-sm btn-outline-danger" onclick="fimRemovePath(${i})"><i class="bi bi-trash"></i></button>
+        </div>`).join('') || '<div style="color:var(--text-muted)">Sin rutas configuradas.</div>'
+    }
+    function renderFimEvents(events) {
+      if (!events.length) { document.getElementById('fim-events-list').innerHTML = '<div style="color:var(--text-muted)">Todavía no se registraron cambios.</div>'; return }
+      document.getElementById('fim-events-list').innerHTML = events.slice(0, 30).map(e => {
+        const n = (e.added || []).length + (e.removed || []).length + (e.modified || []).length
+        return `<div class="geo-row">
+          <span><i class="bi bi-exclamation-triangle me-2" style="color:#f59e0b"></i>${n} archivo(s) con cambios</span>
+          <span style="color:var(--text-muted);font-size:0.78rem">${fimAgo(e.ts)}</span>
+        </div>`
+      }).join('')
+    }
+    let fimCurrentPaths = []
+    async function loadFim() {
+      const r = await fetch('/api/fim', h)
+      const d = await r.json()
+      document.getElementById('fim-enabled').checked = !!d.enabled
+      document.getElementById('fim-interval').value = String(d.intervalMinutes || 60)
+      fimCurrentPaths = d.paths || []
+      const st = d.status || {}
+      document.getElementById('fim-status-box').innerHTML = st.hasBaseline
+        ? `<i class="bi bi-info-circle me-1"></i>${st.totalFiles} archivo(s) en la base · último escaneo ${fimAgo(st.lastScanAt)}`
+        : '<i class="bi bi-info-circle me-1"></i>Todavía no se tomó una base. Activá la vigilancia o escaneá para crearla.'
+      renderFimPending(d.pending || { addedPaths: [], removedPaths: [], modifiedPaths: [] })
+      renderFimPaths(fimCurrentPaths)
+      renderFimEvents(d.events || [])
+      const badge = document.getElementById('fim-badge')
+      const count = document.getElementById('fim-count')
+      const pendingTotal = st.pendingCount || 0
+      count.textContent = pendingTotal
+      badge.className = !d.enabled ? 'badge-stopped' : (pendingTotal > 0 ? 'badge-stopped' : 'badge-running')
+      badge.textContent = !d.enabled ? 'Apagado' : (pendingTotal > 0 ? 'Revisar' : 'OK')
+    }
+    async function fimToggle() {
+      const enabled = document.getElementById('fim-enabled').checked
+      await fetch('/api/fim', { ...h, method: 'POST', body: JSON.stringify({ enabled }) })
+      showAlert(enabled ? 'Vigilancia de integridad activada' : 'Vigilancia de integridad desactivada')
+      loadFim()
+    }
+    async function fimSaveInterval() {
+      const intervalMinutes = parseInt(document.getElementById('fim-interval').value, 10)
+      await fetch('/api/fim', { ...h, method: 'POST', body: JSON.stringify({ intervalMinutes }) })
+      showAlert('Frecuencia actualizada')
+    }
+    async function fimScanNow() {
+      const r = await fetch('/api/fim/scan', { ...h, method: 'POST' })
+      const d = await r.json()
+      if (!d.success) { showAlert(d.error || 'Error al escanear', true); return }
+      showAlert(d.result.first ? 'Se tomó la primera base de referencia' : (d.result.changed ? `Se detectaron ${d.result.changed} cambio(s)` : 'Sin cambios'))
+      loadFim()
+    }
+    async function fimBaseline() {
+      if (!confirm('Esto acepta el estado actual de todos los archivos vigilados como la nueva base, incluyendo cualquier pendiente. ¿Continuar?')) return
+      await fetch('/api/fim/baseline', { ...h, method: 'POST' })
+      showAlert('Base de integridad actualizada')
+      loadFim()
+    }
+    async function fimAccept(p) {
+      await fetch('/api/fim/accept', { ...h, method: 'POST', body: JSON.stringify({ path: p }) })
+      loadFim()
+    }
+    async function fimAcceptAll() {
+      await fetch('/api/fim/accept-all', { ...h, method: 'POST' })
+      showAlert('Cambios pendientes aceptados')
+      loadFim()
+    }
+    async function fimAddPath() {
+      const path = document.getElementById('fim-new-path').value.trim()
+      if (!path.startsWith('/')) { showAlert('La ruta debe ser absoluta (empezar con /)', true); return }
+      const recursive = document.getElementById('fim-new-recursive').checked
+      const paths = [...fimCurrentPaths, { path, recursive }]
+      const r = await fetch('/api/fim', { ...h, method: 'POST', body: JSON.stringify({ paths }) })
+      const d = await r.json()
+      if (!d.success) { showAlert(d.error || 'Error al agregar', true); return }
+      document.getElementById('fim-new-path').value = ''
+      document.getElementById('fim-new-recursive').checked = false
+      showAlert('Ruta agregada')
+      loadFim()
+    }
+    async function fimRemovePath(i) {
+      const paths = fimCurrentPaths.filter((_, idx) => idx !== i)
+      if (!paths.length) { showAlert('Tiene que quedar al menos una ruta vigilada', true); return }
+      await fetch('/api/fim', { ...h, method: 'POST', body: JSON.stringify({ paths }) })
+      loadFim()
+    }
+    async function fimRestoreDefaults() {
+      const r = await fetch('/api/fim/defaults', h)
+      const d = await r.json()
+      await fetch('/api/fim', { ...h, method: 'POST', body: JSON.stringify({ paths: d.paths }) })
+      showAlert('Rutas por defecto restablecidas')
+      loadFim()
     }
 
     // ── INIT ──────────────────────────────────────────────────────────────────
