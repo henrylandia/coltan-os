@@ -2398,7 +2398,7 @@
       showAlert('Frecuencia actualizada')
     }
     async function fimScanNow() {
-      const r = await fetch('/api/fim/scan', { ...h, method: 'POST' })
+      const r = await fetch('/api/fim/scan', { ...h, method: 'POST', body: '{}' })
       const d = await r.json()
       if (!d.success) { showAlert(d.error || 'Error al escanear', true); return }
       showAlert(d.result.first ? 'Se tomó la primera base de referencia' : (d.result.changed ? `Se detectaron ${d.result.changed} cambio(s)` : 'Sin cambios'))
@@ -2406,7 +2406,7 @@
     }
     async function fimBaseline() {
       if (!confirm('Esto acepta el estado actual de todos los archivos vigilados como la nueva base, incluyendo cualquier pendiente. ¿Continuar?')) return
-      await fetch('/api/fim/baseline', { ...h, method: 'POST' })
+      await fetch('/api/fim/baseline', { ...h, method: 'POST', body: '{}' })
       showAlert('Base de integridad actualizada')
       loadFim()
     }
@@ -2415,7 +2415,7 @@
       loadFim()
     }
     async function fimAcceptAll() {
-      await fetch('/api/fim/accept-all', { ...h, method: 'POST' })
+      await fetch('/api/fim/accept-all', { ...h, method: 'POST', body: '{}' })
       showAlert('Cambios pendientes aceptados')
       loadFim()
     }
