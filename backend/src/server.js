@@ -64,7 +64,12 @@ fastify.decorate('authenticate', async function(request, reply) {
   try {
     await request.jwtVerify()
   } catch (err) {
-    reply.code(401).send({ error: 'Unauthorized' })
+    return reply.code(401).send({ error: 'Unauthorized' })
+  }
+  // Un token del panel de cuarentena para terceros (scope: 'quarantine_guest') nunca debe servir
+  // para el resto del panel, aunque la firma del JWT sea valida.
+  if (request.user && request.user.scope === 'quarantine_guest') {
+    return reply.code(401).send({ error: 'Unauthorized' })
   }
 })
 // Panel access log hook (analytics)
@@ -114,6 +119,7 @@ fastify.register(require('./routes/netguard.routes'))
 fastify.register(require('./routes/honeypot.routes'))
 fastify.register(require('./routes/audit.routes'))
   fastify.register(require('./routes/console.routes'))
+fastify.register(require('./routes/quarantine-guest.routes'))
 
 // ── Modulos adicionales (se registran si el archivo existe) ───────────────
 registerIfExists(fastify, './routes/sites.routes')

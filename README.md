@@ -101,6 +101,7 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 | Version | Highlights |
 |---|---|
+| **v1.0073** | New "Third-party panel" for Quarantine: lets someone at the company (no panel user) release or isolate quarantined devices from a dedicated page, signing in with a single password (no username) at a random link. Activating or re-generating the link always creates a brand-new random URL and instantly invalidates the previous one and any sessions open with it — the guest token can never be used against the rest of the panel's API. |
 | **v1.0072** | Error reporting now defaults to OFF for new installs. The Telegram notifications card shows "Last send: OK/Error" with when it last tried to send an alert. |
 | **v1.0071** | Fix: deleting a Coltan Audit report actually returned 400 "Body cannot be empty" from Fastify — the request sent `Content-Type: application/json` with no body, which Fastify rejects before the route even runs. Confirmed with the real log line from itcfalla; now sends an empty JSON body like every other delete in the panel. |
 | **v1.0070** | Fix: deleting a Coltan Audit report could silently fail (e.g. a permissions issue) and the report would just reappear, because the backend always answered "deleted" even when the files weren't actually removed. It now checks and reports a real error, and the panel shows an alert instead of staying quiet. |

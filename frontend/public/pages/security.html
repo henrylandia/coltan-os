@@ -488,6 +488,27 @@
           <div id="q-msg" style="font-size:0.85rem"></div>
           <div id="q-list"></div>
         </div>
+        <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:12px">
+          <div class="section-title mb-0"><i class="bi bi-person-badge me-2"></i>Panel para terceros</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Dale acceso a alguien de la empresa (sin usuario del panel) para que pueda liberar o aislar equipos en cuarentena. Entra con un link al azar y una sola clave. Cada vez que activás o generás un link nuevo, el anterior deja de funcionar al instante.</div>
+          <div id="qg-status" style="font-size:0.85rem"></div>
+          <div id="qg-link-box" style="display:none">
+            <div style="font-size:0.85rem;margin-bottom:4px">Link para compartir</div>
+            <div class="d-flex" style="gap:8px;flex-wrap:wrap">
+              <input type="text" class="form-control" id="qg-link" readonly style="max-width:420px">
+              <button class="btn btn-outline-secondary" onclick="qgCopyLink()"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+            </div>
+          </div>
+          <div class="d-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div>
+              <div style="font-size:0.85rem;margin-bottom:4px">Clave para el panel de terceros</div>
+              <input type="password" class="form-control" id="qg-password" style="width:220px" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+            </div>
+            <button class="btn btn-accent" onclick="qgActivate()"><i class="bi bi-arrow-repeat me-1"></i>Activar / generar link nuevo</button>
+            <button class="btn btn-outline-danger" id="qg-deactivate-btn" style="display:none" onclick="qgDeactivate()"><i class="bi bi-x-circle me-1"></i>Desactivar</button>
+          </div>
+          <div id="qg-msg" style="font-size:0.85rem"></div>
+        </div>
         <div class="acc-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px">
           <div class="d-flex align-items-center" style="justify-content:space-between">
             <div class="section-title mb-0"><i class="bi bi-exclamation-diamond me-2"></i>Eventos detectados</div>
@@ -1335,6 +1356,45 @@
       await quarantinePost({ ip, mac, reason: document.getElementById('q-reason').value, allow: document.getElementById('q-allow').value.split('\n').map(x => x.trim()).filter(Boolean) })
       btn.disabled = false
     }
+    async function qgLoadStatus() {
+      try {
+        const d = await (await fetch('/api/quarantine-guest/admin/status', h)).json()
+        const st = document.getElementById('qg-status')
+        const linkBox = document.getElementById('qg-link-box'), linkInput = document.getElementById('qg-link')
+        const deactBtn = document.getElementById('qg-deactivate-btn')
+        if (d.enabled && d.url) {
+          st.innerHTML = '<span style="color:var(--accent)"><i class="bi bi-check-circle me-1"></i>Activado</span>'
+          linkBox.style.display = 'block'; linkInput.value = d.url; deactBtn.style.display = 'inline-block'
+        } else {
+          st.innerHTML = '<span style="color:var(--text-muted)"><i class="bi bi-circle me-1"></i>Desactivado</span>'
+          linkBox.style.display = 'none'; deactBtn.style.display = 'none'
+        }
+      } catch (e) {}
+    }
+    function qgCopyLink() {
+      const i = document.getElementById('qg-link'); i.select()
+      navigator.clipboard && navigator.clipboard.writeText(i.value).catch(() => {})
+    }
+    async function qgActivate() {
+      const pw = document.getElementById('qg-password').value
+      const msg = document.getElementById('qg-msg'); msg.style.color = ''; msg.textContent = ''
+      if (pw.length < 6) { msg.style.color = '#f87171'; msg.textContent = 'La clave debe tener al menos 6 caracteres'; return }
+      try {
+        const r = await fetch('/api/quarantine-guest/admin/activate', { method: 'POST', headers: h.headers, body: JSON.stringify({ password: pw }) })
+        const d = await r.json()
+        if (!r.ok || d.success === false) { msg.style.color = '#f87171'; msg.textContent = d.error || 'Error'; return }
+        document.getElementById('qg-password').value = ''
+        msg.style.color = '#4ade80'; msg.textContent = 'Listo. El link anterior (si había uno) ya no funciona.'
+        qgLoadStatus()
+      } catch (e) { msg.style.color = '#f87171'; msg.textContent = 'Error de conexión' }
+    }
+    async function qgDeactivate() {
+      if (!confirm('¿Desactivar el panel para terceros? El link deja de funcionar al instante.')) return
+      try {
+        await fetch('/api/quarantine-guest/admin/deactivate', { method: 'POST', headers: h.headers, body: '{}' })
+        qgLoadStatus()
+      } catch (e) {}
+    }
     async function quarantineEvent(ev) {
       await quarantinePost({ ip: ev.kind === 'arp_spoof' ? undefined : ev.ip, mac: ev.mac, reason: ev.kind === 'rogue_dhcp' ? 'DHCP falso' : 'Suplantación ARP' })
     }
@@ -1358,6 +1418,7 @@
         document.getElementById('guard-ifaces').textContent = (d.status || []).map(x => x.iface).join(', ') || '-'
         setGuardBadge(d)
         loadQuarantine()
+        qgLoadStatus()
         const box = document.getElementById('guard-events'); box.innerHTML = ''
         if (!(d.events || []).length) { box.textContent = 'Sin eventos. La red está tranquila.'; box.style.color = 'var(--text-muted)'; return }
         box.style.color = ''
