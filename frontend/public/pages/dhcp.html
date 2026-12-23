@@ -500,7 +500,9 @@
 
     async function deleteSubnet(id) {
       if (!confirm('Delete this subnet?')) return
-      await fetch(`/api/dhcp/subnets/${id}`, { method: 'DELETE', ...h })
+      const res = await fetch(`/api/dhcp/subnets/${id}`, { method: 'DELETE', ...h, body: '{}' })
+      const data = await res.json().catch(() => ({}))
+      if (data.success === false) { showAlert(data.error || 'Error deleting subnet', true); return }
       showAlert('Subnet deleted')
       loadSubnets()
       loadStatus()
@@ -523,9 +525,11 @@
 
     async function deleteReservation(subnetId, mac) {
       if (!confirm(`Delete reservation for ${mac}?`)) return
-      await fetch(`/api/dhcp/subnets/${subnetId}/reservations/${encodeURIComponent(mac)}`, {
-        method: 'DELETE', ...h
+      const res = await fetch(`/api/dhcp/subnets/${subnetId}/reservations/${encodeURIComponent(mac)}`, {
+        method: 'DELETE', ...h, body: '{}'
       })
+      const data = await res.json().catch(() => ({}))
+      if (data.success === false) { showAlert(data.error || 'Error deleting reservation', true); return }
       showAlert('Reservation deleted')
       loadSubnets()
     }

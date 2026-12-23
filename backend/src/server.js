@@ -128,10 +128,6 @@ registerIfExists(fastify, './routes/security.routes')
 registerIfExists(fastify, './routes/qos.routes')
 registerIfExists(fastify, './routes/reports.routes')
 
-// WebSockets
-fastify.register(require('@fastify/websocket'))
-fastify.register(require('./routes/ws.routes'))
-
 // Public health
 fastify.get('/api/health', async (request, reply) => {
   return {
