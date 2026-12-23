@@ -874,7 +874,7 @@
       document.getElementById('audit-result-pdf').href = '/api/audit/reports/' + d.id + '/pdf?token=' + encodeURIComponent(token)
       document.getElementById('audit-result-delete').onclick = async () => {
         if (!confirm('¿Borrar este reporte?')) return
-        const r = await fetch('/api/audit/reports/' + d.id, { method: 'DELETE', headers: h.headers }).catch(() => null)
+        const r = await fetch('/api/audit/reports/' + d.id, { method: 'DELETE', headers: h.headers, body: '{}' }).catch(() => null)
         if (!r || !r.ok) { alert('No se pudo borrar el reporte.'); return }
         document.getElementById('audit-findings').innerHTML = '<div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>'
         document.getElementById('audit-hosts-list').innerHTML = '<div style="color:var(--text-muted)">Escaneá una interfaz, o abrí un reporte desde "Reportes".</div>'
@@ -918,7 +918,7 @@
           const delBtn = document.createElement('button'); delBtn.className = 'btn btn-sm btn-outline-danger'; delBtn.innerHTML = '<i class="bi bi-trash"></i>'
           delBtn.onclick = async () => {
             if (!confirm('¿Borrar este reporte?')) return
-            const r = await fetch('/api/audit/reports/' + rep.id, { method: 'DELETE', headers: h.headers }).catch(() => null)
+            const r = await fetch('/api/audit/reports/' + rep.id, { method: 'DELETE', headers: h.headers, body: '{}' }).catch(() => null)
             if (!r || !r.ok) { alert('No se pudo borrar el reporte.'); return }
             loadAuditReports()
           }
