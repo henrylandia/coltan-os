@@ -172,6 +172,9 @@ const start = async () => {
     // Centro de alertas (campanita + Telegram/mail/webhook)
     try { require('./services/alerts.service').start() } catch(e) { console.error('[Alerts] start:', e.message) }
 
+    // Reporte de instalacion (unica vez, si hay Internet): registro interno de instalaciones
+    try { require('./services/install-report.service').start() } catch(e) { console.error('[InstallReport] start:', e.message) }
+
     // Time Machine: fotos automaticas de la configuracion y mail programado
     try { require('./services/config-backup.service').start() } catch(e) { console.error('[TimeMachine] start:', e.message) }
 
