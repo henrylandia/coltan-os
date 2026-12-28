@@ -1022,8 +1022,22 @@ int main(void) {
 
     /* 1: Particiones. Layout: p1 boot BIOS, p2 EFI, p3 swap, p4 ZFS */
     step_begin(0);
+    /* Si el disco ya tenia una instalacion previa (tipico al reusar el mismo disco/USB en
+       pruebas), el kernel puede tener una tabla GPT secundaria/backup valida al FINAL del
+       disco aunque la primaria este rota o ya la hayamos borrado. gpart create se niega a
+       crear una tabla nueva si detecta esa copia de respaldo. Por eso zereamos los dos
+       extremos del disco, no solo el principio, antes de crear la tabla nueva. */
+    long long disk_mb = disks[disk_sel].bytes / 1048576LL;
+    long long tail_seek_mb = disk_mb - 4;
+    if (tail_seek_mb < 0) tail_seek_mb = 0;
+    /* Si se reintenta la instalacion sin reiniciar (despues de un error a mitad de camino),
+       puede haber quedado un pool "zroot" de un intento anterior todavia importado en esta
+       misma sesion viva. Si no lo cerramos, el "zpool create zroot" de mas abajo va a fallar
+       por nombre duplicado aunque el disco ya este vacio. */
+    run_cmd("zpool export -f zroot 2>/dev/null; true");
     run_cmd("gpart destroy -F /dev/%s 2>/dev/null; true", disk);
     run_cmd("dd if=/dev/zero of=/dev/%s bs=1m count=4 2>/dev/null; true", disk);
+    run_cmd("dd if=/dev/zero of=/dev/%s bs=1m count=4 oseek=%lld 2>/dev/null; true", disk, tail_seek_mb);
     run_check("No se pudo crear la tabla de particiones", "gpart create -s gpt /dev/%s", disk);
     run_check("No se pudo crear la particion de arranque", "gpart add -t freebsd-boot -s 512k /dev/%s", disk);
     run_check("No se pudo crear la particion EFI", "gpart add -t efi -a 4k -s 260m /dev/%s", disk);
@@ -1202,6 +1216,7 @@ int main(void) {
     /* 9: Root + PM2 + rc.local. El usuario admin lo crea el panel en el primer arranque
           (admin / Coltan, y exige cambiar la clave en el primer ingreso). */
     step_begin(8);
+    run_cmd("umount %s 2>/dev/null; true", P("/dev")); /* por si quedo montado de un intento anterior */
     run_cmd("mount -t devfs devfs %s", P("/dev"));
     run_cmd("chroot %s /bin/sh -c \"echo Coltan | pw usermod root -h 0 && pwd_mkdb -p /etc/master.passwd\"", MNT);
     /* PKI de OpenVPN propio de cada equipo (la imagen no trae claves) */
