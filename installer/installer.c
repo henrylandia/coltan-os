@@ -47,6 +47,7 @@
 
 static FILE *logfp = NULL;
 static int   DRY   = 0;
+static int   BARE  = 0;  /* COLTAN_BARE=1: configurar Coltan OS sobre un FreeBSD ya instalado, sin tocar el disco */
 static char  MNT[200] = "/mnt";
 static int   SCRH = 24, SCRW = 80;
 
@@ -805,10 +806,12 @@ static void step_end(int i)   { step_state[i] = 2; draw_install(); if (DRY) usle
 int main(void) {
     const char *e;
     if ((e = getenv("COLTAN_DRYRUN")) && *e == '1') DRY = 1;
-    if (DRY && (e = getenv("COLTAN_MNT")) && *e) snprintf(MNT, sizeof(MNT), "%s", e);
+    if ((e = getenv("COLTAN_BARE")) && *e == '1') BARE = 1;
+    if (BARE) MNT[0] = '\0';                                    /* real bare-metal: escribe en "/" */
+    if ((e = getenv("COLTAN_MNT")) && *e) snprintf(MNT, sizeof(MNT), "%s", e); /* override explicito (tests), pisa lo anterior */
 
     logfp = fopen(LOGFILE, "w");
-    log_msg("=== Coltan OS Installer v" VERSION "%s ===", DRY ? " (DRY-RUN)" : "");
+    log_msg("=== Coltan OS Installer v" VERSION "%s%s ===", DRY ? " (DRY-RUN)" : "", BARE ? " (BARE)" : "");
 
     setenv("ESCDELAY", "25", 1);
     initscr();
@@ -829,7 +832,7 @@ int main(void) {
         fprintf(stderr, "El instalador debe ejecutarse como root.\n");
         return 1;
     }
-    if (!DRY && access("/install/base.txz", F_OK) != 0) {
+    if (!DRY && !BARE && access("/install/base.txz", F_OK) != 0) {
         endwin();
         fprintf(stderr, "ERROR: No se encontro /install/base.txz\n");
         return 1;
@@ -859,7 +862,7 @@ int main(void) {
         log_msg("Idioma elegido: %s", LANGCODE[LANGCOL]);
     }
 
-    ndisks = get_disks(disks, MAX_DISKS);
+    ndisks = BARE ? 0 : get_disks(disks, MAX_DISKS);
     nnics  = get_nics(nics, MAX_NICS);
     log_msg("Discos detectados: %d, placas de red: %d", ndisks, nnics);
 
@@ -868,6 +871,20 @@ int main(void) {
 
         if (stage == 0) {                       /* ---- Bienvenida ---- */
             int x = box_x();
+            if (BARE) {
+                int y0 = draw_panel(0, 0, "Bienvenido al instalador de Coltan OS", "Configuracion sobre un FreeBSD ya instalado");
+                put(y0,     x + 3, C_MENU, 0, "Este asistente configura Coltan OS sobre el FreeBSD de este equipo.");
+                put(y0 + 2, x + 3, C_MENU, 0, "No se toca el disco ni el particionado existente. Vas a necesitar:");
+                put(y0 + 3, x + 5, C_MENU, 0, "- Dos placas de red: una para Internet (WAN) y otra para tu LAN");
+                put(y0 + 4, x + 5, C_MENU, 0, "- Conexion a Internet en la WAN, para actualizar luego");
+                put(y0 + 6, x + 3, C_INFO, 1, "Se van a sobrescribir: rc.conf, pf.conf, sshd_config y la config de red.");
+                footer("Enter: continuar   Q: salir");
+                refresh();
+                int ch = getch();
+                if (ch == 'q' || ch == 'Q') { endwin(); return 0; }
+                if (ch == '\n' || ch == '\r' || ch == KEY_ENTER) stage = 2;
+                continue;
+            }
             int y0 = draw_panel(0, 0, "Bienvenido al instalador de Coltan OS", "Sistema operativo de red y seguridad basado en FreeBSD");
             put(y0,     x + 3, C_MENU, 0, "Este asistente instala Coltan OS en un disco de este equipo.");
             put(y0 + 2, x + 3, C_MENU, 0, "Vas a necesitar:");
@@ -898,7 +915,7 @@ int main(void) {
         else if (stage == 2) {                  /* ---- Hostname ---- */
             Field f[1] = {{ "Nombre del equipo", "", 40, "Letras, numeros y guion. Ej: coltanos, firewall-sucursal1" }};
             snprintf(f[0].val, sizeof(f[0].val), "%s", hostname);
-            if (!run_form(2, TOTAL, "Nombre del equipo", "Es el nombre con el que se identifica este equipo en la red.", f, 1, v_hostname)) { stage = 1; continue; }
+            if (!run_form(2, TOTAL, "Nombre del equipo", "Es el nombre con el que se identifica este equipo en la red.", f, 1, v_hostname)) { stage = BARE ? 0 : 1; continue; }
             snprintf(hostname, sizeof(hostname), "%s", f[0].val);
             stage = 3;
         }
@@ -975,14 +992,20 @@ int main(void) {
         else if (stage == 7) {                  /* ---- Resumen ---- */
             int x = box_x();
             int y0 = draw_panel(7, TOTAL, "Resumen de la instalacion", "Revisa los datos antes de instalar.");
-            put(y0,     x + 3, C_MENU, 0, "Disco:      /dev/%s  (%s)", disks[disk_sel].name, disks[disk_sel].descr);
-            put(y0 + 1, x + 3, C_MENU, 0, "Equipo:     %s", hostname);
+            int yy = y0;
+            if (!BARE) { put(yy, x + 3, C_MENU, 0, "Disco:      /dev/%s  (%s)", disks[disk_sel].name, disks[disk_sel].descr); yy++; }
+            put(yy, x + 3, C_MENU, 0, "Equipo:     %s", hostname); yy++;
             if (wan_dhcp)
-                put(y0 + 2, x + 3, C_MENU, 0, "WAN:        %s  -  DHCP", nics[wan_sel].name);
+                put(yy, x + 3, C_MENU, 0, "WAN:        %s  -  DHCP", nics[wan_sel].name);
             else
-                put(y0 + 2, x + 3, C_MENU, 0, "WAN:        %s  -  %s / %s  gw %s", nics[wan_sel].name, wan_ip, wan_mask, wan_gw);
-            put(y0 + 3, x + 3, C_MENU, 0, "LAN:        %s  -  %s / %s", nics[lan_sel].name, lan_ip, lan_mask);
-            put(y0 + 5, x + 3, C_ERR, 1, "SE BORRARA POR COMPLETO /dev/%s. No hay vuelta atras.", disks[disk_sel].name);
+                put(yy, x + 3, C_MENU, 0, "WAN:        %s  -  %s / %s  gw %s", nics[wan_sel].name, wan_ip, wan_mask, wan_gw);
+            yy++;
+            put(yy, x + 3, C_MENU, 0, "LAN:        %s  -  %s / %s", nics[lan_sel].name, lan_ip, lan_mask);
+            yy += 2;
+            if (BARE)
+                put(yy, x + 3, C_ERR, 1, "Se sobrescribiran rc.conf, pf.conf, sshd_config y la config de red.");
+            else
+                put(yy, x + 3, C_ERR, 1, "SE BORRARA POR COMPLETO /dev/%s. No hay vuelta atras.", disks[disk_sel].name);
             footer("S: instalar ahora   Esc: volver y cambiar algo");
             refresh();
             int ch = getch();
@@ -994,10 +1017,10 @@ int main(void) {
     /* ================================================================ */
     /*  INSTALACION                                                      */
     /* ================================================================ */
-    const char *disk = disks[disk_sel].name;
+    const char *disk = BARE ? "" : disks[disk_sel].name;
     const char *wan_if = nics[wan_sel].name;
     const char *lan_if = nics[lan_sel].name;
-    long long disk_gib = disks[disk_sel].bytes / 1073741824LL;
+    long long disk_gib = BARE ? 0 : disks[disk_sel].bytes / 1073741824LL;
     const char *swap_sz = disk_gib < 32 ? "2g" : "4g";
 
     uint32_t lan_ip_n = 0, lan_mask_n = 0;
@@ -1020,6 +1043,7 @@ int main(void) {
     draw_install();
     FILE *f;
 
+    if (!BARE) {
     /* 1: Particiones. Layout: p1 boot BIOS, p2 EFI, p3 swap, p4 ZFS */
     step_begin(0);
     /* Si el disco ya tenia una instalacion previa (tipico al reusar el mismo disco/USB en
@@ -1074,12 +1098,22 @@ int main(void) {
     step_begin(3);
     run_check("No se pudo instalar el kernel", "tar -xpJf /install/kernel.txz -C %s", MNT);
     step_end(3);
+    } else {
+        /* Sin particionado: el FreeBSD ya esta instalado. Mostramos los 4 primeros pasos
+           igual (UI consistente) pero sin ejecutar nada de disco/ZFS/base/kernel. */
+        step_begin(0); step_end(0);
+        step_begin(1); step_end(1);
+        step_begin(2); step_end(2);
+        step_begin(3); step_end(3);
+    }
 
     /* 5: Configuracion del sistema */
     step_begin(4);
+    if (!BARE) {
     f = fo("/etc/fstab");
     fprintf(f, "/dev/%sp3  none  swap  sw  0  0\n", disk);
     fclose(f);
+    }
 
     f = fo("/etc/rc.conf");
     fprintf(f, "hostname=\"%s\"\n", hostname);
@@ -1103,6 +1137,9 @@ int main(void) {
     fprintf(f, "rc_local=\"/etc/rc.local\"\n");
     fclose(f);
 
+    if (!BARE) {
+    /* loader.conf es especifico del layout de disco/ZFS que acabamos de crear: en modo
+       BARE el sistema ya tiene su propio arranque configurado, no se toca. */
     f = fo("/boot/loader.conf");
     fprintf(f, "zfs_load=\"YES\"\n");
     fprintf(f, "vfs.root.mountfrom=\"zfs:zroot/ROOT/default\"\n");
@@ -1110,6 +1147,7 @@ int main(void) {
     fprintf(f, "kern.geom.label.disk_ident.enable=\"0\"\n");
     fprintf(f, "kern.geom.label.gptid.enable=\"0\"\n");
     fclose(f);
+    }
 
     f = fo("/etc/ntp.conf");
     fprintf(f, "pool 0.freebsd.pool.ntp.org iburst\n");
@@ -1153,13 +1191,19 @@ int main(void) {
 
     /* 6: Software */
     step_begin(5);
-    run_check("No se pudo instalar el software", "tar -cf - -C /install/usr_local . | tar -xf - -C %s", P("/usr/local/"));
+    /* En modo BARE los paquetes ya se instalaron con pkg(8) antes de correr el instalador
+       (ver scripts/bootstrap.sh) — no hay /install/usr_local de donde copiar. */
+    if (!BARE)
+        run_check("No se pudo instalar el software", "tar -cf - -C /install/usr_local . | tar -xf - -C %s", P("/usr/local/"));
     step_end(5);
 
     /* 7: Coltan OS */
     step_begin(6);
-    run_check("No se pudo crear /opt/coltanos", "mkdir -p %s", P("/opt/coltanos"));
-    run_check("No se pudo instalar Coltan OS", "tar -cf - -C /install/coltanos . | tar -xf - -C %s", P("/opt/coltanos/"));
+    /* En modo BARE Coltan OS ya esta clonado en /opt/coltanos por bootstrap.sh. */
+    if (!BARE) {
+        run_check("No se pudo crear /opt/coltanos", "mkdir -p %s", P("/opt/coltanos"));
+        run_check("No se pudo instalar Coltan OS", "tar -cf - -C /install/coltanos . | tar -xf - -C %s", P("/opt/coltanos/"));
+    }
     run_cmd("mkdir -p %s && chmod 700 %s", P("/root/.ssh"), P("/root/.ssh"));
     run_cmd("touch %s && chmod 600 %s", P("/root/.ssh/authorized_keys"), P("/root/.ssh/authorized_keys"));
     step_end(6);
@@ -1216,17 +1260,32 @@ int main(void) {
     /* 9: Root + PM2 + rc.local. El usuario admin lo crea el panel en el primer arranque
           (admin / Coltan, y exige cambiar la clave en el primer ingreso). */
     step_begin(8);
-    run_cmd("umount %s 2>/dev/null; true", P("/dev")); /* por si quedo montado de un intento anterior */
-    run_cmd("mount -t devfs devfs %s", P("/dev"));
-    run_cmd("chroot %s /bin/sh -c \"echo Coltan | pw usermod root -h 0 && pwd_mkdb -p /etc/master.passwd\"", MNT);
+    if (!BARE) {
+        /* En modo BARE el equipo YA esta corriendo (no hay un $MNT a montar/chrootear:
+           somos el propio sistema vivo). Tocar /dev o hacer chroot "" aca seria catastrofico. */
+        run_cmd("umount %s 2>/dev/null; true", P("/dev")); /* por si quedo montado de un intento anterior */
+        run_cmd("mount -t devfs devfs %s", P("/dev"));
+        run_cmd("chroot %s /bin/sh -c \"echo Coltan | pw usermod root -h 0 && pwd_mkdb -p /etc/master.passwd\"", MNT);
+    } else {
+        run_cmd("echo Coltan | pw usermod root -h 0 && pwd_mkdb -p /etc/master.passwd");
+    }
     /* PKI de OpenVPN propio de cada equipo (la imagen no trae claves) */
     run_cmd("rm -rf %s %s %s %s", P("/usr/local/etc/openvpn/easy-rsa/pki"), P("/usr/local/etc/coltan/users.json"),
             P("/usr/local/etc/coltan/cron-token.txt"), P("/usr/local/etc/wireguard/server_private.key"));
-    run_cmd("chroot %s /bin/sh -c 'cd /usr/local/etc/openvpn/easy-rsa && export EASYRSA_BATCH=1 EASYRSA_REQ_CN=\"Coltan OS CA\" && "
-            "easyrsa init-pki && easyrsa build-ca nopass && easyrsa build-server-full server nopass && "
-            "mkdir -p pki && openvpn --genkey secret pki/ta.key 2>/dev/null || openvpn --genkey --secret pki/ta.key; "
-            "easyrsa gen-crl && cp pki/crl.pem /usr/local/etc/openvpn/crl.pem'", MNT);
-    run_cmd("cp /install/dh.pem %s", P("/usr/local/etc/openvpn/easy-rsa/pki/dh.pem"));
+    if (!BARE) {
+        run_cmd("chroot %s /bin/sh -c 'cd /usr/local/etc/openvpn/easy-rsa && export EASYRSA_BATCH=1 EASYRSA_REQ_CN=\"Coltan OS CA\" && "
+                "easyrsa init-pki && easyrsa build-ca nopass && easyrsa build-server-full server nopass && "
+                "mkdir -p pki && openvpn --genkey secret pki/ta.key 2>/dev/null || openvpn --genkey --secret pki/ta.key; "
+                "easyrsa gen-crl && cp pki/crl.pem /usr/local/etc/openvpn/crl.pem'", MNT);
+        run_cmd("cp /install/dh.pem %s", P("/usr/local/etc/openvpn/easy-rsa/pki/dh.pem"));
+    } else {
+        run_cmd("cd /usr/local/etc/openvpn/easy-rsa && export EASYRSA_BATCH=1 EASYRSA_REQ_CN='Coltan OS CA' && "
+                "easyrsa init-pki && easyrsa build-ca nopass && easyrsa build-server-full server nopass && "
+                "mkdir -p pki && (openvpn --genkey secret pki/ta.key 2>/dev/null || openvpn --genkey --secret pki/ta.key) && "
+                "easyrsa gen-crl && cp pki/crl.pem /usr/local/etc/openvpn/crl.pem");
+        /* No hay dh.pem pre-generado fuera de la imagen: se genera uno nuevo (tarda unos segundos) */
+        run_cmd("openssl dhparam -out %s 2048", P("/usr/local/etc/openvpn/easy-rsa/pki/dh.pem"));
+    }
     run_cmd("chmod 700 %s", P("/usr/local/etc/openvpn/easy-rsa/pki/private"));
 
     run_cmd("mkdir -p %s %s", P("/root/.pm2/logs"), P("/root/.pm2/pids"));
@@ -1304,8 +1363,10 @@ int main(void) {
         snprintf(m, sizeof(m), "Faltan archivos: %.200s", failed);
         fatal(m);
     }
-    run_cmd("umount %s 2>/dev/null || true", P("/dev"));
-    run_cmd("zpool export zroot");
+    if (!BARE) {
+        run_cmd("umount %s 2>/dev/null || true", P("/dev"));
+        run_cmd("zpool export zroot");
+    }
     step_end(9);
 
     /* ================================================================ */
@@ -1325,7 +1386,8 @@ int main(void) {
     put(y0 + 5, x + 3, C_INFO, 1, "El panel te va a pedir cambiar la clave en el primer ingreso.");
     put(y0 + 6, x + 3, C_INFO, 0, "Cambia tambien la clave de root con el comando: passwd");
     put(y0 + 7, x + 3, C_DIM,  0, "SSH como root viene desactivado: activalo en Settings -> Security.");
-    footer("Retira el medio de instalacion y presiona Enter para reiniciar");
+    footer(BARE ? "Presiona Enter para reiniciar y aplicar la configuracion"
+                : "Retira el medio de instalacion y presiona Enter para reiniciar");
     refresh();
     if (!DRY) {
         int ch;

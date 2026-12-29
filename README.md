@@ -97,10 +97,23 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 **Requirements:** 64-bit PC · **2+ network cards** (WAN + LAN) · disk of **16 GB or more** (erased during install).
 
+### Already have a bare FreeBSD 14.x install?
+
+No USB needed — bootstrap straight from this repo as root:
+
+```bash
+fetch -o - https://raw.githubusercontent.com/henrylandia/coltan-os/main/scripts/bootstrap.sh | sh
+```
+
+This installs the required packages, clones Coltan OS, and runs the same install wizard — but it only
+configures the running system (network, firewall, VPN, panel, etc.); it never touches your disk, partitions
+or bootloader.
+
 ## 📰 Changelog
 
 | Version | Highlights |
 |---|---|
+| **v1.0096** | Nuevo: se puede instalar Coltan OS sobre un FreeBSD 14.x ya instalado (sin pendrive), bajándolo directo de GitHub. `scripts/bootstrap.sh` instala los paquetes necesarios, clona/actualiza el repo y corre el instalador en un nuevo modo "BARE" (`installer/installer.c`) que configura el equipo (red, firewall, panel, VPN, etc.) sin tocar el disco, el particionado ni el bootloader existentes. Uso: `fetch -o - https://raw.githubusercontent.com/henrylandia/coltan-os/main/scripts/bootstrap.sh \| sh` como root. |
 | **v1.0095** | Nuevo: al primer arranque con Internet, cada instalacion avisa una sola vez (hostname, version y fecha, sin datos sensibles) a un endpoint propio (`install_report.php`) que manda un mail y guarda un registro — para llevar la cuenta de instalaciones hechas. Si no hay Internet en ese momento, reintenta solo en el proximo arranque. |
 | **v1.0094** | Fix real del instalador (`installer/installer.c`): fallaba con "No se pudo crear la tabla de particiones" al reusar un disco/USB que ya tenía una instalación previa — se zereaba el principio del disco pero no el final, donde vive la tabla GPT de respaldo, y el kernel la detectaba y bloqueaba `gpart create`. Ahora se zerean los dos extremos del disco. También se agregó limpieza defensiva de un pool `zroot` o un `devfs` montado que hayan quedado de un intento anterior fallido (para reintentar sin tener que reiniciar el pendrive). |
 | **v1.0093** | `scripts/build-img.sh` vuelve a dejar solo el `.img` sin comprimir (se deja el tema de achicar la base para más adelante). La imagen que se usa hoy es `ColtanOS-v1.0089-installer.img` (4GB), ya armada con el panel actualizado. |
