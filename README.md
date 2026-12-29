@@ -86,6 +86,8 @@ The installer asks for your language first and the panel starts in it. Change it
 
 ## 🚀 Quickstart
 
+### Option A: ready-made installer image (USB)
+
 ```bash
 # 1. grab the installer image          →  https://coltanos.com
 # 2. write it to a USB stick (dd, Rufus, balenaEtcher…)
@@ -97,22 +99,77 @@ firefox http://<LAN-IP>:3000      # user: admin  (you'll be asked to set a new p
 
 **Requirements:** 64-bit PC · **2+ network cards** (WAN + LAN) · disk of **16 GB or more** (erased during install).
 
-### Already have a bare FreeBSD 14.x install?
+### Option B: install FreeBSD yourself, then bootstrap Coltan OS from GitHub
 
-No USB needed — bootstrap straight from this repo as root:
+If you'd rather not use the Coltan OS installer image, you can install plain FreeBSD yourself and then
+pull Coltan OS straight from this repo. Two steps: **(1) install FreeBSD**, **(2) run the bootstrap script**.
 
-```bash
+#### 1. Get and install FreeBSD 14.x
+
+- Download the installer ISO from the official site: **[freebsd.org/where](https://www.freebsd.org/where/)**
+  (pick **amd64**, "Installer" image), or go straight to the release directory, e.g.
+  `https://download.freebsd.org/releases/ISO-IMAGES/14.4/FreeBSD-14.4-RELEASE-amd64-disc1.iso`
+- Write it to a USB stick:
+  - Linux/macOS: `dd if=FreeBSD-14.4-RELEASE-amd64-disc1.iso of=/dev/sdX bs=1M status=progress` (replace `/dev/sdX`
+    with your actual USB device — double-check with `lsblk`/`diskutil list` first, this erases the drive)
+  - Windows: [Rufus](https://rufus.ie) or [balenaEtcher](https://etcher.balena.io)
+- Boot the target PC from the USB stick and run through the official FreeBSD installer (`bsdinstall`):
+  1. Welcome → **Install**
+  2. Keymap → default is fine for most users
+  3. Hostname → anything (Coltan OS's own installer will set the real one later)
+  4. Distribution sets → defaults are fine (base + kernel)
+  5. Partitioning → **Auto (ZFS)**, default pool name `zroot`, default layout — this matches what Coltan OS expects
+  6. Pick the disk → confirm (this erases it)
+  7. When it asks for network config for the **install itself**, any working interface with DHCP is fine
+  8. Root password → set one (you can change it again later; Coltan OS's own default is `Coltan` until you change it)
+  9. Skip creating a regular user if you want a minimal box (optional)
+  10. Finish → reboot, remove the USB stick
+
+Full official walkthrough with screenshots: **[FreeBSD Handbook — Installing FreeBSD](https://docs.freebsd.org/en/books/handbook/bsdinstall/)**.
+
+#### 2. Bootstrap Coltan OS
+
+Boot into your fresh FreeBSD, log in as `root`, make sure you have an internet connection (`ping -c1 8.8.8.8`;
+if the WAN card didn't get DHCP, bring it up with `dhclient <ifname>` — see `ifconfig` for the interface name),
+then run:
+
+```sh
 fetch -o - https://raw.githubusercontent.com/henrylandia/coltan-os/main/scripts/bootstrap.sh | sh
 ```
 
-This installs the required packages, clones Coltan OS, and runs the same install wizard — but it only
-configures the running system (network, firewall, VPN, panel, etc.); it never touches your disk, partitions
-or bootloader.
+What this does, step by step:
+1. Installs every package Coltan OS needs via `pkg` (full list below) — nothing is assumed to be present already.
+2. Clones this repo into `/opt/coltanos` (or updates it, if it's already there).
+3. Installs the backend's Node dependencies (`npm install`).
+4. Compiles the installer (`cc installer/installer.c`).
+5. Runs the installer in **bare-metal mode** — the same wizard as the USB image (hostname → WAN → LAN), but it
+   only configures the running system (network, firewall, DNS, VPN keys, panel). **It never repartitions the
+   disk, never touches `/boot/loader.conf` or `/etc/fstab`, and never reinstalls the base system or kernel** —
+   your existing FreeBSD install is left as-is.
+
+At the end it reboots to apply everything, and the panel comes up at `http://<LAN-IP>:3000` (user `admin`,
+password `Coltan` — you'll be asked to change it on first login).
+
+**Packages installed by the bootstrap script** (via `pkg`): `bash` `cdrtools` `curl` `easy-rsa` `gcc` `git` `kea`
+`nano` `ncurses` `nginx` `node` `npm` `openntpd` `openvpn` `restic` `samba423` `sanoid` `suricata` `unbound`
+`wget` `xorriso`. WireGuard needs no extra package — it ships in the FreeBSD base system (`if_wg(4)` + `wg(8)`)
+since 13.0.
+
+**Requirements:** FreeBSD **14.x**, 64-bit (amd64) · **2+ network cards** (WAN + LAN) · root access ·
+Internet on the WAN during bootstrap (to fetch packages and clone the repo) · a terminal of at least **80×24**
+(the installer is a full-screen text UI — resize your terminal/console if it complains).
+
+**If something fails midway:** the script uses `set -e`, so it stops at the first error instead of leaving
+things half-configured. Common causes: no internet yet (fix the WAN interface and re-run), `pkg` mirrors
+unreachable (`pkg update -f` again once DNS/Internet is confirmed working), or a terminal smaller than 80×24
+(resize it, or use `tmux`/`screen` set to a larger size, then re-run the same one-liner — it's safe to run
+more than once).
 
 ## 📰 Changelog
 
 | Version | Highlights |
 |---|---|
+| **v1.0097** | README ampliado para el bootstrap desde GitHub: link y pasos para bajar/instalar FreeBSD 14.x desde cero (ISO oficial, `bsdinstall`, particionado ZFS recomendado), cómo conectar la WAN si no levanta DHCP sola, la lista completa de paquetes que instala `scripts/bootstrap.sh` (para saber qué se instala y por qué) y una sección de errores comunes (sin Internet, `pkg` sin mirrors, terminal chica). Sin cambios de código, solo documentación. |
 | **v1.0096** | Nuevo: se puede instalar Coltan OS sobre un FreeBSD 14.x ya instalado (sin pendrive), bajándolo directo de GitHub. `scripts/bootstrap.sh` instala los paquetes necesarios, clona/actualiza el repo y corre el instalador en un nuevo modo "BARE" (`installer/installer.c`) que configura el equipo (red, firewall, panel, VPN, etc.) sin tocar el disco, el particionado ni el bootloader existentes. Uso: `fetch -o - https://raw.githubusercontent.com/henrylandia/coltan-os/main/scripts/bootstrap.sh \| sh` como root. |
 | **v1.0095** | Nuevo: al primer arranque con Internet, cada instalacion avisa una sola vez (hostname, version y fecha, sin datos sensibles) a un endpoint propio (`install_report.php`) que manda un mail y guarda un registro — para llevar la cuenta de instalaciones hechas. Si no hay Internet en ese momento, reintenta solo en el proximo arranque. |
 | **v1.0094** | Fix real del instalador (`installer/installer.c`): fallaba con "No se pudo crear la tabla de particiones" al reusar un disco/USB que ya tenía una instalación previa — se zereaba el principio del disco pero no el final, donde vive la tabla GPT de respaldo, y el kernel la detectaba y bloqueaba `gpart create`. Ahora se zerean los dos extremos del disco. También se agregó limpieza defensiva de un pool `zroot` o un `devfs` montado que hayan quedado de un intento anterior fallido (para reintentar sin tener que reiniciar el pendrive). |
